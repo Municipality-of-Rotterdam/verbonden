@@ -36,7 +36,38 @@
         </form>
     </section>
 
-    <div wicket:id="tabs"></div>
+    <section class="rd-dossier-sectie">
+        <div class="d-flex gap-3 align-items-baseline">
+            <h2>Ceremonie</h2>
+            <a wicket:id="ceremonieWijzigen">Wijzigen</a>
+        </div>
+        <dl class="rd-dossier-gegevens">
+            <dt>Soort registratie</dt>
+            <dd wicket:id="registratieType">Huwelijk</dd>
+            <dt>Ceremonie</dt>
+            <dd wicket:id="ceremonieSoort">Klein</dd>
+            <dt>Prijs ceremonie</dt>
+            <dd wicket:id="ceremoniePrijs">-</dd>
+            <dt>Locatie</dt>
+            <dd wicket:id="locatie">-</dd>
+        </dl>
+        <div wicket:id="vrijeLocatieDetails">
+            <h3>Gegevens vrije locatie</h3>
+            <dl class="rd-dossier-gegevens">
+                <dt>Adres</dt>
+                <dd wicket:id="vrijeLocatieAdres"></dd>
+                <dt>Telefoonnummer</dt>
+                <dd wicket:id="vrijeLocatieTelefoonnummer"></dd>
+                <dt>Contactpersoon</dt>
+                <dd wicket:id="vrijeLocatieContactpersoon"></dd>
+                <dt>Status beoordeling</dt>
+                <dd wicket:id="vrijeLocatieStatus"></dd>
+            </dl>
+            <form wicket:id="vrijeLocatieGoedkeurenForm">
+                <button wicket:id="goedkeuren" type="submit"></button>
+            </form>
+        </div>
+    </section>
 
     <wicket:fragment wicket:id="ceremonieTab">
         <section class="rd-dossier-sectie">
