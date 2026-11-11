@@ -7,7 +7,7 @@ import nl.rotterdam.verbonden.core.domain.Postcode;
 import java.time.LocalDate;
 
 @Entity
-@Table(name = "huwelijksdossiers_getuigen")
+@Table(name = "dossier_getuigen")
 public class GetuigeEntity {
 
     @Id
