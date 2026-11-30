@@ -111,6 +111,12 @@ versie van die modules. (Met `-am` probeert Maven ook de parent-module te starte
 
 De applicatie is daarna bereikbaar op <http://localhost:8080>.
 
+Draait er al een instantie op poort 8080, start dan een tweede op een andere poort:
+
+```bash
+./mvnw spring-boot:run -pl app-local -Dspring-boot.run.arguments=--server.port=8097
+```
+
 ### 3. Beheerderssectie
 
 De beheerpagina's zijn bereikbaar via <http://localhost:8080/beheer>.
@@ -131,6 +137,14 @@ Extra beheerders kun je toevoegen via de eigenschap `beheer.gebruikers` in
 #   beheer.gebruikers=alice:{bcrypt}$2a$10$…
 beheer.gebruikers=beheerder:rotterdam
 ```
+
+### 4. Burgerpagina's
+
+Open <http://localhost:8080/> zonder in te loggen. Je komt dan op de mock-DigiD-pagina (`/inloggen`, uit
+`remote-local`). Kies daar een testpersoon om als burger in te loggen.
+
+Je bent steeds als één gebruiker ingelogd. Na inloggen als beheerder geeft een burgerpagina 403 (en
+andersom). Wissel van gebruiker door eerst uit te loggen via `/uitloggen` (burger) of `/logout` (beheer).
 
 ### Uitloggen
 
