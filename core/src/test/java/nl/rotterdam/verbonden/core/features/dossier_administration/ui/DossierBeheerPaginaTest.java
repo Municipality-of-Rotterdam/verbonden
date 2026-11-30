@@ -46,6 +46,7 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -535,6 +536,22 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
     }
 
     @Test
+    void beheerpagina_isNederlandsOokAlsDeSessieEenAndereTaalHeeft() {
+        tester.getSession().setLocale(Locale.ENGLISH);
+        tester.startPage(DossierCreatePage.class);
+
+        FormTester form = formTester("dossierForm");
+        tester.addRequestHeader("sec-fetch-site", "same-origin");
+        form.submit(veld("dossierForm", "aanmaken"));
+
+        assertThat(tester.getMessages(FeedbackMessage.ERROR))
+                .extracting(String::valueOf)
+                .isNotEmpty()
+                .allSatisfy(m -> assertThat(m).doesNotContain("required"))
+                .anySatisfy(m -> assertThat(m).contains("verplicht"));
+    }
+
+    @Test
     void aanmaakPagina_maaktDossierMetVrijeLocatie() {
         tester.startPage(DossierCreatePage.class);
         assertThat(tester.getLastResponseAsString()).doesNotContain("Vrije locatie</label>");
@@ -567,12 +584,11 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         form.submit(veld("dossierForm", "aanmaken"));
 
         tester.assertRenderedPage(DossierCreatePage.class);
-        // Wicket's melding hangt af van de locale; het label van elk verplicht veld staat er altijd in
         assertThat(tester.getMessages(FeedbackMessage.ERROR))
                 .extracting(String::valueOf)
-                .anySatisfy(m -> assertThat(m).contains("Naam van de locatie"))
-                .anySatisfy(m -> assertThat(m).contains("Adres van de locatie"))
-                .anySatisfy(m -> assertThat(m).contains("Telefoonnummer van de locatie"));
+                .anySatisfy(m -> assertThat(m).contains("Naam van de locatie", "verplicht"))
+                .anySatisfy(m -> assertThat(m).contains("Adres van de locatie", "verplicht"))
+                .anySatisfy(m -> assertThat(m).contains("Telefoonnummer van de locatie", "verplicht"));
         assertThat(marriageIntakeService.findDossierIdByBsn(BSN_PARTNER_1)).isEmpty();
 
         form = formTester("dossierForm");
