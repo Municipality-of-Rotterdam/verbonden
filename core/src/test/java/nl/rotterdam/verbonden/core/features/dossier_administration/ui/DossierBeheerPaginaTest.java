@@ -28,6 +28,7 @@ import nl.rotterdam.verbonden.core.features.marriage_type_administration.ui.Marr
 import nl.rotterdam.verbonden.core.identity.Roles;
 import nl.rotterdam.verbonden.core.integration_test.BaseWicketTest;
 import nl.rotterdam.verbonden.core.integration_test.CompleetDossierTestData;
+import org.apache.wicket.feedback.FeedbackMessage;
 import org.apache.wicket.util.file.File;
 import org.apache.wicket.util.tester.FormTester;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
@@ -566,7 +567,12 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         form.submit(veld("dossierForm", "aanmaken"));
 
         tester.assertRenderedPage(DossierCreatePage.class);
-        assertThat(tester.getLastResponseAsString()).contains("Naam van de locatie", "verplicht");
+        // Wicket's melding hangt af van de locale; het label van elk verplicht veld staat er altijd in
+        assertThat(tester.getMessages(FeedbackMessage.ERROR))
+                .extracting(String::valueOf)
+                .anySatisfy(m -> assertThat(m).contains("Naam van de locatie"))
+                .anySatisfy(m -> assertThat(m).contains("Adres van de locatie"))
+                .anySatisfy(m -> assertThat(m).contains("Telefoonnummer van de locatie"));
         assertThat(marriageIntakeService.findDossierIdByBsn(BSN_PARTNER_1)).isEmpty();
 
         form = formTester("dossierForm");
