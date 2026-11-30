@@ -28,7 +28,6 @@ import nl.rotterdam.verbonden.core.domain.Telefoonnummer;
 import nl.rotterdam.verbonden.core.features.marriage_intake.repository.AfspraakRepository;
 import nl.rotterdam.verbonden.core.features.marriage_intake.repository.DossierRepository;
 import nl.rotterdam.verbonden.core.features.marriage_intake.repository.GetuigenRepository;
-import nl.rotterdam.verbonden.core.features.marriage_type_administration.repository.MarriageTypeLocationRepository;
 import nl.rotterdam.verbonden.core.features.marriage_type_administration.repository.MarriageTypeRepository;
 import nl.rotterdam.verbonden.core.features.trouwboekje_administration.repository.TrouwboekjeRepository;
 import nl.rotterdam.verbonden.core.identity.PersonInfo;
@@ -37,7 +36,6 @@ import nl.rotterdam.verbonden.core.persistence.GetuigeEntity;
 import nl.rotterdam.verbonden.core.persistence.HuwelijksDossierEntity;
 import nl.rotterdam.verbonden.core.persistence.HuwelijksDossiersPartnerEntity;
 import nl.rotterdam.verbonden.core.persistence.MarriageTypeEntity;
-import nl.rotterdam.verbonden.core.persistence.MarriageTypeLocationEntity;
 import nl.rotterdam.verbonden.core.persistence.TrouwlocatieEntity;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.context.ApplicationEventPublisher;
@@ -56,7 +54,6 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
 
     private final DossierRepository dossierRepository;
     private final LocatieRepository locatieRepository;
-    private final MarriageTypeLocationRepository marriageTypeLocationRepository;
     private final MarriageTypeRepository marriageTypeRepository;
     private final AfspraakRepository afspraakRepository;
     private final AfspraakPlanningService afspraakPlanningService;
@@ -68,7 +65,6 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
 
     MarriageIntakeServiceImpl(DossierRepository dossierRepository,
                               LocatieRepository locatieRepository,
-                              MarriageTypeLocationRepository marriageTypeLocationRepository,
                               MarriageTypeRepository marriageTypeRepository,
                               AfspraakRepository afspraakRepository,
                               AfspraakPlanningService afspraakPlanningService,
@@ -79,7 +75,6 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
                               ApplicationEventPublisher eventPublisher) {
         this.dossierRepository = dossierRepository;
         this.locatieRepository = locatieRepository;
-        this.marriageTypeLocationRepository = marriageTypeLocationRepository;
         this.marriageTypeRepository = marriageTypeRepository;
         this.afspraakRepository = afspraakRepository;
         this.afspraakPlanningService = afspraakPlanningService;
@@ -96,9 +91,7 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
         return marriageTypeRepository.findAll().stream()
                 .sorted(Comparator.comparing(MarriageTypeEntity::getSoort))
                 .map(e -> {
-                    Optional<MarriageTypeLocationEntity> locationMapping =
-                            marriageTypeLocationRepository.findByMarriageType_Soort(e.getSoort());
-                    TrouwlocatieEntity locatie = locationMapping.map(MarriageTypeLocationEntity::getLocatie).orElse(null);
+                    TrouwlocatieEntity locatie = e.getLocation() != null ? e.getLocation().getLocatie() : null;
                     Long locatieId = locatie != null ? locatie.getId() : null;
                     String locatieNaam = locatie != null ? locatie.getNaam() : null;
                     return new IntakeMarriageTypeDto(
@@ -111,7 +104,7 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
                                     .map(String::trim)
                                     .filter(s -> !s.isEmpty())
                                     .toList(),
-                            afspraakPlanningService.findEersteGelegenheid(e.getSoort()),
+                            afspraakPlanningService.findEersteGelegenheid(e.getId()),
                             e.isActive(),
                             locatieId,
                             locatieNaam

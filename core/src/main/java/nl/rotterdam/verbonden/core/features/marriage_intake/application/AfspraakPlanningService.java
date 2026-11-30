@@ -1,7 +1,5 @@
 package nl.rotterdam.verbonden.core.features.marriage_intake.application;
 
-import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
-
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -24,7 +22,7 @@ public interface AfspraakPlanningService {
      * De eerste dag binnen de planningsperiode met een vrij tijdslot, of {@code null} als die er niet is. Dat is
      * dezelfde periode waarin de burger een datum kan kiezen.
      */
-    LocalDate findEersteGelegenheid(CeremonieSoort ceremonieSoort);
+    LocalDate findEersteGelegenheid(long huwelijkstypeId);
 
     Set<LocalDate> findBeschikbareDatums(UUID dossierId, YearMonth maand);
 

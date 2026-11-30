@@ -418,6 +418,30 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         assertThat(marriageIntakeService.findDossierIdByBsn(BSN_PARTNER_1)).isEmpty();
     }
 
+    @Test
+    void ceremonieWijzigen_bewaartHetGeselecteerdeHuwelijkstype() {
+        UUID dossierId = maakDossierMetPartnerZonderBsn();
+        ListMarriageTypeDto type = marriageTypeAdministrationService.findAll().stream()
+                .filter(t -> t.soort() == CeremonieSoort.MIDDELGROOT).findFirst().orElseThrow();
+        int index = marriageTypeAdministrationService.findAll().indexOf(type);
+
+        tester.startPage(DossierCeremonieUpdatePage.class, DossierBeheerBasePage.parametersVoor(dossierId));
+        assertThat(tester.getLastResponseAsString()).contains(type.titel());
+        FormTester form = formTester("ceremonieForm");
+        form.select(veld("ceremonieForm", "registratieType"), 0);
+        form.select(veld("ceremonieForm", "huwelijkstype"), index);
+        form.select(veld("ceremonieForm", "taal"), 0);
+        form.setValue(veld("ceremonieForm", "aantalBezoekers"), "6");
+        tester.addRequestHeader("sec-fetch-site", "same-origin");
+        form.submit(veld("ceremonieForm", "opslaan"));
+
+        tester.assertNoErrorMessage();
+        tester.assertRenderedPage(DossierDetailPage.class);
+        DossierDetailDto detail = dossierAdministrationService.findDetail(dossierId);
+        assertThat(detail.huwelijkstypeId()).isEqualTo(type.id());
+        assertThat(detail.ceremonieSoort()).isEqualTo(type.soort());
+    }
+
     private UUID maakDossierMetPartnerZonderBsn() {
         return dossierAdministrationService.create(new CreateBalieDossierDto(AanmaakKanaal.BALIE,
                 RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), BSN_PARTNER_1, null,

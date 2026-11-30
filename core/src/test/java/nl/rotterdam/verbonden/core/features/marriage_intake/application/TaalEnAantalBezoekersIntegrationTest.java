@@ -1,13 +1,17 @@
 package nl.rotterdam.verbonden.core.features.marriage_intake.application;
 
 import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
+import nl.rotterdam.verbonden.core.features.dossier_administration.application.DossierAdministrationService;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieTaal;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.ChangeIntakeDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CreateDossierDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.OntbrekendOnderdeel;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieType;
+import nl.rotterdam.verbonden.core.features.marriage_type_administration.application.MarriageTypeAdministrationService;
+import nl.rotterdam.verbonden.core.features.marriage_type_administration.domain.ChangeMarriageTypeDto;
 import nl.rotterdam.verbonden.core.integration_test.VerbondenIntegrationTest;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -26,6 +30,51 @@ class TaalEnAantalBezoekersIntegrationTest {
 
     @Autowired
     private MarriageIntakeService marriageIntakeService;
+
+    @Autowired
+    private DossierAdministrationService dossierAdministrationService;
+
+    @Autowired
+    private MarriageTypeAdministrationService marriageTypeAdministrationService;
+
+    @Autowired
+    private EntityManager entityManager;
+
+    @Test
+    void intakeBewaartEnWijzigtHetGekozenHuwelijkstype() {
+        long klein = huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN);
+        long middel = huwelijkstypeId(marriageIntakeService, CeremonieSoort.MIDDELGROOT);
+        UUID dossierId = marriageIntakeService.create(new CreateDossierDto(
+                RegistratieType.HUWELIJK, klein, null, new BurgerServiceNummer("999990007")));
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(dossierAdministrationService.findDetail(dossierId).huwelijkstypeId()).isEqualTo(klein);
+        marriageIntakeService.updateIntake(dossierId, new ChangeIntakeDto(RegistratieType.HUWELIJK, middel, null));
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(dossierAdministrationService.findDetail(dossierId).huwelijkstypeId()).isEqualTo(middel);
+        assertThat(marriageIntakeService.findByDossierId(dossierId).ceremonieSoort())
+                .isEqualTo(CeremonieSoort.MIDDELGROOT);
+    }
+
+    @Test
+    void ceremonieSoortWordtAfgeleidVanHetOpgeslagenHuwelijkstype() {
+        long klein = huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN);
+        long groot = huwelijkstypeId(marriageIntakeService, CeremonieSoort.GROOT);
+        UUID dossierId = maakDossier(CeremonieSoort.KLEIN);
+        ChangeMarriageTypeDto type = marriageTypeAdministrationService.findById(klein).orElseThrow();
+        marriageTypeAdministrationService.delete(groot);
+        entityManager.flush();
+        marriageTypeAdministrationService.update(new ChangeMarriageTypeDto(type.id(), CeremonieSoort.GROOT,
+                type.titel(), type.tekst(), type.prijs(), type.url(), type.locatieId(), type.active()));
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(dossierAdministrationService.findDetail(dossierId).huwelijkstypeId()).isEqualTo(klein);
+        assertThat(marriageIntakeService.findByDossierId(dossierId).ceremonieSoort()).isEqualTo(CeremonieSoort.GROOT);
+    }
 
     @Test
     void nieuwDossier_mistTaalEnAantalBezoekers() {

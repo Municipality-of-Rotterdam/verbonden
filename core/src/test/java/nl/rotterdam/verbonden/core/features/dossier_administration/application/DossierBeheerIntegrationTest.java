@@ -383,13 +383,16 @@ class DossierBeheerIntegrationTest {
     @Test
     void updateCeremonie_legtTaalEnAantalBezoekersVast() {
         UUID dossierId = maakDossierMetPartnerZonderBsn();
+        long huwelijkstypeId = huwelijkstypeId(marriageIntakeService, CeremonieSoort.MIDDELGROOT);
 
         dossierAdministrationService.updateCeremonie(dossierId,
-                new ChangeCeremonieDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), CeremonieTaal.ENGELS, 4));
+                new ChangeCeremonieDto(RegistratieType.HUWELIJK, huwelijkstypeId, CeremonieTaal.ENGELS, 6));
 
         DossierDetailDto detail = dossierAdministrationService.findDetail(dossierId);
+        assertThat(detail.huwelijkstypeId()).isEqualTo(huwelijkstypeId);
+        assertThat(detail.ceremonieSoort()).isEqualTo(CeremonieSoort.MIDDELGROOT);
         assertThat(detail.taal()).isEqualTo(CeremonieTaal.ENGELS);
-        assertThat(detail.aantalBezoekers()).isEqualTo(4);
+        assertThat(detail.aantalBezoekers()).isEqualTo(6);
     }
 
     @Test
