@@ -20,11 +20,13 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieTy
 import nl.rotterdam.verbonden.core.features.marriage_type_administration.application.MarriageTypeAdministrationService;
 import nl.rotterdam.verbonden.core.features.marriage_type_administration.domain.ChangeMarriageTypeDto;
 import nl.rotterdam.verbonden.core.features.marriage_type_administration.domain.ListMarriageTypeDto;
+import nl.rotterdam.verbonden.core.features.marriage_type_administration.ui.MarriageTypeUpdatePage;
 import nl.rotterdam.verbonden.core.identity.Roles;
 import nl.rotterdam.verbonden.core.integration_test.BaseWicketTest;
 import nl.rotterdam.verbonden.core.integration_test.CompleetDossierTestData;
 import org.apache.wicket.util.file.File;
 import org.apache.wicket.util.tester.FormTester;
+import org.apache.wicket.request.mapper.parameter.PageParameters;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -440,6 +442,20 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         DossierDetailDto detail = dossierAdministrationService.findDetail(dossierId);
         assertThat(detail.huwelijkstypeId()).isEqualTo(type.id());
         assertThat(detail.ceremonieSoort()).isEqualTo(type.soort());
+    }
+
+    @Test
+    void gebruiktHuwelijkstypeWijzigenToontEenMelding() {
+        maakDossierMetPartnerZonderBsn();
+        long typeId = huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN);
+        tester.startPage(MarriageTypeUpdatePage.class, new PageParameters().add("id", typeId));
+        FormTester form = formTester("huwelijkstypeForm");
+        form.select(veld("huwelijkstypeForm", "soort"), 1);
+        tester.addRequestHeader("sec-fetch-site", "same-origin");
+        form.submit(veld("huwelijkstypeForm", "opslaan"));
+
+        tester.assertRenderedPage(MarriageTypeUpdatePage.class);
+        assertThat(tester.getLastResponseAsString()).contains("Dit huwelijkstype is gekoppeld aan een dossier.");
     }
 
     private UUID maakDossierMetPartnerZonderBsn() {

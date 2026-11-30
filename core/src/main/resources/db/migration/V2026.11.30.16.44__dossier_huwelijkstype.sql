@@ -1,3 +1,5 @@
+-- De migratie stopt zonder gegevensverlies als voor een bestaande ceremoniesoort geen huwelijkstype bestaat.
+-- Herstel in dat geval eerst het ontbrekende huwelijkstype en voer de migratie opnieuw uit.
 ALTER TABLE huwelijksdossiers ADD COLUMN huwelijkstype_id BIGINT;
 
 UPDATE huwelijksdossiers d

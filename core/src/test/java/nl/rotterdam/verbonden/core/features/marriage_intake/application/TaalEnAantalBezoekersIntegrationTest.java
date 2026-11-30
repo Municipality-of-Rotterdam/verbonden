@@ -10,6 +10,7 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.domain.OntbrekendOnd
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieType;
 import nl.rotterdam.verbonden.core.features.marriage_type_administration.application.MarriageTypeAdministrationService;
 import nl.rotterdam.verbonden.core.features.marriage_type_administration.domain.ChangeMarriageTypeDto;
+import nl.rotterdam.verbonden.core.features.marriage_type_administration.domain.HuwelijkstypeInGebruikException;
 import nl.rotterdam.verbonden.core.integration_test.VerbondenIntegrationTest;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
@@ -60,20 +61,27 @@ class TaalEnAantalBezoekersIntegrationTest {
     }
 
     @Test
-    void ceremonieSoortWordtAfgeleidVanHetOpgeslagenHuwelijkstype() {
+    void ceremonieSoortVanEenGebruiktHuwelijkstypeKanNietWordenGewijzigd() {
         long klein = huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN);
         long groot = huwelijkstypeId(marriageIntakeService, CeremonieSoort.GROOT);
         UUID dossierId = maakDossier(CeremonieSoort.KLEIN);
         ChangeMarriageTypeDto type = marriageTypeAdministrationService.findById(klein).orElseThrow();
         marriageTypeAdministrationService.delete(groot);
         entityManager.flush();
-        marriageTypeAdministrationService.update(new ChangeMarriageTypeDto(type.id(), CeremonieSoort.GROOT,
-                type.titel(), type.tekst(), type.prijs(), type.url(), type.locatieId(), type.active()));
-        entityManager.flush();
-        entityManager.clear();
+        assertThat(marriageIntakeService.findByDossierId(dossierId).ceremonieSoort()).isEqualTo(type.soort());
+        assertThatThrownBy(() -> marriageTypeAdministrationService.update(new ChangeMarriageTypeDto(
+                type.id(), CeremonieSoort.GROOT, type.titel(), type.tekst(), type.prijs(), type.url(),
+                type.locatieId(), type.active())))
+                .isInstanceOf(HuwelijkstypeInGebruikException.class);
+    }
 
-        assertThat(dossierAdministrationService.findDetail(dossierId).huwelijkstypeId()).isEqualTo(klein);
-        assertThat(marriageIntakeService.findByDossierId(dossierId).ceremonieSoort()).isEqualTo(CeremonieSoort.GROOT);
+    @Test
+    void gebruiktHuwelijkstypeKanNietWordenVerwijderd() {
+        long klein = huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN);
+        maakDossier(CeremonieSoort.KLEIN);
+
+        assertThatThrownBy(() -> marriageTypeAdministrationService.delete(klein))
+                .isInstanceOf(HuwelijkstypeInGebruikException.class);
     }
 
     @Test

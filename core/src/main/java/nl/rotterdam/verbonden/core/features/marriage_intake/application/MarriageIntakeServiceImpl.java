@@ -168,7 +168,7 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
     }
 
     private MarriageTypeEntity huwelijkstype(long id) {
-        return marriageTypeRepository.findById(id)
+        return marriageTypeRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new IllegalArgumentException("Huwelijkstype niet gevonden: " + id));
     }
 
