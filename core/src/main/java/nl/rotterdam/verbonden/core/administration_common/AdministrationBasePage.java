@@ -37,6 +37,7 @@ import org.apache.wicket.markup.html.list.ListItem;
 import org.apache.wicket.markup.html.list.ListView;
 import org.apache.wicket.model.LambdaModel;
 import org.apache.wicket.protocol.http.WebApplication;
+import org.apache.wicket.protocol.http.servlet.ServletWebRequest;
 import org.apache.wicket.request.resource.PackageResourceReference;
 
 import java.io.Serializable;
@@ -76,6 +77,16 @@ public abstract class AdministrationBasePage extends WebPage {
         add(PatchingNldsRotterdamDesignSystemThemeBehavior.INSTANCE);
         add(new RdRootTransparentContainer("root"));
         add(new RdBodyTransparentContainer("body"));
+
+        String contextPath = ((ServletWebRequest) getRequest())
+                .getContainerRequest()
+                .getContextPath();
+
+        add(new WebMarkupContainer("favicon")
+                .add(AttributeModifier.replace("href", contextPath + "/images/favicon.svg")));
+
+        add(new WebMarkupContainer("brandLogo")
+                .add(AttributeModifier.replace("src", contextPath + "/images/VBR_logo_green.svg")));
 
         add(new SidebarToggle("sidebarToggle"));
         add(new ListView<>("navigationItems", NAVIGATION_ITEMS.stream()
