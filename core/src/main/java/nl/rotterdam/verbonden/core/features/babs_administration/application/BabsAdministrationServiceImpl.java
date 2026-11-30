@@ -30,7 +30,7 @@ class BabsAdministrationServiceImpl implements BabsAdministrationService {
 
     @Override
     @Transactional(readOnly = true)
-    public Optional<ChangeBabsDto> findById(Long id) {
+    public Optional<ChangeBabsDto> findById(long id) {
         return babsRepository.findById(id).map(this::toChangeDto);
     }
 

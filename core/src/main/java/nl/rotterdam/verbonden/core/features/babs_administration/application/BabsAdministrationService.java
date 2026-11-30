@@ -12,7 +12,7 @@ public interface BabsAdministrationService {
 
     Page<ListBabsDto> findAll(Pageable pageable);
 
-    Optional<ChangeBabsDto> findById(Long id);
+    Optional<ChangeBabsDto> findById(long id);
 
     long create(CreateBabsDto dto);
 
