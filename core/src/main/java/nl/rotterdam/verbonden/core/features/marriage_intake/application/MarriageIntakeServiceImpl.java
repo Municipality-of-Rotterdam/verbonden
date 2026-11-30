@@ -102,6 +102,7 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
                     Long locatieId = locatie != null ? locatie.getId() : null;
                     String locatieNaam = locatie != null ? locatie.getNaam() : null;
                     return new IntakeMarriageTypeDto(
+                            e.getId(),
                             e.getSoort(),
                             e.getTitel(),
                             e.getPrijs(),
@@ -155,7 +156,7 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
     @Transactional
     public UUID create(CreateDossierDto dto) {
         HuwelijksDossierEntity entity = new HuwelijksDossierEntity(AanmaakKanaal.ONLINE, null);
-        entity.wijzigCeremonie(dto.registratieType(), dto.ceremonieSoort(), dto.locatieId() != null
+        entity.wijzigCeremonie(dto.registratieType(), huwelijkstype(dto.huwelijkstypeId()), dto.locatieId() != null
                 ? locatieRepository.findById(dto.locatieId()).orElse(null)
                 : null);
         if (dto.bsn1() != null) {
@@ -168,9 +169,14 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
     @Transactional
     public void updateIntake(UUID dossierId, ChangeIntakeDto dto) {
         HuwelijksDossierEntity e = getWijzigbaarDossier(dossierId);
-        e.wijzigCeremonie(dto.registratieType(), dto.ceremonieSoort(), dto.locatieId() != null
+        e.wijzigCeremonie(dto.registratieType(), huwelijkstype(dto.huwelijkstypeId()), dto.locatieId() != null
                 ? locatieRepository.findById(dto.locatieId()).orElse(null)
                 : null);
+    }
+
+    private MarriageTypeEntity huwelijkstype(long id) {
+        return marriageTypeRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Huwelijkstype niet gevonden: " + id));
     }
 
     @Override
@@ -249,9 +255,7 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
 
         String locatieNaam = e.getLocatie() != null ? e.getLocatie().getNaam() : null;
 
-        Bedrag prijs = marriageTypeRepository.findBySoort(e.getCeremonieSoort())
-                .map(MarriageTypeEntity::getPrijs)
-                .orElse(null);
+        Bedrag prijs = e.getHuwelijkstype().getPrijs();
 
         long aantalGetuigenIngevuld = getuigenRepository.countByDossier_IdAndNaamIsNotNull(e.getId());
         boolean getuigenBevestigd = aantalGetuigenIngevuld >= vereistAantalGetuigen(e);

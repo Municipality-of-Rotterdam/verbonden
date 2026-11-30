@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static nl.rotterdam.verbonden.core.integration_test.HuwelijkstypeTestData.huwelijkstypeId;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @VerbondenIntegrationTest
@@ -81,7 +82,7 @@ class TaalEnAantalBezoekersIntegrationTest {
         marriageIntakeService.slaAantalBezoekersOp(dossierId, 40);
 
         marriageIntakeService.updateIntake(dossierId,
-                new ChangeIntakeDto(RegistratieType.HUWELIJK, CeremonieSoort.KLEIN, null));
+                new ChangeIntakeDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), null));
 
         assertThat(marriageIntakeService.findByDossierId(dossierId).aantalBezoekers()).isNull();
     }
@@ -92,13 +93,13 @@ class TaalEnAantalBezoekersIntegrationTest {
         marriageIntakeService.slaAantalBezoekersOp(dossierId, 4);
 
         marriageIntakeService.updateIntake(dossierId,
-                new ChangeIntakeDto(RegistratieType.HUWELIJK, CeremonieSoort.MIDDELGROOT, null));
+                new ChangeIntakeDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.MIDDELGROOT), null));
 
         assertThat(marriageIntakeService.findByDossierId(dossierId).aantalBezoekers()).isNull();
     }
 
     private UUID maakDossier(CeremonieSoort soort) {
         return marriageIntakeService.create(new CreateDossierDto(
-                RegistratieType.HUWELIJK, soort, null, new BurgerServiceNummer("999990007")));
+                RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, soort), null, new BurgerServiceNummer("999990007")));
     }
 }

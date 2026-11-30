@@ -41,6 +41,7 @@ import java.util.UUID;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static nl.rotterdam.verbonden.core.integration_test.HuwelijkstypeTestData.huwelijkstypeId;
 
 /**
  * Draait elke test op een reeks vaste datums: alle zeven weekdagen rond een maandovergang, en een jaarovergang.
@@ -591,7 +592,7 @@ class BeschikbareSlotsIntegrationTest {
 
     private UUID maakDossier(CeremonieSoort soort) {
         return marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, soort, null, null));
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, soort), null, null));
     }
 
     private void maakBeschikbaarheid(long locatieId, HuwelijksType type,

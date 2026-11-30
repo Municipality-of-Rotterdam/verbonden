@@ -188,10 +188,10 @@ public class MarriageIntakePage extends IntakeBasePage {
                     public void onSubmit() {
                         if (dossierId != null) {
                             marriageIntakeService.updateIntake(dossierId,
-                                    new ChangeIntakeDto(registratieType, dto.soort(), dto.locatieId()));
+                                    new ChangeIntakeDto(registratieType, dto.id(), dto.locatieId()));
                         } else {
                             dossierId = marriageIntakeService.create(
-                                    new CreateDossierDto(registratieType, dto.soort(), dto.locatieId(), getCurrentBsn()));
+                                    new CreateDossierDto(registratieType, dto.id(), dto.locatieId(), getCurrentBsn()));
                         }
 
                         marriageIntakeService.slaTaalOp(dossierId, taal);

@@ -29,6 +29,7 @@ import java.util.UUID;
 
 import static java.util.Objects.requireNonNull;
 import static org.assertj.core.api.Assertions.assertThat;
+import static nl.rotterdam.verbonden.core.integration_test.HuwelijkstypeTestData.huwelijkstypeId;
 
 @Transactional
 class DatumKiezenPageTest extends BaseWicketTest {
@@ -289,7 +290,7 @@ class DatumKiezenPageTest extends BaseWicketTest {
 
     private UUID maakDossierVoor(String bsn) {
         return marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, CeremonieSoort.KLEIN, null, new BurgerServiceNummer(bsn)));
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), null, new BurgerServiceNummer(bsn)));
     }
 
     private static PageParameters dossierParams(UUID dossierId) {
@@ -303,7 +304,7 @@ class DatumKiezenPageTest extends BaseWicketTest {
         BurgerServiceNummer ingelogd = new BurgerServiceNummer(
                 requireNonNull(SecurityContextHolder.getContext().getAuthentication()).getName());
         return marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, soort, null, ingelogd));
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, soort), null, ingelogd));
     }
 
     private void maakBeschikbaarheid(long locatieId, HuwelijksType type,

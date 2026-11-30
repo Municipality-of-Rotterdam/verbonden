@@ -29,7 +29,7 @@ public interface DossierAdministrationRepository extends JpaRepository<Huwelijks
                 (SELECT p2.bsn FROM HuwelijksDossiersPartnerEntity p2 WHERE p2.dossier = d AND p2.volgorde = 2),
                 (SELECT p3.buitenlandsPersoonsnummer FROM HuwelijksDossiersPartnerEntity p3 WHERE p3.dossier = d AND p3.volgorde = 2),
                 d.registratieType,
-                d.ceremonieSoort,
+                d.huwelijkstype.soort,
                 d.kanaal,
                 d.aangemaaktOp,
                 d.status,

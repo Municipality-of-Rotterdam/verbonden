@@ -23,6 +23,8 @@ import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
 
+import static nl.rotterdam.verbonden.core.integration_test.HuwelijkstypeTestData.huwelijkstypeId;
+
 /**
  * Maakt via de services dossiers aan voor tests rond het indienen en beoordelen van een aanvraag.
  */
@@ -54,7 +56,7 @@ public class CompleetDossierTestData {
                 .findFirst()
                 .orElseThrow();
         UUID dossierId = marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, CeremonieSoort.KLEIN, locatieId, BSN_PARTNER_1));
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), locatieId, BSN_PARTNER_1));
         marriageIntakeService.slaTaalOp(dossierId, CeremonieTaal.NEDERLANDS);
         return dossierId;
     }

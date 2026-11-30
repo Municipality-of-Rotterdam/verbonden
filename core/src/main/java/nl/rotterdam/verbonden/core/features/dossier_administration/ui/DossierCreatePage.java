@@ -140,7 +140,7 @@ public class DossierCreatePage extends AdministrationBasePage {
                 UUID dossierId = dossierAdministrationService.create(new CreateBalieDossierDto(
                         f.getKanaal(),
                         f.getRegistratieType(),
-                        f.getHuwelijkstype().soort(),
+                        f.getHuwelijkstype().id(),
                         f.getBsnPartner1(),
                         f.isPartner2ZonderBsn() ? null : f.getBsnPartner2(),
                         f.isPartner2ZonderBsn() ? f.getPartner2().getPersoonsnummer() : null,

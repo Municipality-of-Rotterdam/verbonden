@@ -34,6 +34,7 @@ public record DossierDetailDto(
         LocalDateTime aangemaaktOp,
         LocalDateTime ingediendOp,
         RegistratieType registratieType,
+        long huwelijkstypeId,
         CeremonieSoort ceremonieSoort,
         CeremonieTaal taal,
         Integer aantalBezoekers,

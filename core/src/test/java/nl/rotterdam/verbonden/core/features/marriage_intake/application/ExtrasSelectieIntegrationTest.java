@@ -23,6 +23,7 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static nl.rotterdam.verbonden.core.integration_test.HuwelijkstypeTestData.huwelijkstypeId;
 import static org.assertj.core.groups.Tuple.tuple;
 
 @VerbondenIntegrationTest
@@ -110,6 +111,6 @@ class ExtrasSelectieIntegrationTest {
 
     private UUID maakDossier(RegistratieType registratieType, String bsn) {
         return marriageIntakeService.create(
-                new CreateDossierDto(registratieType, CeremonieSoort.KLEIN, null, new BurgerServiceNummer(bsn)));
+                new CreateDossierDto(registratieType, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), null, new BurgerServiceNummer(bsn)));
     }
 }
