@@ -17,6 +17,7 @@ import nl.rotterdam.nl_design_system.wicket.components.page_footer.RdPageFooterB
 import nl.rotterdam.nl_design_system.wicket.components.page_header.RdPageHeaderBorder;
 import nl.rotterdam.nl_design_system.wicket.components.page_layout.RdPageLayoutBorder;
 import nl.rotterdam.nl_design_system.wicket.components.root.RdRootTransparentContainer;
+import org.apache.wicket.AttributeModifier;
 import org.apache.wicket.markup.head.CssHeaderItem;
 import org.apache.wicket.markup.head.HeaderItem;
 import org.apache.wicket.markup.head.IHeaderResponse;
@@ -28,6 +29,7 @@ import org.apache.wicket.markup.html.WebPage;
 import org.apache.wicket.markup.html.basic.Label;
 import org.apache.wicket.model.IModel;
 import org.apache.wicket.model.LoadableDetachableModel;
+import org.apache.wicket.protocol.http.servlet.ServletWebRequest;
 import org.apache.wicket.request.resource.PackageResourceReference;
 import org.apache.wicket.spring.injection.annot.SpringBean;
 import org.slf4j.Logger;
@@ -64,6 +66,13 @@ public abstract class BurgerBasePage extends WebPage {
         RdRootTransparentContainer root = new RdRootTransparentContainer("root");
         root.add(NldsRotterdamDesignSystemThemeBehavior.INSTANCE);
         add(root);
+
+        String contextPath = ((ServletWebRequest) getRequest())
+                .getContainerRequest()
+                .getContextPath();
+
+        add(new WebMarkupContainer("favicon")
+                .add(AttributeModifier.replace("href", contextPath + "/images/favicon.svg")));
 
         add(new RdBodyTransparentContainer("body"));
 
