@@ -13,7 +13,7 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.domain.Create
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.PartnerHeeftAlDossierException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.PartnerNietInBrpException;
 import nl.rotterdam.verbonden.core.features.location_administration.domain.ListLocatieDto;
-import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
+import nl.rotterdam.verbonden.core.features.location_administration.application.LocationAdministrationService;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.AanmaakKanaal;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieType;
 import nl.rotterdam.verbonden.core.features.marriage_type_administration.application.MarriageTypeAdministrationService;
@@ -44,7 +44,7 @@ public class DossierCreatePage extends AdministrationBasePage {
     private DossierAdministrationService dossierAdministrationService;
 
     @SpringBean
-    private MarriageIntakeService marriageIntakeService;
+    private LocationAdministrationService locationAdministrationService;
 
     public DossierCreatePage() {
         pageBody.add(
@@ -76,16 +76,19 @@ public class DossierCreatePage extends AdministrationBasePage {
                     new RdFormFieldTextInput<>("vrijeLocatieNaam",
                             LambdaModel.of(model, BalieDossierFormDto::getVrijeLocatieNaam,
                                     BalieDossierFormDto::setVrijeLocatieNaam),
-                            Model.of("Naam van de locatie")),
+                            Model.of("Naam van de locatie"))
+                            .setRequired(true),
                     new RdFormFieldTextInput<>("vrijeLocatieAdres",
                             LambdaModel.of(model, BalieDossierFormDto::getVrijeLocatieAdres,
                                     BalieDossierFormDto::setVrijeLocatieAdres),
-                            Model.of("Adres van de locatie")),
+                            Model.of("Adres van de locatie"))
+                            .setRequired(true),
                     new RdFormFieldTextInput<>("vrijeLocatieTelefoonnummer",
                             LambdaModel.of(model, BalieDossierFormDto::getVrijeLocatieTelefoonnummer,
                                     BalieDossierFormDto::setVrijeLocatieTelefoonnummer),
                             Model.of("Telefoonnummer van de locatie"))
-                            .setModelType(Telefoonnummer.class),
+                            .setModelType(Telefoonnummer.class)
+                            .setRequired(true),
                     new RdFormFieldTextInput<>("vrijeLocatieContactpersoon",
                             LambdaModel.of(model, BalieDossierFormDto::getVrijeLocatieContactpersoon,
                                     BalieDossierFormDto::setVrijeLocatieContactpersoon),
@@ -97,9 +100,9 @@ public class DossierCreatePage extends AdministrationBasePage {
             RdFormFieldSelect<ListLocatieDto> locatie = new RdFormFieldSelect<>("locatie",
                     LambdaModel.of(model, BalieDossierFormDto::getLocatie, BalieDossierFormDto::setLocatie),
                     Model.of("Trouwlocatie"),
-                    marriageIntakeService.findLocaties(),
+                    locationAdministrationService.findAllLocaties(),
                     new LambdaChoiceRenderer<>(ListLocatieDto::naam, ListLocatieDto::id))
-                    .setNullValid(true);
+                    .setRequired(true);
             locatie.getInput().add(new AjaxFormComponentUpdatingBehavior("change") {
                 @Override
                 protected void onUpdate(AjaxRequestTarget target) {
@@ -191,16 +194,7 @@ public class DossierCreatePage extends AdministrationBasePage {
                 error("Controleer de identiteit van beide partners voordat u het dossier aanmaakt.");
                 return;
             }
-            boolean vrijeLocatieNietIngevuld = f.getLocatie() != null && f.getLocatie().vrijeLocatie()
-                    && (isLeeg(f.getVrijeLocatieNaam()) || isLeeg(f.getVrijeLocatieAdres())
-                    || f.getVrijeLocatieTelefoonnummer() == null);
-            if (f.getCeremonieSoort() == CeremonieSoort.GROOT
-                    && (f.getLocatie() == null || vrijeLocatieNietIngevuld)) {
-                error("Kies een trouwlocatie of vul alle verplichte gegevens van uw vrije locatie in.");
-                return;
-            }
             try {
-                boolean vrijeLocatie = f.getLocatie() != null && f.getLocatie().vrijeLocatie();
                 UUID dossierId = dossierAdministrationService.create(new CreateBalieDossierDto(
                         f.getKanaal(),
                         f.getRegistratieType(),
@@ -209,20 +203,12 @@ public class DossierCreatePage extends AdministrationBasePage {
                         f.isPartner2ZonderBsn() ? null : f.getBsnPartner2(),
                         f.isPartner2ZonderBsn() ? f.getPartner2().getPersoonsnummer() : null,
                         f.isPartner2ZonderBsn() ? f.getPartner2().naarDto() : null,
-                        f.getCeremonieSoort() == CeremonieSoort.GROOT && f.getLocatie() != null
-                                ? f.getLocatie().id() : null,
-                        vrijeLocatie ? f.getVrijeLocatieNaam() : null,
-                        vrijeLocatie ? f.getVrijeLocatieAdres() : null,
-                        vrijeLocatie ? f.getVrijeLocatieTelefoonnummer() : null,
-                        vrijeLocatie ? f.getVrijeLocatieContactpersoon() : null));
+                        f.getCeremonieSoort() == CeremonieSoort.GROOT ? f.getLocatie().id() : null,
+                        f.naarVrijeTrouwlocatieDto()));
                 setResponsePage(DossierDetailPage.class, DossierBeheerBasePage.parametersVoor(dossierId));
             } catch (PartnerNietInBrpException | PartnerHeeftAlDossierException e) {
                 error(e.getMessage());
             }
-        }
-
-        private boolean isLeeg(String waarde) {
-            return waarde == null || waarde.isBlank();
         }
     }
 }

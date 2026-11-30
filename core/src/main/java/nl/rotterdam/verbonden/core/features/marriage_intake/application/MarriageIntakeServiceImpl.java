@@ -190,12 +190,6 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<ListLocatieDto> findLocaties() {
-        return locatieRepository.findAllProjectedUnpaged();
-    }
-
-    @Override
-    @Transactional(readOnly = true)
     public List<BeschikbareLocatieDto> findBeschikbareLocaties(UUID dossierId) {
         var locatiePlanning = afspraakPlanningService.findBeschikbareLocaties(dossierId);
         return locatieRepository.findAllProjectedUnpaged().stream()
@@ -227,18 +221,9 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
     @Override
     @Transactional
     public void slaVrijeTrouwlocatieOp(UUID dossierId, SaveVrijeTrouwlocatieDto dto) {
-        if (dto.naam() == null || dto.naam().isBlank()
-                || dto.adres() == null || dto.adres().isBlank()
-                || dto.telefoonnummer() == null) {
-            throw new IllegalArgumentException("Naam, adres en telefoonnummer van de vrije trouwlocatie zijn verplicht");
-        }
         TrouwlocatieEntity locatie = locatieRepository.findFirstByVrijeLocatieTrue()
                 .orElseThrow(() -> new IllegalStateException("Geen vrije trouwlocatie beheerd"));
-        HuwelijksDossierEntity dossier = getWijzigbaarDossier(dossierId);
-        dossier.kiesVrijeTrouwlocatie(locatie,
-                dto.naam().trim(), dto.adres().trim(), dto.telefoonnummer(),
-                dto.contactpersoon() == null || dto.contactpersoon().isBlank()
-                        ? null : dto.contactpersoon().trim());
+        getWijzigbaarDossier(dossierId).kiesVrijeTrouwlocatie(locatie, dto);
         afspraakPlanningService.verplaatsAfspraakNaarGekozenLocatie(dossierId);
     }
 

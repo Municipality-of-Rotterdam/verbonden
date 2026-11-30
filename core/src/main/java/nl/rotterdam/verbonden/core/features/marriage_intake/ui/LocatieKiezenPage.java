@@ -8,8 +8,6 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.application.Marriage
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BeschikbareLocatieDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierSamenvattingDto;
-import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SaveVrijeTrouwlocatieDto;
-import nl.rotterdam.verbonden.core.features.marriage_intake.domain.VrijeTrouwlocatieDto;
 import org.apache.wicket.AttributeModifier;
 import org.apache.wicket.RestartResponseException;
 import org.apache.wicket.markup.html.basic.Label;
@@ -31,7 +29,6 @@ import org.apache.wicket.spring.injection.annot.SpringBean;
 import org.jsoup.Jsoup;
 import org.jsoup.safety.Safelist;
 
-import java.io.Serializable;
 import java.net.URI;
 import java.util.UUID;
 
@@ -103,9 +100,9 @@ public class LocatieKiezenPage extends IntakeBasePage {
                         boolean hasDetailUrl = isHttpUrl(locatie.detailUrl());
                         WebMarkupContainer vrijeLocatie = new WebMarkupContainer("vrijeLocatie");
                         vrijeLocatie.setVisible(locatie.vrijeLocatie());
-                        vrijeLocatie.add(
-                                new VrijeTrouwlocatieForm("vrijeTrouwlocatieForm", locatie)
-                        );
+                        if (locatie.vrijeLocatie()) {
+                            vrijeLocatie.add(new VrijeTrouwlocatieForm("vrijeTrouwlocatieForm"));
+                        }
                         item.add(
                                 new ExternalImage("foto", Model.of(hasFoto ? locatie.fotoUrl().trim() : ""))
                                         .add(AttributeModifier.replace("alt", locatie.naam()))
@@ -178,9 +175,10 @@ public class LocatieKiezenPage extends IntakeBasePage {
 
     private class VrijeTrouwlocatieForm extends Form<VrijeTrouwlocatieFormDto> {
 
-        VrijeTrouwlocatieForm(String id, BeschikbareLocatieDto locatie) {
-            super(id, Model.of(locatie.vrijeLocatie() ? formulier() : new VrijeTrouwlocatieFormDto()));
-            setVisible(locatie.vrijeLocatie());
+        VrijeTrouwlocatieForm(String id) {
+            super(id, Model.of(marriageIntakeService.findVrijeTrouwlocatie(dossierId)
+                    .map(VrijeTrouwlocatieFormDto::vanDto)
+                    .orElseGet(VrijeTrouwlocatieFormDto::new)));
         }
 
         @Override
@@ -190,7 +188,6 @@ public class LocatieKiezenPage extends IntakeBasePage {
             RdButton kiesVrijeLocatie = new RdButton("opslaan",
                     new ResourceModel("locatie.kiezen.vrije.opslaan"));
             kiesVrijeLocatie.setAppearance(RdButtonAppearance.PRIMARY_ACTION);
-            kiesVrijeLocatie.setDefaultFormProcessing(true);
             RdFormFieldTextInput<String> naam = new RdFormFieldTextInput<>("naam",
                     LambdaModel.of(model, VrijeTrouwlocatieFormDto::getNaam, VrijeTrouwlocatieFormDto::setNaam),
                     new ResourceModel("locatie.kiezen.vrije.naam")).setRequired(true);
@@ -220,62 +217,8 @@ public class LocatieKiezenPage extends IntakeBasePage {
 
         @Override
         protected void onSubmit() {
-            VrijeTrouwlocatieFormDto form = getModelObject();
-            marriageIntakeService.slaVrijeTrouwlocatieOp(dossierId, new SaveVrijeTrouwlocatieDto(
-                    form.getNaam(), form.getAdres(), form.getTelefoonnummer(), form.getContactpersoon()));
+            marriageIntakeService.slaVrijeTrouwlocatieOp(dossierId, getModelObject().naarDto());
             DeDagPage.respond(dossierId);
-        }
-    }
-
-    private VrijeTrouwlocatieFormDto formulier() {
-        VrijeTrouwlocatieDto dto = marriageIntakeService.findVrijeTrouwlocatie(dossierId).orElse(null);
-        VrijeTrouwlocatieFormDto form = new VrijeTrouwlocatieFormDto();
-        if (dto != null) {
-            form.setNaam(dto.naam());
-            form.setAdres(dto.adres());
-            form.setTelefoonnummer(dto.telefoonnummer());
-            form.setContactpersoon(dto.contactpersoon());
-        }
-        return form;
-    }
-
-    private static class VrijeTrouwlocatieFormDto implements Serializable {
-
-        private String naam;
-        private String adres;
-        private Telefoonnummer telefoonnummer;
-        private String contactpersoon;
-
-        public String getNaam() {
-            return naam;
-        }
-
-        public void setNaam(String naam) {
-            this.naam = naam;
-        }
-
-        public String getAdres() {
-            return adres;
-        }
-
-        public void setAdres(String adres) {
-            this.adres = adres;
-        }
-
-        public Telefoonnummer getTelefoonnummer() {
-            return telefoonnummer;
-        }
-
-        public void setTelefoonnummer(Telefoonnummer telefoonnummer) {
-            this.telefoonnummer = telefoonnummer;
-        }
-
-        public String getContactpersoon() {
-            return contactpersoon;
-        }
-
-        public void setContactpersoon(String contactpersoon) {
-            this.contactpersoon = contactpersoon;
         }
     }
 }

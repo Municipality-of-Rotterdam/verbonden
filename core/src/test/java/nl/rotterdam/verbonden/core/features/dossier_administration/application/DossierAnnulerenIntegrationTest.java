@@ -90,7 +90,7 @@ class DossierAnnulerenIntegrationTest {
         dossierAdministrationService.annuleer(oudDossier);
 
         UUID nieuwDossier = dossierAdministrationService.create(new CreateBalieDossierDto(AanmaakKanaal.BALIE,
-                RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), BSN_PARTNER_1, BSN_PARTNER_2, null, null));
+                RegistratieType.HUWELIJK, CeremonieSoort.KLEIN, BSN_PARTNER_1, BSN_PARTNER_2, null, null, null, null));
 
         assertThat(marriageIntakeService.findDossierIdByBsn(BSN_PARTNER_2)).contains(nieuwDossier);
     }

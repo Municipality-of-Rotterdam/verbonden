@@ -21,7 +21,6 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.domain.Dossie
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ChangeGetuigeDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DetailGetuigeDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierDetailDto;
-import nl.rotterdam.verbonden.core.features.marriage_intake.domain.VrijeTrouwlocatieDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.InzageActie;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierZoekResultaat;
@@ -210,12 +209,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
                 dossier.getTaal(),
                 dossier.getAantalBezoekers(),
                 samenvatting.huwelijksLocatie(),
-                dossier.getVrijeTrouwlocatie() == null ? null : new VrijeTrouwlocatieDto(
-                        dossier.getVrijeTrouwlocatie().getNaam(),
-                        dossier.getVrijeTrouwlocatie().getAdres(),
-                        dossier.getVrijeTrouwlocatie().getTelefoonnummer(),
-                        dossier.getVrijeTrouwlocatie().getContactpersoon(),
-                        dossier.getVrijeTrouwlocatie().isGoedgekeurd()),
+                marriageIntakeService.findVrijeTrouwlocatie(dossierId).orElse(null),
                 samenvatting.datumTijdHuwelijk(),
                 samenvatting.prijs(),
                 partners,
@@ -329,8 +323,6 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
 
         String medewerker = medewerker();
         HuwelijksDossierEntity dossier = new HuwelijksDossierEntity(dto.kanaal(), medewerker);
-        boolean vrijeLocatieIngevuld = !isLeeg(dto.vrijeLocatieNaam()) || !isLeeg(dto.vrijeLocatieAdres())
-                || dto.vrijeLocatieTelefoonnummer() != null || !isLeeg(dto.vrijeLocatieContactpersoon());
         if (dto.ceremonieSoort() == CeremonieSoort.GROOT && dto.locatieId() == null) {
             throw new IllegalArgumentException("Kies een trouwlocatie voor een grote ceremonie");
         }
@@ -339,18 +331,14 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
                 : locatieRepository.findById(dto.locatieId())
                         .orElseThrow(() -> new IllegalArgumentException("Trouwlocatie niet gevonden: " + dto.locatieId()));
         boolean vrijeLocatie = locatie != null && locatie.isVrijeLocatie();
-        if (vrijeLocatie && dto.ceremonieSoort() != CeremonieSoort.GROOT) {
-            throw new IllegalArgumentException("Een vrije trouwlocatie is alleen mogelijk bij een grote ceremonie");
-        }
-        if (vrijeLocatie != vrijeLocatieIngevuld) {
+        if (vrijeLocatie != (dto.vrijeTrouwlocatie() != null)) {
             throw new IllegalArgumentException(vrijeLocatie
                     ? "Vul de verplichte gegevens van de vrije trouwlocatie in"
                     : "Vul alleen gegevens van een vrije trouwlocatie in bij de vrije locatie");
         }
         dossier.wijzigCeremonie(dto.registratieType(), dto.ceremonieSoort(), locatie);
         if (vrijeLocatie) {
-            dossier.kiesVrijeTrouwlocatie(locatie, dto.vrijeLocatieNaam(), dto.vrijeLocatieAdres(),
-                    dto.vrijeLocatieTelefoonnummer(), dto.vrijeLocatieContactpersoon());
+            dossier.kiesVrijeTrouwlocatie(locatie, dto.vrijeTrouwlocatie());
         }
         dossier.voegPartnerToe(dto.bsnPartner1(), medewerker);
         if (partner2HeeftBsn) {
@@ -463,11 +451,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
     @Override
     @Transactional
     public void keurVrijeTrouwlocatieGoed(UUID dossierId) {
-        HuwelijksDossierEntity dossier = getDossier(dossierId);
-        if (dossier.getVrijeTrouwlocatie() == null) {
-            throw new IllegalStateException("Dit dossier heeft geen vrije trouwlocatie");
-        }
-        dossier.getVrijeTrouwlocatie().keurGoed();
+        getDossier(dossierId).keurVrijeTrouwlocatieGoed();
     }
 
     @Override

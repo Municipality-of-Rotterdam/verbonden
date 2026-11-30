@@ -33,6 +33,10 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierNietCo
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.PartnerGegevensDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SidebarExtraItemDto;
+import nl.rotterdam.nl_design_system.wicket.components.form_field_textarea.RdFormFieldTextArea;
+import nl.rotterdam.verbonden.core.domain.Bedrag;
+import nl.rotterdam.verbonden.core.domain.Telefoonnummer;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.VrijeTrouwlocatieDto;
 import org.apache.wicket.AttributeModifier;
 import org.apache.wicket.Component;
 import org.apache.wicket.ajax.AjaxEventBehavior;
@@ -148,19 +152,19 @@ public class DossierDetailPage extends DossierBeheerBasePage {
     }
 
     private WebMarkupContainer vrijeLocatieDetails() {
+        IModel<VrijeTrouwlocatieDto> vrijeLocatie = Model.of(dossier.vrijeTrouwlocatie());
         WebMarkupContainer details = new WebMarkupContainer("vrijeLocatieDetails");
-        boolean heeftVrijeLocatie = dossier.vrijeTrouwlocatie() != null;
-        details.setVisible(heeftVrijeLocatie);
+        details.setVisible(vrijeLocatie.getObject() != null);
         details.add(
-                new Label("vrijeLocatieAdres", heeftVrijeLocatie ? dossier.vrijeTrouwlocatie().adres() : ""),
+                new Label("vrijeLocatieAdres", vrijeLocatie.map(VrijeTrouwlocatieDto::adres)),
                 new Label("vrijeLocatieTelefoonnummer",
-                        heeftVrijeLocatie ? dossier.vrijeTrouwlocatie().telefoonnummer().getValue() : ""),
-                new Label("vrijeLocatieContactpersoon", heeftVrijeLocatie
-                        ? tekst(dossier.vrijeTrouwlocatie().contactpersoon()) : ""),
-                new Label("vrijeLocatieStatus", heeftVrijeLocatie && dossier.vrijeTrouwlocatie().goedgekeurd()
-                        ? "Goedgekeurd" : "Nog niet goedgekeurd"),
+                        vrijeLocatie.map(VrijeTrouwlocatieDto::telefoonnummer).map(Telefoonnummer::getValue)),
+                new Label("vrijeLocatieContactpersoon",
+                        vrijeLocatie.map(v -> tekst(v.contactpersoon()))),
+                new Label("vrijeLocatieStatus",
+                        vrijeLocatie.map(v -> v.goedgekeurd() ? "Goedgekeurd" : "Nog niet goedgekeurd")),
                 new VrijeLocatieGoedkeurenForm("vrijeLocatieGoedkeurenForm")
-                        .setVisible(heeftVrijeLocatie && !dossier.vrijeTrouwlocatie().goedgekeurd())
+                        .setVisible(vrijeLocatie.getObject() != null && !vrijeLocatie.getObject().goedgekeurd())
         );
         return details;
     }

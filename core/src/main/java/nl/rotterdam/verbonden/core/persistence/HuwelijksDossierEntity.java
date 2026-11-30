@@ -3,10 +3,10 @@ package nl.rotterdam.verbonden.core.persistence;
 import jakarta.persistence.*;
 import nl.rotterdam.verbonden.core.domain.BuitenlandsPersoonsnummer;
 import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
-import nl.rotterdam.verbonden.core.domain.Telefoonnummer;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.AanmaakKanaal;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieTaal;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SaveVrijeTrouwlocatieDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieType;
 
@@ -300,19 +300,30 @@ public class HuwelijksDossierEntity {
         this.aantalBezoekers = aantalBezoekers;
     }
 
-    public void kiesVrijeTrouwlocatie(TrouwlocatieEntity locatie, String naam, String adres,
-                                     Telefoonnummer telefoonnummer, String contactpersoon) {
+    /**
+     * Kiest de vrije locatie met de gegevens van de locatie die het paar zelf kiest. Heeft het dossier al een vrije
+     * locatie, dan worden de gegevens bijgewerkt.
+     */
+    public void kiesVrijeTrouwlocatie(TrouwlocatieEntity locatie, SaveVrijeTrouwlocatieDto gegevens) {
         if (ceremonieSoort != CeremonieSoort.GROOT) {
             throw new IllegalStateException("Een vrije trouwlocatie is alleen mogelijk bij een grote ceremonie");
         }
         if (locatie == null || !locatie.isVrijeLocatie()) {
             throw new IllegalArgumentException("De beheerde locatie moet een vrije locatie zijn");
         }
-        if (naam == null || naam.isBlank() || adres == null || adres.isBlank() || telefoonnummer == null) {
-            throw new IllegalArgumentException("Naam, adres en telefoonnummer van de vrije trouwlocatie zijn verplicht");
-        }
         this.locatie = locatie;
-        vrijeTrouwlocatie = new VrijeTrouwlocatieEntity(this, naam, adres, telefoonnummer, contactpersoon);
+        if (vrijeTrouwlocatie == null) {
+            vrijeTrouwlocatie = new VrijeTrouwlocatieEntity(this, gegevens);
+        } else {
+            vrijeTrouwlocatie.wijzig(gegevens);
+        }
+    }
+
+    public void keurVrijeTrouwlocatieGoed() {
+        if (vrijeTrouwlocatie == null) {
+            throw new IllegalStateException("Dit dossier heeft geen vrije trouwlocatie");
+        }
+        vrijeTrouwlocatie.keurGoed();
     }
 
     /**

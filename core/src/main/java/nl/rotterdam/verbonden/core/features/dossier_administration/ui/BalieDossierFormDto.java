@@ -5,7 +5,7 @@ import nl.rotterdam.verbonden.core.domain.Telefoonnummer;
 import nl.rotterdam.verbonden.core.features.location_administration.domain.ListLocatieDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.AanmaakKanaal;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieType;
-import nl.rotterdam.verbonden.core.features.marriage_type_administration.domain.ListMarriageTypeDto;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SaveVrijeTrouwlocatieDto;
 
 import java.io.Serializable;
 
@@ -88,6 +88,17 @@ public class BalieDossierFormDto implements Serializable {
 
     public void setVrijeLocatieContactpersoon(String vrijeLocatieContactpersoon) {
         this.vrijeLocatieContactpersoon = vrijeLocatieContactpersoon;
+    }
+
+    /**
+     * De gegevens van de zelfgekozen locatie bij een grote ceremonie op de vrije locatie, anders {@code null}.
+     */
+    SaveVrijeTrouwlocatieDto naarVrijeTrouwlocatieDto() {
+        if (ceremonieSoort != CeremonieSoort.GROOT || locatie == null || !locatie.vrijeLocatie()) {
+            return null;
+        }
+        return new SaveVrijeTrouwlocatieDto(vrijeLocatieNaam, vrijeLocatieAdres, vrijeLocatieTelefoonnummer,
+                vrijeLocatieContactpersoon);
     }
 
     public BurgerServiceNummer getBsnPartner1() {

@@ -11,6 +11,9 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import nl.rotterdam.verbonden.core.domain.Telefoonnummer;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SaveVrijeTrouwlocatieDto;
+
+import java.util.Objects;
 
 @Entity
 @Table(name = "dossier_vrije_trouwlocaties")
@@ -43,13 +46,30 @@ public class VrijeTrouwlocatieEntity {
     protected VrijeTrouwlocatieEntity() {
     }
 
-    public VrijeTrouwlocatieEntity(HuwelijksDossierEntity dossier, String naam, String adres,
-                                   Telefoonnummer telefoonnummer, String contactpersoon) {
+    public VrijeTrouwlocatieEntity(HuwelijksDossierEntity dossier, SaveVrijeTrouwlocatieDto gegevens) {
         this.dossier = dossier;
-        this.naam = naam;
-        this.adres = adres;
-        this.telefoonnummer = telefoonnummer;
-        this.contactpersoon = contactpersoon;
+        neemOver(gegevens);
+    }
+
+    /**
+     * Neemt nieuwe gegevens over. Is er iets veranderd, dan moet de gemeente de locatie opnieuw beoordelen.
+     */
+    public void wijzig(SaveVrijeTrouwlocatieDto gegevens) {
+        boolean gewijzigd = !naam.equals(gegevens.naam())
+                || !adres.equals(gegevens.adres())
+                || !telefoonnummer.equals(gegevens.telefoonnummer())
+                || !Objects.equals(contactpersoon, gegevens.contactpersoon());
+        if (gewijzigd) {
+            neemOver(gegevens);
+            goedgekeurd = false;
+        }
+    }
+
+    private void neemOver(SaveVrijeTrouwlocatieDto gegevens) {
+        naam = gegevens.naam();
+        adres = gegevens.adres();
+        telefoonnummer = gegevens.telefoonnummer();
+        contactpersoon = gegevens.contactpersoon();
     }
 
     public String getNaam() {

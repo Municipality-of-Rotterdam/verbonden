@@ -17,6 +17,7 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.domain.Persoo
 import nl.rotterdam.verbonden.core.features.dossier_administration.repository.DossierInzageRepository;
 import nl.rotterdam.verbonden.core.features.location_administration.domain.ListLocatieDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
+import nl.rotterdam.verbonden.core.features.location_administration.application.LocationAdministrationService;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.AanmaakKanaal;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieType;
@@ -62,7 +63,10 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
     private MarriageIntakeService marriageIntakeService;
 
     @Autowired
-    private MarriageTypeAdministrationService marriageTypeAdministrationService;
+    private LocationAdministrationService locationAdministrationService;
+
+    @Autowired
+    private DossierInzageRepository dossierInzageRepository;
 
     @Autowired
     private DossierInzageRepository dossierInzageRepository;
@@ -539,10 +543,10 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         RdFormFieldSelect<?> ceremonie = (RdFormFieldSelect<?>) tester.getComponentFromLastRenderedPage(pad("ceremonieSoort"));
         tester.executeAjaxEvent(ceremonie.getInput(), "change");
 
-        ListLocatieDto vrijeLocatie = marriageIntakeService.findLocaties().stream()
+        ListLocatieDto vrijeLocatie = locationAdministrationService.findAllLocaties().stream()
                 .filter(ListLocatieDto::vrijeLocatie)
                 .findFirst().orElseThrow();
-        int vrijeLocatieIndex = marriageIntakeService.findLocaties().indexOf(vrijeLocatie);
+        int vrijeLocatieIndex = locationAdministrationService.findAllLocaties().indexOf(vrijeLocatie);
         form = formTester("dossierForm");
         form.select(veld("dossierForm", "locatie"), vrijeLocatieIndex);
         RdFormFieldSelect<?> locatie = (RdFormFieldSelect<?>) tester.getComponentFromLastRenderedPage(pad("locatie"));
@@ -562,8 +566,7 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         form.submit(veld("dossierForm", "aanmaken"));
 
         tester.assertRenderedPage(DossierCreatePage.class);
-        assertThat(tester.getLastResponseAsString())
-                .contains("Kies een trouwlocatie of vul alle verplichte gegevens van uw vrije locatie in");
+        assertThat(tester.getLastResponseAsString()).contains("Naam van de locatie", "verplicht");
         assertThat(marriageIntakeService.findDossierIdByBsn(BSN_PARTNER_1)).isEmpty();
 
         form = formTester("dossierForm");
@@ -648,6 +651,6 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         return dossierAdministrationService.create(new CreateBalieDossierDto(AanmaakKanaal.BALIE,
                 RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), BSN_PARTNER_1, null,
                 new BuitenlandsPersoonsnummer("123-45-6789"),
-                new PersoonsgegevensDto("Smith", "John", LocalDate.of(1990, 4, 1), "Boston", "Amerikaanse", "Ongehuwd")));
+                new PersoonsgegevensDto("Smith", "John", LocalDate.of(1990, 4, 1), "Boston", "Amerikaanse", "Ongehuwd"), null, null));
     }
 }

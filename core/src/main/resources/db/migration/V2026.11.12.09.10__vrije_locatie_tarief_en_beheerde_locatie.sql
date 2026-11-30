@@ -18,7 +18,7 @@ INSERT INTO trouwlocaties_beschikbaarheden
     (locatie_id, huwelijkstype, dag_van_de_week, start_tijd, eind_tijd,
      duur_in_minuten, prijs, ingangsdatum, einddatum)
 SELECT l.id, 'REGULIER', tijden.dag, tijden.van, tijden.tot, 60, tijden.prijs,
-       DATE '2016-01-01', DATE '2026-12-31'
+       DATE '2016-01-01', DATE '9999-12-31'
 FROM trouwlocaties l
 CROSS JOIN (VALUES
     ('MONDAY',    TIME '00:00', TIME '09:00', 2168.60),

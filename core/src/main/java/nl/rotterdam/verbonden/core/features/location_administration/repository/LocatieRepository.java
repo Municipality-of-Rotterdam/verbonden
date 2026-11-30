@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface LocatieRepository extends JpaRepository<TrouwlocatieEntity, Long> {
@@ -28,5 +29,5 @@ public interface LocatieRepository extends JpaRepository<TrouwlocatieEntity, Lon
             """)
     List<ListLocatieDto> findAllProjectedUnpaged();
 
-    java.util.Optional<TrouwlocatieEntity> findFirstByVrijeLocatieTrue();
+    Optional<TrouwlocatieEntity> findFirstByVrijeLocatieTrue();
 }
