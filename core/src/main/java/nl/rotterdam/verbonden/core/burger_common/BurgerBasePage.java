@@ -6,7 +6,6 @@ import nl.rotterdam.verbonden.core.identity.CurrentUserProvider;
 import nl.rotterdam.verbonden.core.identity.PersonInfo;
 import nl.rotterdam.verbonden.core.identity.PersonLookupService;
 import nl.rotterdam.verbonden.core.ui.VerbondenBasePage;
-import nl.rotterdam.nl_design_system.rotterdam_css.wicket.NldsRotterdamDesignSystemThemeBehavior;
 import nl.rotterdam.nl_design_system.rotterdam_extensions.wicket.components.rotterdam_icon.RotterdamIconBehavior;
 import nl.rotterdam.nl_design_system.rotterdam_extensions.wicket.components.rotterdam_icon.RotterdamIconType;
 import nl.rotterdam.nl_design_system.rotterdam_extensions.wicket.components.rotterdam_logo.RotterdamLogoImage;
@@ -50,8 +49,6 @@ public abstract class BurgerBasePage extends VerbondenBasePage {
 
     public BurgerBasePage() {
         add(new Label("pageTitle", getTitleModel()));
-
-        root.add(NldsRotterdamDesignSystemThemeBehavior.INSTANCE);
 
         RdPageLayoutBorder pageLayout = new RdPageLayoutBorder("pageLayout");
         add(pageLayout);

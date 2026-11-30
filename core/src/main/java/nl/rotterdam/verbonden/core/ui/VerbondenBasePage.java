@@ -1,6 +1,7 @@
 package nl.rotterdam.verbonden.core.ui;
 
 import de.agilecoders.wicket.webjars.request.resource.WebjarsCssResourceReference;
+import nl.rotterdam.nl_design_system.rotterdam_css.wicket.NldsRotterdamDesignSystemThemeBehavior;
 import nl.rotterdam.nl_design_system.wicket.components.body.RdBodyTransparentContainer;
 import nl.rotterdam.nl_design_system.wicket.components.root.RdRootTransparentContainer;
 import org.apache.wicket.AttributeModifier;
@@ -14,7 +15,7 @@ import org.apache.wicket.protocol.http.WebApplication;
 import org.apache.wicket.protocol.http.servlet.ServletWebRequest;
 
 /**
- * Gemeenschappelijke basis voor de beheer- en burgerpagina's: de {@code root}-, {@code body}- en
+ * Gemeenschappelijke basis voor de beheer- en burgerpagina's: het thema, de {@code root}-, {@code body}- en
  * {@code favicon}-elementen en de header-items die elke pagina nodig heeft. Heeft bewust geen eigen markup; elke
  * subklasse levert haar eigen volledige HTML met deze wicket:id's.
  */
@@ -25,11 +26,11 @@ public abstract class VerbondenBasePage extends WebPage {
     private static final HeaderItem BOOTSTRAP_UTILITIES_HEADER_ITEM =
             CssHeaderItem.forReference(new WebjarsCssResourceReference("bootstrap/current/css/bootstrap-utilities.min.css"));
 
-    protected final RdRootTransparentContainer root;
-
     protected VerbondenBasePage() {
-        root = new RdRootTransparentContainer("root");
-        add(root);
+        // Het thema van de gemeente: zet de CSS-class en de thema-CSS op <html>. Zodra een tweede gemeente
+        // aansluit, komt de keuze voor het thema uit de configuratie.
+        add(new RdRootTransparentContainer("root")
+                .add(NldsRotterdamDesignSystemThemeBehavior.INSTANCE));
         add(new RdBodyTransparentContainer("body"));
         add(new WebMarkupContainer("favicon")
                 .add(AttributeModifier.replace("href", imageUrl("favicon.svg"))));

@@ -10,7 +10,6 @@ import nl.rotterdam.verbonden.core.identity.Roles;
 import nl.rotterdam.verbonden.core.ui.VerbondenBasePage;
 import nl.rotterdam.verbonden.core.features.trouwboekje_administration.ui.TrouwboekjeAdministrationPage;
 import nl.rotterdam.verbonden.core.features.trouwlijst_administration.ui.TrouwlijstAdministrationPage;
-import nl.rotterdam.nl_design_system.rotterdam_css.wicket.PatchingNldsRotterdamDesignSystemThemeBehavior;
 import nl.rotterdam.nl_design_system.rotterdam_extensions.wicket.components.rotterdam_icon.RotterdamIconBehavior;
 import nl.rotterdam.nl_design_system.rotterdam_extensions.wicket.components.rotterdam_icon.RotterdamIconType;
 import nl.rotterdam.nl_design_system.wicket.components.page_body.RdPageBodyBorder;
@@ -64,7 +63,6 @@ public abstract class AdministrationBasePage extends VerbondenBasePage {
     protected final RdPageBodyBorder pageBody;
 
     public AdministrationBasePage() {
-        add(PatchingNldsRotterdamDesignSystemThemeBehavior.INSTANCE);
         add(new WebMarkupContainer("brandLogo")
                 .add(AttributeModifier.replace("src", imageUrl("VBR_logo_green.svg"))));
 
