@@ -1,6 +1,7 @@
 package nl.rotterdam.verbonden.core.persistence;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.DynamicUpdate;
 import nl.rotterdam.verbonden.core.domain.BuitenlandsPersoonsnummer;
 import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.AanmaakKanaal;
@@ -16,12 +17,16 @@ import java.util.List;
 import java.util.UUID;
 
 @Entity
+@DynamicUpdate
 @Table(name = "huwelijksdossiers")
 public class HuwelijksDossierEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Column(name = "babs_versie", nullable = false)
+    private long babsVersie;
 
     @Column(name = "uuid", nullable = false, unique = true, updatable = false)
     private UUID uuid;
@@ -51,6 +56,28 @@ public class HuwelijksDossierEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "locatie_id")
     private TrouwlocatieEntity locatie;
+
+    @Column(name = "eigen_trouwambtenaar")
+    private Boolean eigenTrouwambtenaar;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "voorkeur_babs_1")
+    private BabsEntity voorkeurBabs1;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "voorkeur_babs_2")
+    private BabsEntity voorkeurBabs2;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "voorkeur_babs_3")
+    private BabsEntity voorkeurBabs3;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "toegewezen_babs")
+    private BabsEntity toegewezenBabs;
+
+    @Column(name = "toegewezen_eigen_trouwambtenaar", nullable = false)
+    private boolean toegewezenEigenTrouwambtenaar;
 
     @OneToMany(mappedBy = "dossier", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("volgorde ASC")
@@ -131,6 +158,31 @@ public class HuwelijksDossierEntity {
 
     public TrouwlocatieEntity getLocatie() {
         return locatie;
+    }
+
+    public Boolean getEigenTrouwambtenaar() { return eigenTrouwambtenaar; }
+    public BabsEntity getVoorkeurBabs1() { return voorkeurBabs1; }
+    public BabsEntity getVoorkeurBabs2() { return voorkeurBabs2; }
+    public BabsEntity getVoorkeurBabs3() { return voorkeurBabs3; }
+    public BabsEntity getToegewezenBabs() { return toegewezenBabs; }
+    public boolean isToegewezenEigenTrouwambtenaar() { return toegewezenEigenTrouwambtenaar; }
+    public long getBabsVersie() { return babsVersie; }
+
+    public void wijzigBabsVoorkeuren(Boolean eigen, BabsEntity eerste, BabsEntity tweede, BabsEntity derde) {
+        babsVersie++;
+        eigenTrouwambtenaar = eigen;
+        voorkeurBabs1 = eerste;
+        voorkeurBabs2 = tweede;
+        voorkeurBabs3 = derde;
+        if (!Boolean.TRUE.equals(eigen)) {
+            toegewezenEigenTrouwambtenaar = false;
+        }
+    }
+
+    public void wijsBabsToe(BabsEntity babs, boolean eigen) {
+        babsVersie++;
+        toegewezenBabs = babs;
+        toegewezenEigenTrouwambtenaar = eigen;
     }
 
     public List<HuwelijksDossiersPartnerEntity> getPartners() {
@@ -254,6 +306,7 @@ public class HuwelijksDossierEntity {
         this.locatie = locatie;
         if (ceremonieSoort != CeremonieSoort.GROOT) {
             this.muziek = false;
+            wijzigBabsVoorkeuren(null, null, null, null);
         }
         if (aantalBezoekers != null && (aantalBezoekers < ceremonieSoort.getMinAantalBezoekers()
                 || aantalBezoekers > ceremonieSoort.getMaxAantalBezoekers())) {

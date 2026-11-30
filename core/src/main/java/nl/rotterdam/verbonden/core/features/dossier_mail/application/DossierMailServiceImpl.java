@@ -343,6 +343,7 @@ class DossierMailServiceImpl implements DossierMailService {
         waarden.put("datum", dossier.datumTijdHuwelijk() != null ? dossier.datumTijdHuwelijk().format(DATUM_FORMAT) : null);
         waarden.put("tijd", dossier.datumTijdHuwelijk() != null ? dossier.datumTijdHuwelijk().format(TIJD_FORMAT) : null);
         waarden.put("locatie", dossier.huwelijksLocatie());
+        waarden.put("babsVoorkeuren", dossier.babsVoorkeuren() == null ? "" : dossier.babsVoorkeuren().omschrijving());
         waarden.put("partners", partnerNamen);
         waarden.put("getuigen", getuigen.stream().map(g -> Map.<String, Object>of("naam", g.naam() == null ? "" : g.naam())).toList());
         waarden.put("extras", extras);

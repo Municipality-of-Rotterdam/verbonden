@@ -41,6 +41,9 @@ import org.apache.wicket.model.util.ListModel;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
 import org.apache.wicket.request.resource.AbstractResource;
 import org.apache.wicket.request.resource.ContentDisposition;
+import org.apache.wicket.spring.injection.annot.SpringBean;
+import nl.rotterdam.verbonden.core.features.marriage_intake.application.BabsKeuzeService;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BabsVoorkeurenDto;
 import org.apache.wicket.util.lang.Bytes;
 
 import java.time.LocalDate;
@@ -55,6 +58,7 @@ import java.util.stream.Collectors;
  * status horen, en de bestanden die medewerkers aan het dossier hebben toegevoegd.
  */
 public class DossierDetailPage extends DossierBeheerBasePage {
+    @SpringBean private BabsKeuzeService babsService;
 
     private static final DateTimeFormatter DATUM = DateTimeFormatter.ofPattern("dd-MM-yyyy");
     private static final DateTimeFormatter DATUM_TIJD = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm");
@@ -67,6 +71,7 @@ public class DossierDetailPage extends DossierBeheerBasePage {
         List<ListDossierMailDto> mails = dossierAdministrationService.findMails(dossierId);
         List<ListDossierNotitieDto> notities = dossierAdministrationService.findNotities(dossierId);
         PageParameters dossierParams = parametersVoor(dossierId);
+        BabsVoorkeurenDto babs = babsService.vindVoorkeuren(dossierId);
 
         pageBody.add(
                 new Label("titel", "Dossier " + dossierId),
@@ -84,6 +89,10 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                 new ActiesForm("actiesForm"),
 
                 new BookmarkablePageLink<>("ceremonieWijzigen", DossierCeremonieUpdatePage.class, dossierParams),
+                new BookmarkablePageLink<>("babsWijzigen", DossierBabsUpdatePage.class, dossierParams),
+                new Label("babsVoorkeuren", babs.omschrijving().isEmpty() ? "Nog niet gekozen" : babs.omschrijving()),
+                new Label("babsToegewezen", babs.toegewezenEigen() ? "Eigen trouwambtenaar"
+                        : babs.toegewezen() != null ? babs.toegewezen().naam().getValue() : "Nog niet toegewezen"),
                 new Label("registratieType", dossier.registratieType().getLabel()),
                 new Label("ceremonieSoort", dossier.ceremonieSoort().getLabel()),
                 new Label("taal", dossier.taal() != null ? dossier.taal().getLabel() : "Nog niet gekozen"),

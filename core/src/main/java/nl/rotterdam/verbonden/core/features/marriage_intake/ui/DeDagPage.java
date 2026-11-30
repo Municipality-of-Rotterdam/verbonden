@@ -80,11 +80,19 @@ public class DeDagPage extends IntakeBasePage {
             }
         });
 
-        // Location and BABS cannot be chosen yet; clicking a card explains why instead of doing nothing
         pageBody.add(
                 nietBeschikbaarAlert,
                 new NietBeschikbaarLink("locatieLink", "intake.card.locatie.niet.beschikbaar"),
-                new NietBeschikbaarLink("babsLink", "intake.card.babs.niet.beschikbaar")
+                new Link<Void>("babsLink") {
+                    @Override
+                    public void onClick() {
+                        if (marriageIntakeService.findByDossierId(dossierId).ceremonieSoort() == CeremonieSoort.GROOT) {
+                            setResponsePage(BabsKiezenPage.class, DossierPageParameterUtil.makeDossierPageParameters(dossierId));
+                        } else {
+                            nietBeschikbaarMelding.setObject(getString("intake.card.babs.niet.beschikbaar.klein"));
+                        }
+                    }
+                }
         );
 
     }

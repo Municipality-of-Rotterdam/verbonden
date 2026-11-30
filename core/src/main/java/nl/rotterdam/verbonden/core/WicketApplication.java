@@ -27,6 +27,7 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.ui.PostcodeWi
 import nl.rotterdam.verbonden.core.features.dossier_administration.ui.DossierAdministrationPage;
 import nl.rotterdam.verbonden.core.features.dossier_administration.ui.DossierAfspraakUpdatePage;
 import nl.rotterdam.verbonden.core.features.dossier_administration.ui.DossierCeremonieUpdatePage;
+import nl.rotterdam.verbonden.core.features.dossier_administration.ui.DossierBabsUpdatePage;
 import nl.rotterdam.verbonden.core.features.dossier_administration.ui.DossierCreatePage;
 import nl.rotterdam.verbonden.core.features.dossier_administration.ui.DossierDetailPage;
 import nl.rotterdam.verbonden.core.features.dossier_administration.ui.DossierExtrasUpdatePage;
@@ -48,6 +49,7 @@ import nl.rotterdam.verbonden.core.features.location_administration.ui.LocationC
 import nl.rotterdam.verbonden.core.features.location_administration.ui.LocationUpdatePage;
 import nl.rotterdam.verbonden.core.features.marriage_intake.ui.AanvraagStatusPage;
 import nl.rotterdam.verbonden.core.features.marriage_intake.ui.DatumKiezenPage;
+import nl.rotterdam.verbonden.core.features.marriage_intake.ui.BabsKiezenPage;
 import nl.rotterdam.verbonden.core.features.marriage_intake.ui.DeDagPage;
 import nl.rotterdam.verbonden.core.features.marriage_intake.ui.DeGetuigenPage;
 import nl.rotterdam.verbonden.core.features.marriage_intake.ui.DossierUitnodigingPage;
@@ -215,6 +217,7 @@ public class WicketApplication extends WicketBootStandardWebApplication {
         mountPage("/mijn-dag/${dossierId}/uitnodiging", DossierUitnodigingPage.class);
         mountPage("/mijn-dag/${dossierId}/de-dag", DeDagPage.class);
         mountPage("/mijn-dag/${dossierId}/de-dag/datum-kiezen", DatumKiezenPage.class);
+        mountPage("/mijn-dag/${dossierId}/de-dag/trouwambtenaar", BabsKiezenPage.class);
         mountPage("/mijn-dag/${dossierId}/jullie-gegevens", JullieGegevensPage.class);
         mountPage("/mijn-dag/${dossierId}/de-getuigen", DeGetuigenPage.class);
         mountPage("/mijn-dag/${dossierId}/extras", ExtrasPage.class);
@@ -225,6 +228,7 @@ public class WicketApplication extends WicketBootStandardWebApplication {
         mountPage("/beheer/dossiers/nieuw", DossierCreatePage.class);
         mountPage("/beheer/dossiers/${dossierId}", DossierDetailPage.class);
         mountPage("/beheer/dossiers/${dossierId}/ceremonie", DossierCeremonieUpdatePage.class);
+        mountPage("/beheer/dossiers/${dossierId}/trouwambtenaar", DossierBabsUpdatePage.class);
         mountPage("/beheer/dossiers/${dossierId}/datum", DossierAfspraakUpdatePage.class);
         mountPage("/beheer/dossiers/${dossierId}/partners/${volgorde}", DossierPartnerUpdatePage.class);
         mountPage("/beheer/dossiers/${dossierId}/getuigen", DossierGetuigenUpdatePage.class);

@@ -76,6 +76,14 @@ class MailTemplateTest {
     }
 
     @Test
+    void render_toontEnEscapetBabsVoorkeuren() {
+        Map<String, Object> waarden = waarden("Jan en Piet");
+        waarden.put("babsVoorkeuren", "Naam <script> & ander");
+        String html = MailTemplate.laad("bevestiging-indiening.html").render(waarden);
+        assertThat(html).contains("Naam &lt;script&gt; &amp; ander").doesNotContain("Naam <script>");
+    }
+
+    @Test
     void laad_onbekendeTemplate_geeftEenFout() {
         assertThatThrownBy(() -> MailTemplate.laad("bestaat-niet.html"))
                 .isInstanceOf(IllegalArgumentException.class);
@@ -99,6 +107,7 @@ class MailTemplateTest {
         waarden.put("datum", "1 januari 2027");
         waarden.put("tijd", "09:00");
         waarden.put("locatie", "Stadhuis");
+        waarden.put("babsVoorkeuren", "");
         waarden.put("partners", List.of(partner("Jan", "Jan Jansen"), partner("Piet", null)));
         waarden.put("getuigen", List.of(Map.of("naam", "Kwik"), Map.of("naam", "Kwek")));
         waarden.put("extras", List.of());

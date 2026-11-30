@@ -9,11 +9,18 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Optional;
+import java.math.BigDecimal;
 
 @Repository
 public interface MarriageTypeRepository extends JpaRepository<MarriageTypeEntity, Long> {
 
     Optional<MarriageTypeEntity> findBySoort(CeremonieSoort soort);
+
+    @Query(value = "SELECT prijs FROM huwelijkstypen WHERE soort = :soort", nativeQuery = true)
+    Optional<BigDecimal> findPrijsBySoort(String soort);
+
+    @Query(value = "SELECT prijs FROM huwelijkstypen WHERE soort = :soort FOR SHARE", nativeQuery = true)
+    Optional<BigDecimal> vergrendelPrijs(String soort);
 
     @Query("""
             SELECT new nl.rotterdam.verbonden.core.features.marriage_type_administration.domain.ListMarriageTypeDto(

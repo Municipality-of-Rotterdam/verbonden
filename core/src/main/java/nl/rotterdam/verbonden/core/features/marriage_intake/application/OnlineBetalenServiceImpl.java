@@ -57,6 +57,7 @@ class OnlineBetalenServiceImpl implements OnlineBetalenService, BetaalUitslagVer
     private final PersonLookupService personLookupService;
     private final OnlineBetaalService onlineBetaalService;
     private final Clock clock;
+    private final DossierBabsVergrendeling vergrendeling;
     private final SecureRandom random = new SecureRandom();
 
     OnlineBetalenServiceImpl(DossierRepository dossierRepository,
@@ -64,23 +65,25 @@ class OnlineBetalenServiceImpl implements OnlineBetalenService, BetaalUitslagVer
                              MarriageIntakeService marriageIntakeService,
                              PersonLookupService personLookupService,
                              OnlineBetaalService onlineBetaalService,
-                             Clock clock) {
+                             Clock clock, DossierBabsVergrendeling vergrendeling) {
         this.dossierRepository = dossierRepository;
         this.betalingRepository = betalingRepository;
         this.marriageIntakeService = marriageIntakeService;
         this.personLookupService = personLookupService;
         this.onlineBetaalService = onlineBetaalService;
         this.clock = clock;
+        this.vergrendeling = vergrendeling;
     }
 
     @Override
     @Transactional
     public BetalingStartResultaat startBetaling(UUID dossierId, BurgerServiceNummer betaler, String retourUrl) {
-        HuwelijksDossierEntity dossier = getDossier(dossierId);
+        HuwelijksDossierEntity dossier = vergrendeling.vergrendel(dossierId);
         if (dossier.getStatus() != DossierStatus.CONCEPT) {
             throw new DossierNietWijzigbaarException(dossierId, dossier.getStatus(), DossierStatus.CONCEPT);
         }
         controleerPartner(dossier, betaler);
+        vergrendeling.vergrendelPrijzen(dossier);
         DossierSamenvattingDto samenvatting = marriageIntakeService.findByDossierId(dossierId);
         if (!samenvatting.compleet()) {
             throw new DossierNietCompleetException(dossierId);
@@ -272,8 +275,11 @@ class OnlineBetalenServiceImpl implements OnlineBetalenService, BetaalUitslagVer
             return;
         }
 
-        betaling.rondAf(nieuweStatus, LocalDateTime.now(clock));
         UUID dossierId = betaling.getDossier().getUuid();
+        if (nieuweStatus == BetalingStatus.GELUKT && betaling.getSoort() == BetaalSoort.REGISTRATIE) {
+            vergrendeling.vergrendel(dossierId);
+        }
+        betaling.rondAf(nieuweStatus, LocalDateTime.now(clock));
         LOG.info("Betaling {} voor dossier {} is {}", betalingskenmerk, dossierId, nieuweStatus);
 
         if (nieuweStatus == BetalingStatus.GELUKT && betaling.getSoort() == BetaalSoort.REGISTRATIE) {
@@ -322,6 +328,9 @@ class OnlineBetalenServiceImpl implements OnlineBetalenService, BetaalUitslagVer
             LOG.warn("Betaling {}: betaald {}, maar de totaalprijs van dossier {} is nu {}",
                     betaling.getBetalingskenmerk(), betaling.getBedrag(), dossierId, samenvatting.totalPrijs());
         }
-        marriageIntakeService.dienIn(dossierId);
+        if (!marriageIntakeService.dienInNaBetaling(dossierId)) {
+            LOG.error("Betaling {} gelukt, maar dossier {} kon niet worden ingediend",
+                    betaling.getBetalingskenmerk(), dossierId);
+        }
     }
 }

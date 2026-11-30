@@ -33,6 +33,7 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.repository.Do
 import nl.rotterdam.verbonden.core.features.dossier_administration.repository.DossierNotitieRepository;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.AfspraakPlanningService;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
+import nl.rotterdam.verbonden.core.features.marriage_intake.application.DossierBabsVergrendeling;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.AanmaakKanaal;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierNietWijzigbaarException;
@@ -95,6 +96,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
     private final CurrentUserProvider currentUserProvider;
     private final BetalingAdministrationService betalingAdministrationService;
     private final Clock clock;
+    private final DossierBabsVergrendeling vergrendeling;
 
     DossierAdministrationServiceImpl(DossierAdministrationRepository dossierAdministrationRepository,
                                      DossierBestandRepository dossierBestandRepository,
@@ -109,7 +111,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
                                      PersonLookupService personLookupService,
                                      CurrentUserProvider currentUserProvider,
                                      BetalingAdministrationService betalingAdministrationService,
-                                     Clock clock) {
+                                     Clock clock, DossierBabsVergrendeling vergrendeling) {
         this.dossierAdministrationRepository = dossierAdministrationRepository;
         this.dossierBestandRepository = dossierBestandRepository;
         this.dossierInzageRepository = dossierInzageRepository;
@@ -124,6 +126,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
         this.currentUserProvider = currentUserProvider;
         this.betalingAdministrationService = betalingAdministrationService;
         this.clock = clock;
+        this.vergrendeling = vergrendeling;
     }
 
     @Override
@@ -340,7 +343,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
     @Override
     @Transactional
     public void updateCeremonie(UUID dossierId, ChangeCeremonieDto dto) {
-        HuwelijksDossierEntity dossier = getDossier(dossierId);
+        HuwelijksDossierEntity dossier = vergrendeling.vergrendel(dossierId);
         DossierSamenvattingDto voor = samenvattingVoorMeerprijs(dossier);
         dossier.wijzigCeremonie(dto.registratieType(), dto.ceremonieSoort(), locatieVoor(dto.ceremonieSoort()));
         dossier.wijzigTaal(dto.taal());
@@ -467,7 +470,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
     @Override
     @Transactional
     public void updateExtras(UUID dossierId, ChangeExtrasDto dto) {
-        HuwelijksDossierEntity dossier = getDossier(dossierId);
+        HuwelijksDossierEntity dossier = vergrendeling.vergrendel(dossierId);
         DossierSamenvattingDto voor = samenvattingVoorMeerprijs(dossier);
         dossier.wijzigExtras(dto.ringenUitwisselen(), dto.muziek(), dto.trouwboekjeId() != null
                 ? trouwboekjeRepository.findById(dto.trouwboekjeId()).orElse(null)
@@ -506,7 +509,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
     @Override
     @Transactional
     public void annuleer(UUID dossierId) {
-        HuwelijksDossierEntity dossier = getDossier(dossierId);
+        HuwelijksDossierEntity dossier = vergrendeling.vergrendel(dossierId);
         if (!dossier.getStatus().isActief()) {
             throw new DossierNietWijzigbaarException(dossierId, dossier.getStatus(), DossierStatus.ACTIEF);
         }
@@ -514,7 +517,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
     }
 
     private void beoordeel(UUID dossierId, DossierStatus nieuweStatus) {
-        HuwelijksDossierEntity dossier = getDossier(dossierId);
+        HuwelijksDossierEntity dossier = vergrendeling.vergrendel(dossierId);
         if (dossier.getStatus() != DossierStatus.INGEDIEND) {
             throw new DossierNietWijzigbaarException(dossierId, dossier.getStatus(), DossierStatus.INGEDIEND);
         }

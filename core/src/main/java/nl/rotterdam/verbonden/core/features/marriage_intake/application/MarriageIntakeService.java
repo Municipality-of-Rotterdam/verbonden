@@ -104,6 +104,12 @@ public interface MarriageIntakeService {
     void dienIn(UUID dossierId);
 
     /**
+     * Probeert na een betaalmelding in te dienen zonder een verwachte status- of volledigheidsfout
+     * over de transactieproxy te laten ontsnappen.
+     */
+    boolean dienInNaBetaling(UUID dossierId);
+
+    /**
      * Geeft de prijs van de internationale huwelijksakte: de bij het indienen vastgelegde prijs, of — zolang
      * het dossier nog niet is ingediend — het tarief van vandaag.
      */

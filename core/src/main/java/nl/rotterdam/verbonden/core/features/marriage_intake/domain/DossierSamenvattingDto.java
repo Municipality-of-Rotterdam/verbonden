@@ -26,7 +26,8 @@ public record DossierSamenvattingDto(
         Bedrag totalPrijs,
         DossierStatus status,
         LocalDateTime ingediendOp,
-        List<OntbrekendOnderdeel> ontbrekendeOnderdelen
+        List<OntbrekendOnderdeel> ontbrekendeOnderdelen,
+        BabsVoorkeurenDto babsVoorkeuren
 ) implements Serializable {
 
     public boolean compleet() {

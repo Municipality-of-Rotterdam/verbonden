@@ -1,0 +1,24 @@
+<wicket:extend>
+    <div wicket:id="feedback"></div>
+    <form wicket:id="babsForm">
+        <fieldset>
+            <legend><wicket:message key="babs.kiezen.eigen">Neemt u een eigen trouwambtenaar mee?</wicket:message></legend>
+            <label for="eigen"><wicket:message key="babs.kiezen.selecteer">Kies ja of nee</wicket:message></label>
+            <select id="eigen" wicket:id="eigen"></select>
+        </fieldset>
+        <fieldset id="voorkeuren" class="mt-4">
+            <legend><wicket:message key="babs.kiezen.voorkeuren">Uw voorkeuren</wicket:message></legend>
+            <p><wicket:message key="babs.kiezen.uitleg">Kiest u geen eigen trouwambtenaar? Kies dan maximaal 3 verschillende trouwambtenaren. Zet uw eerste keuze bovenaan.</wicket:message></p>
+            <div class="d-flex flex-wrap gap-3">
+                <div wicket:id="babsen">
+                    <img wicket:id="foto" alt="" width="120" height="120" style="object-fit:cover">
+                    <p wicket:id="naam"></p>
+                </div>
+            </div>
+            <p><label for="eerste"><wicket:message key="babs.kiezen.eerste">Eerste keuze</wicket:message></label><br><select id="eerste" wicket:id="eerste"></select></p>
+            <p><label for="tweede"><wicket:message key="babs.kiezen.tweede">Tweede keuze</wicket:message></label><br><select id="tweede" wicket:id="tweede"></select></p>
+            <p><label for="derde"><wicket:message key="babs.kiezen.derde">Derde keuze</wicket:message></label><br><select id="derde" wicket:id="derde"></select></p>
+        </fieldset>
+        <button type="submit" class="utrecht-button utrecht-button--primary-action"><wicket:message key="babs.kiezen.opslaan">Opslaan</wicket:message></button>
+    </form>
+</wicket:extend>

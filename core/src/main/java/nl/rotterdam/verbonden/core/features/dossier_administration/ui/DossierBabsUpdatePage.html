@@ -1,0 +1,18 @@
+<wicket:extend>
+    <h1 wicket:id="titel">Trouwambtenaar wijzigen</h1>
+    <p><a wicket:id="terugLink">Terug naar dossier</a></p>
+    <div wicket:id="feedback"></div>
+    <form wicket:id="voorkeurenForm">
+        <h2>Voorkeuren</h2>
+        <p><label for="eigen">Eigen trouwambtenaar</label><br><select id="eigen" wicket:id="eigen"></select></p>
+        <p><label for="eerste">Eerste voorkeur</label><br><select id="eerste" wicket:id="eerste"></select></p>
+        <p><label for="tweede">Tweede voorkeur</label><br><select id="tweede" wicket:id="tweede"></select></p>
+        <p><label for="derde">Derde voorkeur</label><br><select id="derde" wicket:id="derde"></select></p>
+        <button type="submit">Voorkeuren opslaan</button>
+    </form>
+    <form wicket:id="toewijzingForm">
+        <h2>Toegewezen trouwambtenaar</h2>
+        <p><label for="toegewezen">Toewijzing</label><br><select id="toegewezen" wicket:id="toegewezen"></select></p>
+        <button type="submit">Toewijzing opslaan</button>
+    </form>
+</wicket:extend>
