@@ -1,0 +1,56 @@
+package nl.rotterdam.verbonden.core.ui;
+
+import de.agilecoders.wicket.webjars.request.resource.WebjarsCssResourceReference;
+import nl.rotterdam.nl_design_system.wicket.components.body.RdBodyTransparentContainer;
+import nl.rotterdam.nl_design_system.wicket.components.root.RdRootTransparentContainer;
+import org.apache.wicket.AttributeModifier;
+import org.apache.wicket.markup.head.CssHeaderItem;
+import org.apache.wicket.markup.head.HeaderItem;
+import org.apache.wicket.markup.head.IHeaderResponse;
+import org.apache.wicket.markup.head.MetaDataHeaderItem;
+import org.apache.wicket.markup.html.WebMarkupContainer;
+import org.apache.wicket.markup.html.WebPage;
+import org.apache.wicket.protocol.http.WebApplication;
+import org.apache.wicket.protocol.http.servlet.ServletWebRequest;
+
+/**
+ * Gemeenschappelijke basis voor de beheer- en burgerpagina's: de {@code root}-, {@code body}- en
+ * {@code favicon}-elementen en de header-items die elke pagina nodig heeft. Heeft bewust geen eigen markup; elke
+ * subklasse levert haar eigen volledige HTML met deze wicket:id's.
+ */
+public abstract class VerbondenBasePage extends WebPage {
+
+    private static final HeaderItem BOOTSTRAP_GRID_HEADER_ITEM =
+            CssHeaderItem.forReference(new WebjarsCssResourceReference("bootstrap/current/css/bootstrap-grid.min.css"));
+    private static final HeaderItem BOOTSTRAP_UTILITIES_HEADER_ITEM =
+            CssHeaderItem.forReference(new WebjarsCssResourceReference("bootstrap/current/css/bootstrap-utilities.min.css"));
+
+    protected final RdRootTransparentContainer root;
+
+    protected VerbondenBasePage() {
+        root = new RdRootTransparentContainer("root");
+        add(root);
+        add(new RdBodyTransparentContainer("body"));
+        add(new WebMarkupContainer("favicon")
+                .add(AttributeModifier.replace("href", imageUrl("favicon.svg"))));
+    }
+
+    /** De URL van een afbeelding in {@code /images}, rekening houdend met het context path van de applicatie. */
+    protected String imageUrl(String bestandsnaam) {
+        String contextPath = ((ServletWebRequest) getRequest())
+                .getContainerRequest()
+                .getContextPath();
+        return contextPath + "/images/" + bestandsnaam;
+    }
+
+    @Override
+    public void renderHead(IHeaderResponse response) {
+        super.renderHead(response);
+        response.render(BOOTSTRAP_GRID_HEADER_ITEM);
+        response.render(BOOTSTRAP_UTILITIES_HEADER_ITEM);
+        // De Stencil-iconen (rods-icon-*) voegen zelf <style>-blokken toe; via deze meta-tag geven ze
+        // die de CSP-nonce mee, anders blokkeert de style-src-directive ze.
+        response.render(MetaDataHeaderItem.forMetaTag("csp-nonce",
+                WebApplication.get().getCspSettings().getNonce(getRequestCycle())));
+    }
+}

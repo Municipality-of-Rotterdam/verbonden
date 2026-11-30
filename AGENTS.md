@@ -7,6 +7,7 @@ De code is opgedeeld in de volgende packages:
 - `nl.rotterdam.verbonden.core.persistence` — bevat uitsluitend JPA Entity klassen (geen repositories).
 - `nl.rotterdam.verbonden.core.domain` — gedeelde domeininterfaces zoals `ValueHolder<T>`, die door meerdere feature-packages worden hergebruikt.
 - `nl.rotterdam.verbonden.core.features.<naam>` — één package per feature (bijv. `marriage_intake` voor de aanvraag door burgers, `babs_administration` voor het beheer van BABS), opgedeeld in sub-packages (zie hieronder).
+- `nl.rotterdam.verbonden.core.ui` — gedeelde Wicket-hulpklassen voor burger- en beheerpagina's, zoals `VerbondenBasePage` (root, body, favicon, Bootstrap-CSS en CSP-nonce), de basis van `AdministrationBasePage` en `BurgerBasePage`.
 - `nl.rotterdam.verbonden.core.administration_common` — gedeelde basisklassen voor beheerpagina's: `AdministrationBasePage` (Bootstrap utilities CSS + Rotterdam NLDS-thema).
 - `nl.rotterdam.verbonden.core.burger_common` — gedeelde basisklassen voor burgerpagina's: `BurgerBasePage`.
 - `nl.rotterdam.verbonden.core.error_common` — gedeelde foutafhandeling voor burger- en beheerfoutpagina's: `ServletErrorAttributes` en `VerbondenExceptionMapper` (kiest bij een `/beheer`-request de `Administration*ErrorPage` in plaats van de `Burger*ErrorPage`).
