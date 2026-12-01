@@ -134,6 +134,8 @@ public class ControlerenPage extends IntakeBasePage {
                 new BookmarkablePageLink<>("wijzigExtras", ExtrasPage.class, parameters()),
                 new Label("registratieType", dossierModel.map(dossier -> dossier.registratieType().getLabel())),
                 new Label("ceremonieSoort", dossierModel.map(dossier -> dossier.ceremonieSoort().getLabel())),
+                new Label("babsVoorkeuren", dossierModel.map(dossier ->
+                        dossier.babsVoorkeuren() == null ? "" : dossier.babsVoorkeuren().omschrijving())),
                 visibleWhen("ceremoniePrijsContainer", dossierModel.map(dossier -> dossier.prijs() != null),
                         new Label("ceremoniePrijs", dossierModel.map(dossier ->
                                 Objects.requireNonNull(dossier.prijs()).format()))),

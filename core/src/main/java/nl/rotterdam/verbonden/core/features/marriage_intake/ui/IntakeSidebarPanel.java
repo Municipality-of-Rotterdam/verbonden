@@ -75,6 +75,10 @@ public class IntakeSidebarPanel extends GenericPanel<DossierSamenvattingDto> {
         dossierGegevens.add(new Label("registratieTypeLabel", registratieModel));
         add(stepLink("algemeenLink", IntakeStep.MIJN_DAG));
         dossierGegevens.add(stepLink("datumLink", IntakeStep.DE_DAG));
+        dossierGegevens.add(new Label("babsVoorkeuren", LambdaModel.of(() -> {
+            DossierSamenvattingDto d = getDossierModelObject();
+            return d == null || d.babsVoorkeuren() == null ? "" : d.babsVoorkeuren().omschrijving();
+        })));
 
         // Ceremony row — only shown when a persisted dossier exists (id > 0)
         WebMarkupContainer ceremonieDossierGegevens = new WebMarkupContainer("ceremonieDossierGegevens") {

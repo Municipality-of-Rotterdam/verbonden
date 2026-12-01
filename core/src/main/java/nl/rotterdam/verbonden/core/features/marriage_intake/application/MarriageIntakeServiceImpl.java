@@ -65,6 +65,8 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
     private final PersonLookupService personLookupService;
     private final Clock clock;
     private final ApplicationEventPublisher eventPublisher;
+    private final BabsKeuzeService babsKeuzeService;
+    private final DossierBabsVergrendeling vergrendeling;
 
     MarriageIntakeServiceImpl(DossierRepository dossierRepository,
                               LocatieRepository locatieRepository,
@@ -76,7 +78,9 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
                               TrouwboekjeRepository trouwboekjeRepository,
                               PersonLookupService personLookupService,
                               Clock clock,
-                              ApplicationEventPublisher eventPublisher) {
+                              ApplicationEventPublisher eventPublisher,
+                              BabsKeuzeService babsKeuzeService,
+                              DossierBabsVergrendeling vergrendeling) {
         this.dossierRepository = dossierRepository;
         this.locatieRepository = locatieRepository;
         this.marriageTypeLocationRepository = marriageTypeLocationRepository;
@@ -88,6 +92,8 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
         this.personLookupService = personLookupService;
         this.clock = clock;
         this.eventPublisher = eventPublisher;
+        this.babsKeuzeService = babsKeuzeService;
+        this.vergrendeling = vergrendeling;
     }
 
     @Override
@@ -167,7 +173,8 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
     @Override
     @Transactional
     public void updateIntake(UUID dossierId, ChangeIntakeDto dto) {
-        HuwelijksDossierEntity e = getWijzigbaarDossier(dossierId);
+        HuwelijksDossierEntity e = vergrendeling.vergrendel(dossierId);
+        controleerWijzigbaar(e);
         e.wijzigCeremonie(dto.registratieType(), dto.ceremonieSoort(), dto.locatieId() != null
                 ? locatieRepository.findById(dto.locatieId()).orElse(null)
                 : null);
@@ -236,7 +243,13 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
         if (resolveAccess(dossierId, bsn).scenario() != DossierAccessOutcome.Scenario.INVITED) {
             throw new IllegalStateException("Toegang geweigerd: BSN is niet uitgenodigd voor dit dossier");
         }
-        findActiefDossier(bsn).ifPresent(eigenConcept -> eigenConcept.setStatus(DossierStatus.GEANNULEERD));
+        findActiefDossier(bsn).ifPresent(eigenConcept -> {
+            HuwelijksDossierEntity actueel = vergrendeling.vergrendel(eigenConcept.getUuid());
+            if (!vervaltBijAccepteren(actueel)) {
+                throw new IllegalStateException("Het eigen dossier kan niet meer vervallen");
+            }
+            actueel.setStatus(DossierStatus.GEANNULEERD);
+        });
         getDossier(dossierId).voegPartnerToe(bsn);
     }
 
@@ -249,9 +262,7 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
 
         String locatieNaam = e.getLocatie() != null ? e.getLocatie().getNaam() : null;
 
-        Bedrag prijs = marriageTypeRepository.findBySoort(e.getCeremonieSoort())
-                .map(MarriageTypeEntity::getPrijs)
-                .orElse(null);
+        Bedrag prijs = marriageTypeRepository.findPrijsBySoort(e.getCeremonieSoort().name()).map(Bedrag::new).orElse(null);
 
         long aantalGetuigenIngevuld = getuigenRepository.countByDossier_IdAndNaamIsNotNull(e.getId());
         boolean getuigenBevestigd = aantalGetuigenIngevuld >= vereistAantalGetuigen(e);
@@ -270,7 +281,7 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
             String trouwboekjeNaam = e.getTrouwboekje().getNaam();
             extraItems.add(new SidebarExtraItemDto(
                     formatTrouwboekjeNaam(trouwboekjeNaam),
-                    e.getTrouwboekje().getPrijs()));
+                    trouwboekjeRepository.findPrijsById(e.getTrouwboekje().getId()).map(Bedrag::new).orElse(null)));
         }
         if (e.isInternationaleAkte()) {
             extraItems.add(new SidebarExtraItemDto("Internationale huwelijksakte", internationaleAktePrijs(e)));
@@ -302,7 +313,8 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
                 totalPrijs,
                 e.getStatus(),
                 e.getIngediendOp(),
-                ontbrekendeOnderdelen(e));
+                ontbrekendeOnderdelen(e),
+                babsKeuzeService.vindVoorkeuren(id));
     }
 
     @Override
@@ -314,10 +326,27 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
     @Override
     @Transactional
     public void dienIn(UUID dossierId) {
-        HuwelijksDossierEntity dossier = getWijzigbaarDossier(dossierId);
+        HuwelijksDossierEntity dossier = vergrendeling.vergrendel(dossierId);
+        controleerWijzigbaar(dossier);
         if (!ontbrekendeOnderdelen(dossier).isEmpty()) {
             throw new DossierNietCompleetException(dossierId);
         }
+        dienIn(dossier);
+    }
+
+    @Override
+    @Transactional
+    public boolean dienInNaBetaling(UUID dossierId) {
+        HuwelijksDossierEntity dossier = vergrendeling.vergrendel(dossierId);
+        if (dossier.getStatus() != DossierStatus.CONCEPT || !ontbrekendeOnderdelen(dossier).isEmpty()) {
+            return false;
+        }
+        dienIn(dossier);
+        return true;
+    }
+
+    private void dienIn(HuwelijksDossierEntity dossier) {
+        UUID dossierId = dossier.getUuid();
         LocalDateTime ingediendOp = LocalDateTime.now(clock);
         dossier.setStatus(DossierStatus.INGEDIEND);
         dossier.setIngediendOp(ingediendOp);
@@ -446,10 +475,14 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
      */
     private HuwelijksDossierEntity getWijzigbaarDossier(UUID uuid) {
         HuwelijksDossierEntity dossier = getDossier(uuid);
-        if (dossier.getStatus() != DossierStatus.CONCEPT) {
-            throw new DossierNietWijzigbaarException(uuid, dossier.getStatus(), DossierStatus.CONCEPT);
-        }
+        controleerWijzigbaar(dossier);
         return dossier;
+    }
+
+    private static void controleerWijzigbaar(HuwelijksDossierEntity dossier) {
+        if (dossier.getStatus() != DossierStatus.CONCEPT) {
+            throw new DossierNietWijzigbaarException(dossier.getUuid(), dossier.getStatus(), DossierStatus.CONCEPT);
+        }
     }
 
     @Override
@@ -548,7 +581,8 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
     @Override
     @Transactional
     public void slaExtrasOp(UUID dossierId, SaveExtrasDto dto) {
-        HuwelijksDossierEntity dossier = getWijzigbaarDossier(dossierId);
+        HuwelijksDossierEntity dossier = vergrendeling.vergrendel(dossierId);
+        controleerWijzigbaar(dossier);
         dossier.wijzigExtras(dto.ringenUitwisselen(), dto.muziek(), dto.trouwboekjeId() != null
                 ? trouwboekjeRepository.findById(dto.trouwboekjeId()).orElse(null)
                 : null, dto.internationaleAkte());

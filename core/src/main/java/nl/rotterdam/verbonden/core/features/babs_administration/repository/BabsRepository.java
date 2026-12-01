@@ -9,9 +9,14 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BabsKeuzeDto;
+import java.util.List;
 
 @Repository
 public interface BabsRepository extends JpaRepository<BabsEntity, Long> {
+
+    @Query("SELECT new nl.rotterdam.verbonden.core.features.marriage_intake.domain.BabsKeuzeDto(b.id, b.naam, b.fotoUrl) FROM BabsEntity b ORDER BY b.naam")
+    List<BabsKeuzeDto> findAlleKeuzes();
 
     @Query("""
             SELECT new nl.rotterdam.verbonden.core.features.babs_administration.domain.ListBabsDto(

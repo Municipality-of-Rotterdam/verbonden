@@ -8,9 +8,17 @@ import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
+import java.math.BigDecimal;
 
 @Repository
 public interface TrouwboekjeRepository extends JpaRepository<TrouwboekjeEntity, Long> {
+
+    @Query(value = "SELECT prijs FROM trouwboekjes WHERE id = :id", nativeQuery = true)
+    Optional<BigDecimal> findPrijsById(long id);
+
+    @Query(value = "SELECT prijs FROM trouwboekjes WHERE id = :id FOR SHARE", nativeQuery = true)
+    Optional<BigDecimal> vergrendelPrijs(long id);
 
     @Query("""
             SELECT t FROM TrouwboekjeEntity t

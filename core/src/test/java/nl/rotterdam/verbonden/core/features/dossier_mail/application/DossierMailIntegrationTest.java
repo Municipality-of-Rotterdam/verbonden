@@ -4,6 +4,9 @@ import jakarta.mail.Message;
 import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
 import nl.rotterdam.verbonden.core.domain.Emailadres;
+import nl.rotterdam.verbonden.core.domain.PersonFullName;
+import nl.rotterdam.verbonden.core.features.babs_administration.application.BabsAdministrationService;
+import nl.rotterdam.verbonden.core.features.babs_administration.domain.CreateBabsDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.application.DossierAdministrationService;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierMailDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierMailPogingDto;
@@ -13,6 +16,12 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.repository.Do
 import nl.rotterdam.verbonden.core.features.dossier_mail.domain.DossierMailPogingStatus;
 import nl.rotterdam.verbonden.core.features.dossier_mail.domain.DossierMailStatus;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
+import nl.rotterdam.verbonden.core.features.marriage_intake.application.BabsKeuzeService;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.ChangeBabsVoorkeurenDto;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.ChangeIntakeDto;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieType;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SaveGetuigenDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.PartnerGegevensDto;
 import nl.rotterdam.verbonden.core.identity.Roles;
 import nl.rotterdam.verbonden.core.integration_test.CompleetDossierTestData;
@@ -53,6 +62,8 @@ class DossierMailIntegrationTest {
 
     @Autowired
     private MarriageIntakeService marriageIntakeService;
+    @Autowired private BabsKeuzeService babsKeuzeService;
+    @Autowired private BabsAdministrationService babsAdministrationService;
 
     @Autowired
     private DossierInzageRepository dossierInzageRepository;
@@ -104,6 +115,28 @@ class DossierMailIntegrationTest {
                 .doesNotContain("Beste " + naamMetKeuze(dossierId, 2))
                 .doesNotContain("{{");
         assertThat(mailSender.berichten()).isEmpty();
+    }
+
+    @Test
+    void dienGrootDossierIn_mailBevatGeordendeVoorkeuren() {
+        UUID dossier = testData.maakCompleetDossier();
+        zetEmailadres(dossier, 1, PARTNER_1);
+        long locatie = marriageIntakeService.findAllMarriageTypes().stream()
+                .filter(type -> type.soort() == CeremonieSoort.KLEIN).findFirst().orElseThrow().locatieId();
+        marriageIntakeService.updateIntake(dossier, new ChangeIntakeDto(RegistratieType.HUWELIJK, CeremonieSoort.GROOT, locatie));
+        marriageIntakeService.slaAantalBezoekersOp(dossier, 6);
+        marriageIntakeService.slaGetuigenOp(dossier, List.of(new SaveGetuigenDto(1, "Getuige Een"),
+                new SaveGetuigenDto(2, "Getuige Twee"), new SaveGetuigenDto(3, "Getuige Drie"),
+                new SaveGetuigenDto(4, "Getuige Vier")));
+        long eerste = babsAdministrationService.create(new CreateBabsDto(new PersonFullName("Eerste Ambtenaar"),
+                null, null, false, null, null, List.of()));
+        long tweede = babsAdministrationService.create(new CreateBabsDto(new PersonFullName("Tweede Ambtenaar"),
+                null, null, true, null, null, List.of()));
+        babsKeuzeService.wijzigAlsMedewerker(dossier, new ChangeBabsVoorkeurenDto(false, List.of(tweede, eerste)));
+        marriageIntakeService.dienIn(dossier);
+        ListDossierMailDto mail = dossierAdministrationService.findMails(dossier).getFirst();
+        assertThat(dossierAdministrationService.findMail(dossier, mail.id()).inhoud())
+                .contains("Tweede Ambtenaar, Eerste Ambtenaar");
     }
 
     @Test
