@@ -543,6 +543,19 @@ a.rd-keuze-card--niet-beschikbaar:hover .rd-keuze-card__overlay {
     flex: 1;
 }
 
+.rd-keuzes-datum-verwijderen,
+.rd-keuzes-datum-verwijderen:visited {
+    color: #c00 !important;
+    font-size: 0.75rem !important;
+    line-height: 1;
+    text-decoration: none !important;
+}
+
+.rd-keuzes-datum-verwijderen:hover {
+    color: #900 !important;
+    text-decoration: underline !important;
+}
+
 .rd-keuzes-item__prijs {
     font-size: 0.9375rem;
     font-weight: 600;

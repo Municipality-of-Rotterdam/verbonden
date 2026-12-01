@@ -52,6 +52,26 @@ class DeDagPageTest extends BaseWicketTest {
         startPage(maakDossier(CeremonieSoort.KLEIN));
 
         tester.assertInvisible(PAGE_BODY + "nietBeschikbaarAlert");
+        tester.assertInvisible(PAGE_BODY + "keuzesSidebar:datumGekozen:verwijderDatum");
+    }
+
+    @Test
+    @WithMockUser(username = "999990007", roles = "BURGER")
+    void gekozenDatumKanViaDeZijbalkWordenGewist() {
+        UUID dossierId = maakDossier(CeremonieSoort.GROOT);
+        var gekozenSlot = marriageIntakeService.findAllBeschikbareSlots(dossierId).stream()
+                .findFirst().orElseThrow();
+        marriageIntakeService.slaAfspraakOp(dossierId, gekozenSlot.toLocalDate(), gekozenSlot.toLocalTime());
+        startPage(dossierId);
+
+        String verwijderDatum = PAGE_BODY + "keuzesSidebar:datumGekozen:verwijderDatum";
+        tester.assertVisible(verwijderDatum);
+
+        tester.executeAjaxEvent(verwijderDatum, "click");
+
+        tester.assertComponentOnAjaxResponse(PAGE_BODY + "keuzesSidebar");
+        assertThat(marriageIntakeService.findDatumTijdHuwelijk(dossierId)).isNull();
+        assertThat(tester.getLastResponseAsString()).contains("Datum nog kiezen");
     }
 
     @Test

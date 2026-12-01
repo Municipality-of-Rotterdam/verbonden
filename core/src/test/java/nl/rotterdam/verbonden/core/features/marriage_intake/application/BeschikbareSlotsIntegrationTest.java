@@ -587,6 +587,22 @@ class BeschikbareSlotsIntegrationTest {
     }
 
     @Test
+    void verwijderAfspraak_maaktTijdslotVrijEnVerwijdertDatumUitDossier() {
+        long locatieId = vindGekoppeldeLocatieId(CeremonieSoort.KLEIN);
+        LocalDate volgendeMaandag = volgendeWeekdag(DayOfWeek.MONDAY);
+        maakBeschikbaarheid(locatieId, HuwelijksType.GRATIS, DayOfWeek.MONDAY,
+                LocalTime.of(9, 0), LocalTime.of(9, 10), 10);
+        UUID dossierId = maakDossier(CeremonieSoort.KLEIN);
+        marriageIntakeService.slaAfspraakOp(dossierId, volgendeMaandag, LocalTime.of(9, 0));
+
+        marriageIntakeService.verwijderAfspraak(dossierId);
+
+        assertThat(marriageIntakeService.findDatumTijdHuwelijk(dossierId)).isNull();
+        assertThat(marriageIntakeService.findBeschikbareTijden(dossierId, volgendeMaandag))
+                .contains(LocalTime.of(9, 0));
+    }
+
+    @Test
     void findAllBeschikbareSlots_retourneertSlotsInPlanningsperiode() {
         long locatieId = vindGekoppeldeLocatieId(CeremonieSoort.KLEIN);
 

@@ -491,6 +491,13 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
         afspraakPlanningService.boekAfspraak(dossierId, datum, startTijd);
     }
 
+    @Override
+    @Transactional
+    public void verwijderAfspraak(UUID dossierId) {
+        getWijzigbaarDossier(dossierId);
+        afspraakPlanningService.verwijderAfspraak(dossierId);
+    }
+
     private HuwelijksDossierEntity getDossier(UUID uuid) {
         return dossierRepository.findByUuid(uuid)
                 .orElseThrow(() -> new IllegalArgumentException("Dossier niet gevonden: " + uuid));

@@ -138,6 +138,8 @@ public interface MarriageIntakeService {
 
     void slaAfspraakOp(UUID dossierId, LocalDate datum, LocalTime startTijd);
 
+    void verwijderAfspraak(UUID dossierId);
+
     List<GetuigeDto> findGetuigen(UUID dossierId);
 
     void slaGetuigenOp(UUID dossierId, List<SaveGetuigenDto> getuigen);

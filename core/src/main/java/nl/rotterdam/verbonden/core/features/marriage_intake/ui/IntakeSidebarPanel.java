@@ -8,7 +8,10 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.domain.PartnerGegeve
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieType;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SidebarExtraItemDto;
 import nl.rotterdam.verbonden.core.domain.Bedrag;
+import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
 import org.apache.wicket.AttributeModifier;
+import org.apache.wicket.ajax.AjaxRequestTarget;
+import org.apache.wicket.ajax.markup.html.AjaxLink;
 import org.apache.wicket.markup.ComponentTag;
 import org.apache.wicket.markup.html.WebMarkupContainer;
 import org.apache.wicket.markup.html.basic.Label;
@@ -19,6 +22,8 @@ import org.apache.wicket.markup.html.panel.GenericPanel;
 import org.apache.wicket.model.IModel;
 import org.apache.wicket.model.LambdaModel;
 import org.apache.wicket.model.Model;
+import org.apache.wicket.model.ResourceModel;
+import org.apache.wicket.spring.injection.annot.SpringBean;
 import org.jspecify.annotations.Nullable;
 import org.wicketstuff.minis.behavior.VisibleModelBehavior;
 
@@ -30,6 +35,9 @@ import static java.util.Objects.requireNonNull;
 import static nl.rotterdam.verbonden.core.features.marriage_intake.ui.DossierPageParameterUtil.makeDossierPageParameters;
 
 public class IntakeSidebarPanel extends GenericPanel<DossierSamenvattingDto> {
+
+    @SpringBean
+    private MarriageIntakeService marriageIntakeService;
 
     private final IntakeStep activeStep;
     private final IModel<List<PartnerGegevensDto>> partnerGegevensModel;
@@ -118,6 +126,23 @@ public class IntakeSidebarPanel extends GenericPanel<DossierSamenvattingDto> {
                     : "";
         });
         datumGekozen.add(new Label("datumLabel", datumModel));
+        datumGekozen.add(new AjaxLink<Void>("verwijderDatum") {
+            @Override
+            public void onClick(AjaxRequestTarget target) {
+                DossierSamenvattingDto d = requireNonNull(getDossierModelObject());
+                marriageIntakeService.verwijderAfspraak(requireNonNull(d.id()));
+                IntakeSidebarPanel.this.getModel().detach();
+                target.add(IntakeSidebarPanel.this);
+            }
+
+            @Override
+            protected void onConfigure() {
+                super.onConfigure();
+                DossierSamenvattingDto d = getDossierModelObject();
+                setVisible(d != null && d.datumTijdHuwelijk() != null && isWijzigbaar());
+            }
+        }.add(AttributeModifier.replace("aria-label",
+                new ResourceModel("intake.sidebar.datum.verwijderen"))));
 
         IModel<String> tijdModel = LambdaModel.of(() -> {
             DossierSamenvattingDto d = getDossierModelObject();

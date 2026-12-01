@@ -230,6 +230,13 @@ class AfspraakPlanningServiceImpl implements AfspraakPlanningService {
         throw new IllegalStateException("Geen beschikbaar tijdslot gevonden voor " + datum + " " + startTijd);
     }
 
+    @Override
+    @Transactional
+    public void verwijderAfspraak(UUID dossierId) {
+        HuwelijksDossierEntity dossier = getDossier(dossierId);
+        afspraakRepository.deleteByDossier_Id(dossier.getId());
+    }
+
     private HuwelijksDossierEntity getDossier(UUID dossierId) {
         return dossierRepository.findByUuid(dossierId)
                 .orElseThrow(() -> new IllegalArgumentException("Dossier niet gevonden: " + dossierId));

@@ -48,4 +48,6 @@ public interface AfspraakPlanningService {
      * @throws IllegalStateException wanneer er op dat moment geen vrij tijdslot is
      */
     void boekAfspraak(UUID dossierId, LocalDate datum, LocalTime startTijd);
+
+    void verwijderAfspraak(UUID dossierId);
 }
