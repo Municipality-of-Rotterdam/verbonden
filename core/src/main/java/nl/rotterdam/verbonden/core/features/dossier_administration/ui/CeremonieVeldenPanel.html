@@ -2,18 +2,20 @@
 <html xmlns:wicket="http://wicket.apache.org">
 <body>
 <wicket:panel>
-    <div class="d-flex flex-wrap gap-3">
-        <div wicket:id="registratieType">
+    <div class="d-flex flex-column gap-3">
+        <div class="d-flex flex-wrap gap-3">
+            <div wicket:id="registratieType">
+                <select wicket:id="input"></select>
+            </div>
+            <div wicket:id="ceremonieSoort">
+                <select wicket:id="input"></select>
+            </div>
+        </div>
+        <div wicket:id="taal">
             <select wicket:id="input"></select>
         </div>
-        <div wicket:id="ceremonieSoort">
-            <select wicket:id="input"></select>
-        </div>
+        <div wicket:id="aantalBezoekers"></div>
     </div>
-    <div wicket:id="taal">
-        <select wicket:id="input"></select>
-    </div>
-    <div wicket:id="aantalBezoekers"></div>
     <section wicket:id="locatieKeuze" class="d-flex flex-column gap-3">
         <h3>Trouwlocatie</h3>
         <div wicket:id="locatie">
