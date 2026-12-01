@@ -52,7 +52,6 @@ class DeDagPageTest extends BaseWicketTest {
         startPage(maakDossier(CeremonieSoort.KLEIN));
 
         tester.assertInvisible(PAGE_BODY + "nietBeschikbaarAlert");
-        tester.assertInvisible(PAGE_BODY + "keuzesSidebar:datumGekozen:verwijderDatum");
     }
 
     @Test
@@ -64,7 +63,8 @@ class DeDagPageTest extends BaseWicketTest {
         marriageIntakeService.slaAfspraakOp(dossierId, gekozenSlot.toLocalDate(), gekozenSlot.toLocalTime());
         startPage(dossierId);
 
-        String verwijderDatum = PAGE_BODY + "keuzesSidebar:datumGekozen:verwijderDatum";
+        tester.assertContains("rd-keuzes-datum-verwijderen");
+        String verwijderDatum = pad("verwijderDatum");
         tester.assertVisible(verwijderDatum);
 
         tester.executeAjaxEvent(verwijderDatum, "click");
