@@ -108,6 +108,15 @@ class DossierBeheerIntegrationTest {
     }
 
     @Test
+    void create_zonderCeremonietaalWordtGeweigerd() {
+        assertThatThrownBy(() -> dossierAdministrationService.create(new CreateBalieDossierDto(AanmaakKanaal.BALIE,
+                RegistratieType.HUWELIJK, CeremonieSoort.KLEIN, BSN_PARTNER_1, BSN_PARTNER_2,
+                null, null, null, null, null, 4)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("taal");
+    }
+
+    @Test
     void vrijeLocatieVanBalieDossierWordtGetoondEnKanWordenGoedgekeurd() {
         long vrijeLocatieId = locationAdministrationService.findAllLocaties().stream()
                 .filter(ListLocatieDto::vrijeLocatie)

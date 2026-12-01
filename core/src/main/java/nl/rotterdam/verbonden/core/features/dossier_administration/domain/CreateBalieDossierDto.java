@@ -16,8 +16,9 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SaveVrijeTrou
  * het buitenlandse paspoort met de persoonsgegevens daarvan ({@code persoonsnummerPartner2} en
  * {@code persoonsgegevensPartner2}).
  *
- * <p>Bij een grote ceremonie kiest de medewerker een locatie ({@code locatieId}). Is dat de vrije locatie, dan
- * horen daar de gegevens van de zelfgekozen locatie bij ({@code vrijeTrouwlocatie}).
+ * <p>De ceremonietaal en het aantal bezoekers zijn verplicht. Bij een grote ceremonie kiest de medewerker een
+ * locatie ({@code locatieId}). Is dat de vrije locatie, dan horen daar de gegevens van de zelfgekozen locatie bij
+ * ({@code vrijeTrouwlocatie}).
  */
 public record CreateBalieDossierDto(
         AanmaakKanaal kanaal,
