@@ -176,7 +176,7 @@ class DossierBeheerIntegrationTest {
     void create_bsnNietInBrp_wordtGeweigerd() {
         assertThatThrownBy(() -> dossierAdministrationService.create(new CreateBalieDossierDto(AanmaakKanaal.VIDEO,
                 RegistratieType.HUWELIJK, CeremonieSoort.KLEIN, BSN_NIET_IN_BRP, BSN_PARTNER_2,
-                null, null, null, null, CeremonieTaal.NEDERLANDS, 4))
+                null, null, null, null, CeremonieTaal.NEDERLANDS, 4)))
                 .isInstanceOf(PartnerNietInBrpException.class);
     }
 

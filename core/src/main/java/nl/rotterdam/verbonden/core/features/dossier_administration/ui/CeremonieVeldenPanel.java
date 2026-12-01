@@ -9,30 +9,30 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieTaal
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieType;
 import org.apache.wicket.ajax.AjaxRequestTarget;
 import org.apache.wicket.ajax.form.AjaxFormComponentUpdatingBehavior;
+import org.apache.wicket.markup.html.WebMarkupContainer;
 import org.apache.wicket.markup.html.form.LambdaChoiceRenderer;
 import org.apache.wicket.markup.html.panel.Panel;
 import org.apache.wicket.model.IModel;
 import org.apache.wicket.model.LambdaModel;
 import org.apache.wicket.model.Model;
-import org.apache.wicket.markup.html.WebMarkupContainer;
 import org.wicketstuff.minis.behavior.VisibleModelBehavior;
 
 import java.util.List;
 
 final class CeremonieVeldenPanel extends Panel {
 
+    private final IModel<CeremonieFormDto> model;
     private final List<ListLocatieDto> alleLocaties;
 
     CeremonieVeldenPanel(String id, IModel<CeremonieFormDto> model, List<ListLocatieDto> alleLocaties) {
         super(id, model);
+        this.model = model;
         this.alleLocaties = alleLocaties;
     }
 
     @Override
     protected void onInitialize() {
         super.onInitialize();
-        IModel<CeremonieFormDto> model = getModel();
-
         WebMarkupContainer locatieKeuze = new WebMarkupContainer("locatieKeuze");
         locatieKeuze.setOutputMarkupId(true);
         locatieKeuze.setOutputMarkupPlaceholderTag(true);
