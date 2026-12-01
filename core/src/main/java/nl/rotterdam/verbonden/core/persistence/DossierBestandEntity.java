@@ -1,6 +1,7 @@
 package nl.rotterdam.verbonden.core.persistence;
 
 import jakarta.persistence.*;
+import nl.rotterdam.verbonden.core.domain.BijlageOpmerking;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierBijlageType;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierBestandType;
 
@@ -32,8 +33,9 @@ public class DossierBestandEntity {
     @Column(name = "bijlage_type", nullable = false, updatable = false)
     private DossierBijlageType bijlageType;
 
-    @Column(name = "opmerking", length = 255, updatable = false)
-    private String opmerking;
+    @Convert(converter = BijlageOpmerkingAttributeConverter.class)
+    @Column(name = "opmerking", length = BijlageOpmerking.MAX_LENGTE, updatable = false)
+    private BijlageOpmerking opmerking;
 
     @Column(name = "grootte", nullable = false, updatable = false)
     private long grootte;
@@ -51,7 +53,7 @@ public class DossierBestandEntity {
     }
 
     public DossierBestandEntity(HuwelijksDossierEntity dossier, String bestandsnaam, DossierBestandType bestandType,
-                                DossierBijlageType bijlageType, String opmerking, byte[] inhoud, String toegevoegdDoor) {
+                                DossierBijlageType bijlageType, BijlageOpmerking opmerking, byte[] inhoud, String toegevoegdDoor) {
         this.dossier = dossier;
         this.bestandsnaam = bestandsnaam;
         this.bestandType = bestandType;
@@ -79,7 +81,7 @@ public class DossierBestandEntity {
         return bijlageType;
     }
 
-    public String getOpmerking() {
+    public BijlageOpmerking getOpmerking() {
         return opmerking;
     }
 

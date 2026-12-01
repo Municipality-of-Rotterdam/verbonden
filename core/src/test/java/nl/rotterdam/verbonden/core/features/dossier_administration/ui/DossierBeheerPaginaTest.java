@@ -1,6 +1,7 @@
 package nl.rotterdam.verbonden.core.features.dossier_administration.ui;
 
 import nl.rotterdam.verbonden.core.domain.BuitenlandsPersoonsnummer;
+import nl.rotterdam.verbonden.core.domain.BijlageOpmerking;
 import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
 import nl.rotterdam.verbonden.core.administration_common.RdFormFieldSelect;
 import nl.rotterdam.verbonden.core.domain.Postcode;
@@ -184,7 +185,7 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
                 .satisfies(b -> {
                     assertThat(b.bestandsnaam()).isEqualTo("paspoort.pdf");
                     assertThat(b.bijlageType()).isEqualTo(DossierBijlageType.GETUIGENLEGITIMATIE);
-                    assertThat(b.opmerking()).isEqualTo("Legitimatie van de getuige");
+                    assertThat(b.opmerking()).isEqualTo(new BijlageOpmerking("Legitimatie van de getuige"));
                 });
         assertThat(tester.getLastResponseAsString())
                 .contains("paspoort.pdf")
@@ -205,7 +206,27 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         tester.addRequestHeader("sec-fetch-site", "same-origin");
         form.submit(veld("bestandToevoegenForm", "toevoegen"));
 
-        assertThat(tester.getLastResponseAsString()).contains("Type bijlage", "showModal()");
+        tester.assertErrorMessages("Veld 'Type bijlage' is verplicht.");
+        assertThat(dossierAdministrationService.findDetail(dossierId).bestanden()).isEmpty();
+    }
+
+    @Test
+    void detailPagina_teLangeOpmerking_toontValidatie() throws IOException {
+        UUID dossierId = maakDossierMetPartnerZonderBsn();
+        Path pdf = tempDir.resolve("paspoort.pdf");
+        Files.writeString(pdf, "%PDF-1.7 paspoort", StandardCharsets.US_ASCII);
+
+        tester.startPage(DossierDetailPage.class, DossierBeheerBasePage.parametersVoor(dossierId));
+        tester.executeAjaxEvent(pad("bijlageToevoegen"), "click");
+        assertThat(tester.getLastResponseAsString()).contains("maxlength=\"" + BijlageOpmerking.MAX_LENGTE + "\"");
+        FormTester form = formTester("bestandToevoegenForm");
+        form.select(veld("bestandToevoegenForm", "bijlageType"), 0);
+        form.setValue(veld("bestandToevoegenForm", "opmerking"), "a".repeat(BijlageOpmerking.MAX_LENGTE + 1));
+        form.setFile(veld("bestandToevoegenForm", "bestand"), new File(pdf.toFile()), "application/pdf");
+        tester.addRequestHeader("sec-fetch-site", "same-origin");
+        form.submit(veld("bestandToevoegenForm", "toevoegen"));
+
+        tester.assertErrorMessages("De opmerking mag maximaal " + BijlageOpmerking.MAX_LENGTE + " tekens bevatten.");
         assertThat(dossierAdministrationService.findDetail(dossierId).bestanden()).isEmpty();
     }
 

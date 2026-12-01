@@ -17,10 +17,12 @@ import nl.rotterdam.verbonden.core.features.babs_administration.ui.BabsCreatePag
 import nl.rotterdam.verbonden.core.features.babs_administration.ui.BabsUpdatePage;
 import nl.rotterdam.verbonden.core.features.babs_administration.ui.BabsAdministrationPage;
 import nl.rotterdam.verbonden.core.domain.BuitenlandsPersoonsnummer;
+import nl.rotterdam.verbonden.core.domain.BijlageOpmerking;
 import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
 import nl.rotterdam.verbonden.core.domain.Postcode;
 import nl.rotterdam.verbonden.core.domain.Bedrag;
 import nl.rotterdam.verbonden.core.ui.BedragWicketConverter;
+import nl.rotterdam.verbonden.core.features.dossier_administration.ui.BijlageOpmerkingWicketConverter;
 import nl.rotterdam.verbonden.core.features.dossier_administration.ui.BuitenlandsPersoonsnummerWicketConverter;
 import nl.rotterdam.verbonden.core.features.dossier_administration.ui.BurgerServiceNummerWicketConverter;
 import nl.rotterdam.verbonden.core.features.dossier_administration.ui.PostcodeWicketConverter;
@@ -146,6 +148,7 @@ public class WicketApplication extends WicketBootStandardWebApplication {
         locator.set(BurgerServiceNummer.class, new BurgerServiceNummerWicketConverter());
         locator.set(BuitenlandsPersoonsnummer.class, new BuitenlandsPersoonsnummerWicketConverter());
         locator.set(Postcode.class, new PostcodeWicketConverter());
+        locator.set(BijlageOpmerking.class, new BijlageOpmerkingWicketConverter());
         return locator;
     }
 

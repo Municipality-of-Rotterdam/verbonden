@@ -13,6 +13,7 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.domain.Create
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierBijlageType;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DetailGetuigeDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateDossierNotitieDto;
+import nl.rotterdam.verbonden.core.domain.BijlageOpmerking;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DetailPartnerDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierBestandDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierBestandType;
@@ -255,13 +256,13 @@ class DossierBeheerIntegrationTest {
 
         long bestandId = dossierAdministrationService.createBestand(dossierId,
                 new CreateDossierBestandDto("C:\\Scans\\paspoort.pdf", DossierBijlageType.GETUIGENLEGITIMATIE,
-                        "Paspoort van de getuige", pdf));
+                        new BijlageOpmerking("Paspoort van de getuige"), pdf));
 
         assertThat(dossierAdministrationService.findDetail(dossierId).bestanden()).singleElement().satisfies(b -> {
             assertThat(b.bestandsnaam()).isEqualTo("paspoort.pdf");
             assertThat(b.bestandType()).isEqualTo(DossierBestandType.PDF);
             assertThat(b.bijlageType()).isEqualTo(DossierBijlageType.GETUIGENLEGITIMATIE);
-            assertThat(b.opmerking()).isEqualTo("Paspoort van de getuige");
+            assertThat(b.opmerking()).isEqualTo(new BijlageOpmerking("Paspoort van de getuige"));
             assertThat(b.toegevoegdDoor()).isEqualTo("medewerker");
         });
 

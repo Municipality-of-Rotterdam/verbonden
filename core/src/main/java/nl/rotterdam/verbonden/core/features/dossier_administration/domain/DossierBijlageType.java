@@ -5,11 +5,11 @@ public enum DossierBijlageType {
     GETUIGENLEGITIMATIE("Getuigenlegitimatie"),
     MUZIEKLIJST("Muzieklijst"),
     TOLKVERKLARING("Tolkverklaring"),
-    TROUWLOKATIEVERKLARING("Trouwlokatieverklaring"),
+    TROUWLOCATIEVERKLARING("Trouwlocatieverklaring"),
     VERKLARING_GEEN_SCHIJNHUWELIJK("Verklaring geen schijnhuwelijk"),
     WIJZIGING_NAAMGEBRUIK_BUITENLAND("Wijziging naamgebruik (buitenland)"),
     VERKLARING_TROUWAMBTENAAR_1_DAG("Verklaring trouwambtenaar voor 1 dag"),
-    CURATORVERKLARING("Curator verklaring"),
+    CURATORVERKLARING("Curatorverklaring"),
     WIJZIGINGSVERZOEK("Wijzigingsverzoek"),
     OVERIGE("Overige");
 

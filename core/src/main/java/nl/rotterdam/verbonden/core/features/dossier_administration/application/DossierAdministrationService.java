@@ -128,6 +128,7 @@ public interface DossierAdministrationService {
      * @return het id van het bestand
      * @throws BestandNietToegestaanException wanneer het soort bestand niet is toegestaan, de inhoud niet bij de
      *                                        extensie past, of het bestand te groot is
+     * @throws IllegalArgumentException wanneer het type bijlage ontbreekt
      */
     long createBestand(UUID dossierId, CreateDossierBestandDto dto);
 
