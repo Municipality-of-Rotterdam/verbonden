@@ -3,6 +3,8 @@ package nl.rotterdam.verbonden.core.features.dossier_administration.domain;
 import nl.rotterdam.verbonden.core.domain.BuitenlandsPersoonsnummer;
 import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.AanmaakKanaal;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieTaal;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieType;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SaveVrijeTrouwlocatieDto;
 
@@ -26,6 +28,8 @@ public record CreateBalieDossierDto(
         BuitenlandsPersoonsnummer persoonsnummerPartner2,
         PersoonsgegevensDto persoonsgegevensPartner2,
         Long locatieId,
-        SaveVrijeTrouwlocatieDto vrijeTrouwlocatie
+        SaveVrijeTrouwlocatieDto vrijeTrouwlocatie,
+        CeremonieTaal taal,
+        int aantalBezoekers
 ) {
 }

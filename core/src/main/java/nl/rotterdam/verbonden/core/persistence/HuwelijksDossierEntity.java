@@ -14,6 +14,7 @@ import nl.rotterdam.verbonden.core.domain.Bedrag;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 @Entity
@@ -261,10 +262,15 @@ public class HuwelijksDossierEntity {
      */
     public void wijzigCeremonie(RegistratieType registratieType, MarriageTypeEntity huwelijkstype,
                                 TrouwlocatieEntity locatie) {
+        boolean zelfdeVrijeLocatie = ceremonieSoort == CeremonieSoort.GROOT
+                && this.locatie != null && locatie != null
+                && Objects.equals(this.locatie.getId(), locatie.getId());
         this.registratieType = registratieType;
         this.huwelijkstype = java.util.Objects.requireNonNull(huwelijkstype);
         this.locatie = locatie;
-        this.vrijeTrouwlocatie = null;
+        if (!zelfdeVrijeLocatie) {
+            this.vrijeTrouwlocatie = null;
+        }
         if (ceremonieSoort != CeremonieSoort.GROOT) {
             this.muziek = false;
         }

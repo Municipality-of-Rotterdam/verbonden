@@ -39,6 +39,7 @@ public record DossierDetailDto(
         CeremonieSoort ceremonieSoort,
         CeremonieTaal taal,
         Integer aantalBezoekers,
+        Long locatieId,
         String locatieNaam,
         VrijeTrouwlocatieDto vrijeTrouwlocatie,
         LocalDateTime datumTijdHuwelijk,

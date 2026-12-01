@@ -208,6 +208,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
                 dossier.getCeremonieSoort(),
                 dossier.getTaal(),
                 dossier.getAantalBezoekers(),
+                dossier.getLocatie() == null ? null : dossier.getLocatie().getId(),
                 samenvatting.huwelijksLocatie(),
                 marriageIntakeService.findVrijeTrouwlocatie(dossierId).orElse(null),
                 samenvatting.datumTijdHuwelijk(),
@@ -330,6 +331,12 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
                 ? locatieVoor(dto.ceremonieSoort())
                 : locatieRepository.findById(dto.locatieId())
                         .orElseThrow(() -> new IllegalArgumentException("Trouwlocatie niet gevonden: " + dto.locatieId()));
+        if (dto.ceremonieSoort() != CeremonieSoort.GROOT && dto.locatieId() != null) {
+            throw new IllegalArgumentException("Kies alleen een locatie bij een grote ceremonie");
+        }
+        if (dto.taal() == null) {
+            throw new IllegalArgumentException("Kies de taal van de ceremonie");
+        }
         boolean vrijeLocatie = locatie != null && locatie.isVrijeLocatie();
         if (vrijeLocatie != (dto.vrijeTrouwlocatie() != null)) {
             throw new IllegalArgumentException(vrijeLocatie
@@ -337,6 +344,8 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
                     : "Vul alleen gegevens van een vrije trouwlocatie in bij de vrije locatie");
         }
         dossier.wijzigCeremonie(dto.registratieType(), dto.ceremonieSoort(), locatie);
+        dossier.wijzigTaal(dto.taal());
+        dossier.wijzigAantalBezoekers(dto.aantalBezoekers());
         if (vrijeLocatie) {
             dossier.kiesVrijeTrouwlocatie(locatie, dto.vrijeTrouwlocatie());
         }
@@ -399,10 +408,31 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
     public void updateCeremonie(UUID dossierId, ChangeCeremonieDto dto) {
         HuwelijksDossierEntity dossier = getDossier(dossierId);
         DossierSamenvattingDto voor = samenvattingVoorMeerprijs(dossier);
-        MarriageTypeEntity type = huwelijkstype(dto.huwelijkstypeId());
-        dossier.wijzigCeremonie(dto.registratieType(), type, locatieVoor(type));
+        if (dto.ceremonieSoort() == CeremonieSoort.GROOT && dto.locatieId() == null) {
+            throw new IllegalArgumentException("Kies een trouwlocatie voor een grote ceremonie");
+        }
+        if (dto.ceremonieSoort() != CeremonieSoort.GROOT && dto.locatieId() != null) {
+            throw new IllegalArgumentException("Kies alleen een locatie bij een grote ceremonie");
+        }
+        if (dto.taal() == null) {
+            throw new IllegalArgumentException("Kies de taal van de ceremonie");
+        }
+        TrouwlocatieEntity locatie = dto.locatieId() == null
+                ? locatieVoor(dto.ceremonieSoort())
+                : locatieRepository.findById(dto.locatieId())
+                        .orElseThrow(() -> new IllegalArgumentException("Trouwlocatie niet gevonden: " + dto.locatieId()));
+        boolean vrijeLocatie = locatie != null && locatie.isVrijeLocatie();
+        if (vrijeLocatie != (dto.vrijeTrouwlocatie() != null)) {
+            throw new IllegalArgumentException(vrijeLocatie
+                    ? "Vul de verplichte gegevens van de vrije trouwlocatie in"
+                    : "Vul alleen gegevens van een vrije trouwlocatie in bij de vrije locatie");
+        }
+        dossier.wijzigCeremonie(dto.registratieType(), dto.ceremonieSoort(), locatie);
         dossier.wijzigTaal(dto.taal());
         dossier.wijzigAantalBezoekers(dto.aantalBezoekers());
+        if (vrijeLocatie) {
+            dossier.kiesVrijeTrouwlocatie(locatie, dto.vrijeTrouwlocatie());
+        }
         if (voor != null) {
             voegBetaalmutatieToeVoorMeerprijs(dossier, voor, marriageIntakeService.findByDossierId(dossierId),
                     "Ceremonie gewijzigd naar " + type.getSoort().getLabel().toLowerCase());
