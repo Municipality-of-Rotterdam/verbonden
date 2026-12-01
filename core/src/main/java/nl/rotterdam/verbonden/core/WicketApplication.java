@@ -17,10 +17,12 @@ import nl.rotterdam.verbonden.core.features.babs_administration.ui.BabsCreatePag
 import nl.rotterdam.verbonden.core.features.babs_administration.ui.BabsUpdatePage;
 import nl.rotterdam.verbonden.core.features.babs_administration.ui.BabsAdministrationPage;
 import nl.rotterdam.verbonden.core.domain.BuitenlandsPersoonsnummer;
+import nl.rotterdam.verbonden.core.domain.BijlageOpmerking;
 import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
 import nl.rotterdam.verbonden.core.domain.Postcode;
 import nl.rotterdam.verbonden.core.domain.Bedrag;
 import nl.rotterdam.verbonden.core.ui.BedragWicketConverter;
+import nl.rotterdam.verbonden.core.features.dossier_administration.ui.BijlageOpmerkingWicketConverter;
 import nl.rotterdam.verbonden.core.features.dossier_administration.ui.BuitenlandsPersoonsnummerWicketConverter;
 import nl.rotterdam.verbonden.core.features.dossier_administration.ui.BurgerServiceNummerWicketConverter;
 import nl.rotterdam.verbonden.core.features.dossier_administration.ui.PostcodeWicketConverter;
@@ -79,6 +81,7 @@ import org.springframework.stereotype.Component;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Locale;
 
 import static org.apache.wicket.csp.CSPDirective.*;
 import static org.apache.wicket.csp.CSPDirectiveSrcValue.NONE;
@@ -92,6 +95,8 @@ public class WicketApplication extends WicketBootStandardWebApplication {
     private final String beheerLogoutUrl;
     private final String burgerLogoutUrl;
     private final String mijnLoketUrl;
+    static final Locale NEDERLANDS = Locale.forLanguageTag("nl-NL");
+
     private final ObjectProvider<WicketSessionFactory> sessionFactoryProvider;
     private final CurrentUserProvider currentUserProvider;
 
@@ -146,16 +151,23 @@ public class WicketApplication extends WicketBootStandardWebApplication {
         locator.set(BurgerServiceNummer.class, new BurgerServiceNummerWicketConverter());
         locator.set(BuitenlandsPersoonsnummer.class, new BuitenlandsPersoonsnummerWicketConverter());
         locator.set(Postcode.class, new PostcodeWicketConverter());
+        locator.set(BijlageOpmerking.class, new BijlageOpmerkingWicketConverter());
         return locator;
     }
 
-    /** Delegeert naar een {@link WicketSessionFactory}-bean als een adapter-module die aanbiedt. */
+    /**
+     * Delegeert naar een {@link WicketSessionFactory}-bean als een adapter-module die aanbiedt. De applicatie is
+     * alleen in het Nederlands; daarom krijgt elke sessie de Nederlandse locale, ongeacht de taal van de browser.
+     * Zo zijn ook de meldingen van Wicket zelf (zoals "Veld '...' is verplicht.") en getalnotaties Nederlands.
+     */
     @Override
     public Session newSession(Request request, Response response) {
         WicketSessionFactory sessionFactory = sessionFactoryProvider.getIfAvailable();
-        return sessionFactory != null
+        Session session = sessionFactory != null
                 ? sessionFactory.newSession(request, response)
                 : super.newSession(request, response);
+        session.setLocale(NEDERLANDS);
+        return session;
     }
 
     @Override

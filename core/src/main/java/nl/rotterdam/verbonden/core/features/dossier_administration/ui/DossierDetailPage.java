@@ -1,33 +1,48 @@
 package nl.rotterdam.verbonden.core.features.dossier_administration.ui;
 
-import nl.rotterdam.verbonden.core.features.betaling_administration.domain.ListBetalingDto;
-import nl.rotterdam.verbonden.core.features.betaling_administration.ui.BetalingAdministrationPage;
-import nl.rotterdam.verbonden.core.features.dossier_administration.domain.BetaalmutatieNietMogelijkException;
-import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListBetaalmutatieDto;
-import nl.rotterdam.nl_design_system.wicket.components.button.RdButton;
+import nl.rotterdam.nl_design_system.rotterdam_extensions.wicket.components.rotterdam_icon.RotterdamIconBehavior;
 import nl.rotterdam.nl_design_system.wicket.components.alert.RdAlert;
 import nl.rotterdam.nl_design_system.wicket.components.alert.RdAlertType;
+import nl.rotterdam.nl_design_system.wicket.components.button.RdAjaxButton;
+import nl.rotterdam.nl_design_system.wicket.components.button.RdButton;
 import nl.rotterdam.nl_design_system.wicket.components.button.RdButtonAppearance;
+import nl.rotterdam.nl_design_system.wicket.components.dialog.RdDialogBorder;
+import nl.rotterdam.nl_design_system.wicket.components.dialog.RdDialogHeadingLevel;
+import nl.rotterdam.nl_design_system.wicket.components.form_field_text_input.RdFormFieldTextInput;
+import nl.rotterdam.nl_design_system.wicket.components.form_field_textarea.RdFormFieldTextArea;
 import nl.rotterdam.verbonden.core.administration_common.RdFormFieldFileUpload;
+import nl.rotterdam.verbonden.core.administration_common.RdFormFieldSelect;
+import nl.rotterdam.verbonden.core.domain.Bedrag;
+import nl.rotterdam.verbonden.core.domain.BijlageOpmerking;
+import nl.rotterdam.verbonden.core.features.betaling_administration.domain.ListBetalingDto;
+import nl.rotterdam.verbonden.core.features.betaling_administration.ui.BetalingAdministrationPage;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.BestandNietToegestaanException;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.BetaalmutatieNietMogelijkException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateDossierBestandDto;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateDossierNotitieDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DetailGetuigeDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DetailPartnerDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierBestandDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierBestandType;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierBijlageType;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListBetaalmutatieDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierBestandDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierMailDto;
-import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateDossierNotitieDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierNotitieDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierNietCompleetException;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.PartnerGegevensDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SidebarExtraItemDto;
-import nl.rotterdam.nl_design_system.wicket.components.form_field_textarea.RdFormFieldTextArea;
-import nl.rotterdam.verbonden.core.domain.Bedrag;
 import org.apache.wicket.AttributeModifier;
+import org.apache.wicket.Component;
+import org.apache.wicket.ajax.AjaxEventBehavior;
+import org.apache.wicket.ajax.AjaxRequestTarget;
+import org.apache.wicket.feedback.ContainerFeedbackMessageFilter;
+import org.apache.wicket.markup.html.WebMarkupContainer;
 import org.apache.wicket.markup.html.basic.Label;
 import org.apache.wicket.markup.html.form.Form;
+import org.apache.wicket.markup.html.form.IFormSubmittingComponent;
+import org.apache.wicket.markup.html.form.LambdaChoiceRenderer;
 import org.apache.wicket.markup.html.form.upload.FileUpload;
 import org.apache.wicket.markup.html.link.BookmarkablePageLink;
 import org.apache.wicket.markup.html.link.ResourceLink;
@@ -37,7 +52,6 @@ import org.apache.wicket.markup.html.panel.FeedbackPanel;
 import org.apache.wicket.model.IModel;
 import org.apache.wicket.model.LambdaModel;
 import org.apache.wicket.model.Model;
-import org.apache.wicket.model.util.ListModel;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
 import org.apache.wicket.request.resource.AbstractResource;
 import org.apache.wicket.request.resource.ContentDisposition;
@@ -67,6 +81,7 @@ public class DossierDetailPage extends DossierBeheerBasePage {
         List<ListDossierMailDto> mails = dossierAdministrationService.findMails(dossierId);
         List<ListDossierNotitieDto> notities = dossierAdministrationService.findNotities(dossierId);
         PageParameters dossierParams = parametersVoor(dossierId);
+        BestandToevoegenForm bestandToevoegenForm = new BestandToevoegenForm("bestandToevoegenForm");
 
         pageBody.add(
                 new Label("titel", "Dossier " + dossierId),
@@ -148,7 +163,13 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                 new BestandenListView("bestanden", dossier.bestanden()),
                 new Label("geenBestanden", "Er zijn nog geen bestanden toegevoegd.")
                         .setVisible(dossier.bestanden().isEmpty()),
-                new BestandToevoegenForm("bestandToevoegenForm"),
+                new WebMarkupContainer("bijlageToevoegen").add(new AjaxEventBehavior("click") {
+                    @Override
+                    protected void onEvent(AjaxRequestTarget target) {
+                        bestandToevoegenForm.open(target);
+                    }
+                }),
+                bestandToevoegenForm,
 
                 new NotitiesListView("notities", notities),
                 new Label("geenNotities", "Er zijn nog geen notities toegevoegd.").setVisible(notities.isEmpty()),
@@ -418,6 +439,8 @@ public class DossierDetailPage extends DossierBeheerBasePage {
 
             item.add(
                     download,
+                    new Label("bijlageType", bestand.bijlageType().getLabel()),
+                    new Label("opmerking", bestand.opmerking() != null ? bestand.opmerking().getValue() : "-"),
                     new Label("grootte", Bytes.bytes(bestand.grootte()).toString(NEDERLAND)),
                     new Label("toegevoegd", bestand.toegevoegdDoor() + ", " + datumTijd(bestand.toegevoegdOp())),
                     verwijderForm
@@ -456,13 +479,38 @@ public class DossierDetailPage extends DossierBeheerBasePage {
         }
     }
 
-    private class BestandToevoegenForm extends Form<Void> {
+    private class BestandToevoegenDialog extends RdDialogBorder {
 
-        private final IModel<List<FileUpload>> uploads = new ListModel<>();
+        BestandToevoegenDialog(String id) {
+            super(id, Model.of("Bijlage toevoegen"), () -> RotterdamIconBehavior.CLOSE,
+                    RdDialogHeadingLevel.LEVEL_2);
+        }
+
+        @Override
+        protected void onInitialize() {
+            super.onInitialize();
+            // Sluiten mag het formulier niet valideren of verwerken.
+            ((IFormSubmittingComponent) getCloseButtonComponent()).setDefaultFormProcessing(false);
+        }
+
+        @Override
+        protected Component newFooterContent(String id) {
+            return new WebMarkupContainer(id);
+        }
+
+        @Override
+        protected void onClose(AjaxRequestTarget target) {
+            close(target);
+        }
+    }
+
+    private class BestandToevoegenForm extends Form<BijlageFormDto> {
+
+        private final BestandToevoegenDialog dialog = new BestandToevoegenDialog("bijlageDialog");
         private RdFormFieldFileUpload bestand;
 
         BestandToevoegenForm(String id) {
-            super(id);
+            super(id, Model.of(new BijlageFormDto()));
             setMultiPart(true);
             setMaxSize(Bytes.bytes(DossierBestandType.MAX_GROOTTE + 1024 * 1024));
             setFileMaxSize(Bytes.bytes(DossierBestandType.MAX_GROOTTE));
@@ -471,18 +519,46 @@ public class DossierDetailPage extends DossierBeheerBasePage {
         @Override
         protected void onInitialize() {
             super.onInitialize();
+            IModel<BijlageFormDto> model = getModel();
             String extensies = DossierBestandType.alleExtensies().stream()
                     .map(extensie -> "." + extensie)
                     .collect(Collectors.joining(","));
-            bestand = new RdFormFieldFileUpload("bestand", uploads, Model.of("Bestand"));
-            bestand.withInput(input -> input.add(AttributeModifier.replace("accept", extensies)));
-            add(
+            bestand = new RdFormFieldFileUpload("bestand",
+                    LambdaModel.of(model, BijlageFormDto::getBestanden, BijlageFormDto::setBestanden),
+                    Model.of("Bestand"))
+                    .withInput(input -> input.add(AttributeModifier.replace("accept", extensies)));
+            add(dialog.add(
+                    new FeedbackPanel("formFeedback", new ContainerFeedbackMessageFilter(this)),
                     bestand,
+                    new RdFormFieldSelect<>("bijlageType",
+                            LambdaModel.of(model, BijlageFormDto::getBijlageType, BijlageFormDto::setBijlageType),
+                            Model.of("Type bijlage"),
+                            List.of(DossierBijlageType.values()),
+                            new LambdaChoiceRenderer<>(DossierBijlageType::getLabel, DossierBijlageType::name))
+                            .setRequired(true),
+                    new RdFormFieldTextInput<>("opmerking",
+                            LambdaModel.of(model, BijlageFormDto::getOpmerking, BijlageFormDto::setOpmerking),
+                            Model.of("Opmerking"))
+                            .setModelType(BijlageOpmerking.class)
+                            .withTextInput((input, field) ->
+                                    input.add(AttributeModifier.replace("maxlength", BijlageOpmerking.MAX_LENGTE))),
                     new Label("toegestaan", "Documenten en afbeeldingen ("
                             + String.join(", ", DossierBestandType.alleExtensies()) + "), maximaal "
                             + DossierBestandType.MAX_GROOTTE / (1024 * 1024) + " MB."),
-                    new RdButton("toevoegen", Model.of("Toevoegen"))
-            );
+                    new RdAjaxButton("toevoegen", Model.of("Toevoegen")) {
+                        @Override
+                        protected void onAfterSubmit(AjaxRequestTarget target) {
+                            if (BestandToevoegenForm.this.hasErrorMessage()) {
+                                toonOpnieuw(target);
+                            }
+                        }
+
+                        @Override
+                        protected void onError(AjaxRequestTarget target) {
+                            toonOpnieuw(target);
+                        }
+                    }
+            ));
         }
 
         @Override
@@ -492,13 +568,25 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                 error("Kies een bestand.");
                 return;
             }
+            BijlageFormDto formDto = getModelObject();
             try {
-                dossierAdministrationService.createBestand(dossierId,
-                        new CreateDossierBestandDto(upload.getClientFileName(), upload.getBytes()));
+                dossierAdministrationService.createBestand(dossierId, new CreateDossierBestandDto(
+                        upload.getClientFileName(), formDto.getBijlageType(), formDto.getOpmerking(),
+                        upload.getBytes()));
                 naarDetailPagina();
             } catch (BestandNietToegestaanException e) {
                 error(e.getMessage());
             }
+        }
+
+        void open(AjaxRequestTarget target) {
+            dialog.showModal(target);
+        }
+
+        /** Toont het formulier met de foutmeldingen opnieuw in de geopende dialog. */
+        private void toonOpnieuw(AjaxRequestTarget target) {
+            target.add(this);
+            dialog.showModal(target);
         }
     }
 
