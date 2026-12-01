@@ -17,17 +17,20 @@ import nl.rotterdam.verbonden.core.administration_common.RdFormFieldSelect;
 import nl.rotterdam.nl_design_system.wicket.components.form_field_text_input.RdFormFieldTextInput;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.BestandNietToegestaanException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateDossierBestandDto;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DetailGetuigeDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DetailPartnerDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierBijlageType;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierBestandDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierBestandType;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierBestandDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierMailDto;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateDossierNotitieDto;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierNotitieDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierNietCompleetException;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
-import nl.rotterdam.verbonden.core.features.marriage_intake.domain.GetuigeDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.PartnerGegevensDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SidebarExtraItemDto;
+import nl.rotterdam.nl_design_system.wicket.components.form_field_textarea.RdFormFieldTextArea;
 import nl.rotterdam.verbonden.core.domain.Bedrag;
 import org.apache.wicket.AttributeModifier;
 import org.apache.wicket.Component;
@@ -46,6 +49,7 @@ import org.apache.wicket.feedback.ContainerFeedbackMessageFilter;
 import org.apache.wicket.markup.html.panel.FeedbackPanel;
 import org.apache.wicket.validation.validator.StringValidator;
 import org.apache.wicket.model.IModel;
+import org.apache.wicket.model.LambdaModel;
 import org.apache.wicket.model.Model;
 import org.apache.wicket.model.util.ListModel;
 import org.apache.wicket.markup.html.form.upload.FileUpload;
@@ -76,6 +80,7 @@ public class DossierDetailPage extends DossierBeheerBasePage {
 
         FeedbackPanel feedback = new FeedbackPanel("feedback");
         List<ListDossierMailDto> mails = dossierAdministrationService.findMails(dossierId);
+        List<ListDossierNotitieDto> notities = dossierAdministrationService.findNotities(dossierId);
         PageParameters dossierParams = parametersVoor(dossierId);
         BestandToevoegenForm bestandToevoegenForm = new BestandToevoegenForm("bestandToevoegenForm");
 
@@ -116,8 +121,17 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                         + " van " + dossier.ceremonieSoort().getAantalGetuigen() + " ingevuld"),
                 new ListView<>("getuigen", dossier.getuigen()) {
                     @Override
-                    protected void populateItem(ListItem<GetuigeDto> item) {
-                        item.add(new Label("naam", tekst(item.getModelObject().naam())));
+                    protected void populateItem(ListItem<DetailGetuigeDto> item) {
+                        DetailGetuigeDto getuige = item.getModelObject();
+                        item.add(
+                                new Label("titel", "Getuige " + getuige.volgnummer()),
+                                new Label("naam", tekst(getuige.naam())),
+                                new Label("voornamen", tekst(getuige.voornamen())),
+                                new Label("achternaam", tekst(getuige.achternaam())),
+                                new Label("geboortedatum", datum(getuige.geboortedatum())),
+                                new Label("postcode", getuige.postcode() != null ? getuige.postcode().getValue() : "-"),
+                                new Label("woonplaats", tekst(getuige.woonplaats())),
+                                new Label("land", tekst(getuige.land())));
                     }
                 },
 
@@ -158,9 +172,65 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                 }),
                 bestandToevoegenForm,
 
+                new NotitiesListView("notities", notities),
+                new Label("geenNotities", "Er zijn nog geen notities toegevoegd.").setVisible(notities.isEmpty()),
+                new NotitieToevoegenForm("notitieToevoegenForm"),
+
                 new MailsListView("mails", mails),
                 new Label("geenMails", "Er zijn nog geen e-mails verstuurd.").setVisible(mails.isEmpty())
         );
+    }
+
+    private class NotitiesListView extends ListView<ListDossierNotitieDto> {
+
+        NotitiesListView(String id, List<ListDossierNotitieDto> notities) {
+            super(id, notities);
+        }
+
+        @Override
+        protected void populateItem(ListItem<ListDossierNotitieDto> item) {
+            ListDossierNotitieDto notitie = item.getModelObject();
+            item.add(
+                    new Label("auteur", notitie.gebruikersnaam()),
+                    new Label("aangemaakt", datumTijd(notitie.aangemaaktOp())),
+                    new Label("tekst", notitie.tekst())
+            );
+        }
+    }
+
+    private class NotitieToevoegenForm extends Form<DossierNotitieFormDto> {
+
+        NotitieToevoegenForm(String id) {
+            super(id, Model.of(new DossierNotitieFormDto()));
+        }
+
+        @Override
+        protected void onInitialize() {
+            super.onInitialize();
+            add(
+                    new RdFormFieldTextArea<>("notitie",
+                            LambdaModel.of(getModel(), DossierNotitieFormDto::getTekst,
+                                    DossierNotitieFormDto::setTekst),
+                            Model.of("Notitie"),
+                            Model.of("Maximaal 1000 tekens."))
+                            .setRequired(true)
+                            .withTextArea((textArea, formField) -> textArea.add(
+                                    AttributeModifier.replace("maxlength", CreateDossierNotitieDto.MAX_LENGTE),
+                                    AttributeModifier.replace("rows", 8))),
+                    new RdButton("toevoegen", Model.of("Notitie toevoegen"))
+            );
+        }
+
+        @Override
+        protected void onSubmit() {
+            try {
+                dossierAdministrationService.createNotitie(dossierId,
+                        new CreateDossierNotitieDto(getModelObject().getTekst()));
+                naarDetailPagina();
+            } catch (IllegalArgumentException e) {
+                error(e.getMessage());
+            }
+        }
     }
 
     private class MailsListView extends ListView<ListDossierMailDto> {

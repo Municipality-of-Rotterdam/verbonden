@@ -86,7 +86,7 @@ class ControlerenPageTest extends BaseWicketTest {
         assertThat(tester.getLastResponseAsString())
                 .contains("Taal van de ceremonie")
                 .contains("Nederlands")
-                .contains("Aantal bezoekers");
+                .contains("Aantal mensen");
     }
 
     @Test
@@ -100,6 +100,32 @@ class ControlerenPageTest extends BaseWicketTest {
         String samenvatting = TagTester.createTagByAttribute(html, "class", "rd-controleer-kaart").getValue();
         assertThat(samenvatting).contains("rd-controleer-totaal").doesNotContain("rd-controleer-bevestigen");
         assertThat(TagTester.createTagByAttribute(html, "class", "rd-controleer-bevestigen")).isNotNull();
+    }
+
+    @Test
+    @WithMockUser(username = "999990020")
+    void toontDeEigenNaamEnDeGekozenNaamInDeGekozenVolgorde() {
+        UUID dossierId = testData.maakCompleetDossier();
+        marriageIntakeService.slaPartnerGegevensOp(dossierId, 1, "Dëhlano - Jansen");
+
+        tester.startPage(ControlerenPage.class, makeDossierPageParameters(dossierId));
+
+        assertThat(tester.getLastResponseAsString())
+                .containsPattern(">Pieter Jansen</strong>")
+                .containsPattern(">Pieter Dëhlano - Jansen</strong>")
+                .doesNotContain("Pieter Jansen - ");
+    }
+
+    @Test
+    @WithMockUser(username = "999990020")
+    void zonderKeuzeGeenGekozenNaam() {
+        UUID dossierId = testData.maakConceptDossier();
+
+        tester.startPage(ControlerenPage.class, makeDossierPageParameters(dossierId));
+
+        assertThat(tester.getLastResponseAsString())
+                .containsPattern(">Pieter Jansen</strong>")
+                .doesNotContain("Gekozen naam");
     }
 
     private void click(String linkId) {

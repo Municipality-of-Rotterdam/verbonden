@@ -44,7 +44,7 @@ class AdministrationBasePageTest extends BaseWicketTest {
     void toontHetVerbondenLogo() {
         tester.startPage(BabsAdministrationPage.class);
 
-        assertThat(tester.getLastResponseAsString()).contains("src=\"/images/VBR_logo_green.svg\"");
+        assertThat(tester.getLastResponseAsString()).contains("src=\"/context/images/VBR_logo_green.svg\"");
         assertThat(getClass().getResource("/static/images/VBR_logo_green.svg")).isNotNull();
     }
 

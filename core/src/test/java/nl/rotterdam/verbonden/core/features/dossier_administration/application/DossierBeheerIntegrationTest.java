@@ -2,18 +2,23 @@ package nl.rotterdam.verbonden.core.features.dossier_administration.application;
 
 import nl.rotterdam.verbonden.core.domain.BuitenlandsPersoonsnummer;
 import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
+import nl.rotterdam.verbonden.core.domain.Postcode;
 import nl.rotterdam.verbonden.core.domain.Telefoonnummer;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.BestandNietToegestaanException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ChangeExtrasDto;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ChangeGetuigeDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ChangePartnerDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateBalieDossierDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateDossierBestandDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierBijlageType;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DetailGetuigeDto;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateDossierNotitieDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DetailPartnerDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierBestandDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierBestandType;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierDetailDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.InzageActie;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierNotitieDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.PartnerHeeftAlDossierException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.PartnerNietInBrpException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.PersoonsgegevensDto;
@@ -27,7 +32,6 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierAccess
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.PartnerGegevensDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieType;
-import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SaveGetuigenDto;
 import nl.rotterdam.verbonden.core.identity.Roles;
 import nl.rotterdam.verbonden.core.integration_test.CompleetDossierTestData;
 import nl.rotterdam.verbonden.core.integration_test.VerbondenIntegrationTest;
@@ -145,8 +149,8 @@ class DossierBeheerIntegrationTest {
         LocalDateTime slot = marriageIntakeService.findAllBeschikbareSlots(dossierId).iterator().next();
         dossierAdministrationService.updateAfspraak(dossierId, slot.toLocalDate(), slot.toLocalTime());
         dossierAdministrationService.updateGetuigen(dossierId, List.of(
-                new SaveGetuigenDto(1, "Kwik van Willegenburgh"),
-                new SaveGetuigenDto(2, "Kwek van Willegenburgh")));
+                getuige(1, "Kwik van Willegenburgh"),
+                getuige(2, "Kwek van Willegenburgh")));
         for (int volgorde = 1; volgorde <= 2; volgorde++) {
             PartnerGegevensDto partner = partner(dossierId, volgorde);
             dossierAdministrationService.updatePartner(dossierId, new ChangePartnerDto(volgorde, partner.versie(),
@@ -184,8 +188,8 @@ class DossierBeheerIntegrationTest {
         marriageIntakeService.dienIn(dossierId);
 
         dossierAdministrationService.updateGetuigen(dossierId, List.of(
-                new SaveGetuigenDto(1, "Kwak van Willegenburgh"),
-                new SaveGetuigenDto(2, "Kwek van Willegenburgh")));
+                getuige(1, "Kwak van Willegenburgh"),
+                getuige(2, "Kwek van Willegenburgh")));
         dossierAdministrationService.updateExtras(dossierId, new ChangeExtrasDto(true, false, null, true));
 
         DossierDetailDto detail = dossierAdministrationService.findDetail(dossierId);
@@ -195,6 +199,32 @@ class DossierBeheerIntegrationTest {
         assertThat(detail.extraKeuzes().internationaleAkte()).isTrue();
         // De prijs van de akte ligt vast op het tarief van de indieningsdatum
         assertThat(marriageIntakeService.findInternationaleAktePrijs(dossierId)).isNotNull();
+    }
+
+    @Test
+    void updateGetuigen_slaatPersoonsgegevensOp() {
+        UUID dossierId = testData.maakConceptDossier();
+
+        dossierAdministrationService.updateGetuigen(dossierId, List.of(
+                new ChangeGetuigeDto(1, "Kwik van Willegenburgh", "Kwik Donald", "van Willegenburgh",
+                        LocalDate.of(2000, 1, 31), new Postcode("SW1A 1AA"), "Londen", "Verenigd Koninkrijk"),
+                new ChangeGetuigeDto(2, null, null, null, null, null, null, "Nederland")));
+
+        assertThat(dossierAdministrationService.findDetail(dossierId).getuigen())
+                .containsExactly(new DetailGetuigeDto(1, "Kwik van Willegenburgh", "Kwik Donald", "van Willegenburgh",
+                        LocalDate.of(2000, 1, 31), new Postcode("SW1A 1AA"), "Londen", "Verenigd Koninkrijk"));
+    }
+
+    @Test
+    void updateGetuigen_bewaartGetuigeZonderNaamAlsErIetsAndersIsIngevuld() {
+        UUID dossierId = testData.maakConceptDossier();
+
+        dossierAdministrationService.updateGetuigen(dossierId, List.of(
+                new ChangeGetuigeDto(1, null, null, null, null, null, "Rotterdam", "Nederland")));
+
+        assertThat(dossierAdministrationService.findDetail(dossierId).getuigen())
+                .extracting(DetailGetuigeDto::woonplaats)
+                .containsExactly("Rotterdam");
     }
 
     @Test
@@ -273,6 +303,90 @@ class DossierBeheerIntegrationTest {
     }
 
     @Test
+    void notitie_wordtOnveranderlijkOpgeslagenEnNieuwsteStaatBovenaan() {
+        UUID dossierId = testData.maakConceptDossier();
+        String oudste = "Eerste notitie";
+        String nieuwste = "Tweede notitie";
+
+        dossierAdministrationService.createNotitie(dossierId, new CreateDossierNotitieDto(oudste));
+        dossierAdministrationService.createNotitie(dossierId, new CreateDossierNotitieDto(nieuwste));
+
+        assertThat(dossierAdministrationService.findNotities(dossierId))
+                .extracting(ListDossierNotitieDto::tekst)
+                .containsExactly(nieuwste, oudste);
+        assertThat(dossierAdministrationService.findNotities(dossierId).getFirst())
+                .satisfies(notitie -> {
+                    assertThat(notitie.gebruikersnaam()).isEqualTo("medewerker");
+                    assertThat(notitie.aangemaaktOp()).isNotNull();
+                });
+    }
+
+    @Test
+    void notitie_magMaximaalDuizendTekensBevatten() {
+        UUID dossierId = testData.maakConceptDossier();
+        String tekst = "x".repeat(CreateDossierNotitieDto.MAX_LENGTE);
+
+        dossierAdministrationService.createNotitie(dossierId, new CreateDossierNotitieDto(tekst));
+
+        assertThat(dossierAdministrationService.findNotities(dossierId))
+                .singleElement()
+                .extracting(ListDossierNotitieDto::tekst)
+                .isEqualTo(tekst);
+    }
+
+    @Test
+    void notitie_telPerRegeleindeEenTeken_enBewaartGenormaliseerdeTekst() {
+        UUID dossierId = testData.maakConceptDossier();
+        String browserTekst = "x\r\n".repeat(499) + "xx";
+        String verwacht = "x\n".repeat(499) + "xx";
+
+        dossierAdministrationService.createNotitie(dossierId, new CreateDossierNotitieDto(browserTekst));
+
+        assertThat(browserTekst.length()).isGreaterThan(CreateDossierNotitieDto.MAX_LENGTE);
+        assertThat(verwacht.length()).isEqualTo(CreateDossierNotitieDto.MAX_LENGTE);
+        assertThat(dossierAdministrationService.findNotities(dossierId))
+                .singleElement()
+                .extracting(ListDossierNotitieDto::tekst)
+                .isEqualTo(verwacht);
+    }
+
+    @Test
+    void notitie_metDuizendEnEenTekensNaNormalisatie_wordtGeweigerd() {
+        UUID dossierId = testData.maakConceptDossier();
+        String tekst = "x\r\n".repeat(500) + "xx";
+
+        assertThatThrownBy(() -> dossierAdministrationService.createNotitie(dossierId,
+                new CreateDossierNotitieDto(tekst)))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void notitie_verwijdertWitruimteEnLegeRegelsAanBeginEnEind() {
+        UUID dossierId = testData.maakConceptDossier();
+
+        dossierAdministrationService.createNotitie(dossierId,
+                new CreateDossierNotitieDto("\r\n\r\n  regel 1\r\n\r\nregel 2 \r\n\r\n"));
+
+        assertThat(dossierAdministrationService.findNotities(dossierId))
+                .singleElement()
+                .extracting(ListDossierNotitieDto::tekst)
+                .isEqualTo("regel 1\n\nregel 2");
+    }
+
+    @Test
+    void notitie_metMeerDanDuizendTekensOfZonderTekst_wordtGeweigerd() {
+        UUID dossierId = testData.maakConceptDossier();
+
+        assertThatThrownBy(() -> dossierAdministrationService.createNotitie(dossierId,
+                new CreateDossierNotitieDto("x".repeat(CreateDossierNotitieDto.MAX_LENGTE + 1))))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("1000");
+        assertThatThrownBy(() -> dossierAdministrationService.createNotitie(dossierId,
+                new CreateDossierNotitieDto(" \n")))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void updateCeremonie_legtTaalEnAantalBezoekersVast() {
         UUID dossierId = maakDossierMetPartnerZonderBsn();
 
@@ -304,5 +418,9 @@ class DossierBeheerIntegrationTest {
                 .filter(p -> p.volgorde() == volgorde)
                 .findFirst()
                 .orElseThrow();
+    }
+
+    private static ChangeGetuigeDto getuige(int volgnummer, String naam) {
+        return new ChangeGetuigeDto(volgnummer, naam, null, null, null, null, null, "Nederland");
     }
 }

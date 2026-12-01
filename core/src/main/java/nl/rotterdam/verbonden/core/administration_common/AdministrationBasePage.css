@@ -243,7 +243,7 @@ body {
     margin: 0;
 }
 
-.rd-dossier-partner {
+.rd-dossier-persoon {
     min-width: 22rem;
 }
 
@@ -256,4 +256,26 @@ body {
     --ams-dialog-header-medium-padding-block: var(--rods-space-scale-3) 0;
     --ams-dialog-footer-padding-block: 0 var(--rods-space-scale-3);
     --ams-dialog-footer-medium-padding-block: 0 var(--rods-space-scale-3);
+}
+
+.rd-notities-tabel th {
+    text-align: start;
+}
+
+.rd-notities-tabel th:nth-child(-n+2),
+.rd-notities-tabel td:nth-child(-n+2) {
+    white-space: nowrap;
+}
+
+.rd-notitie-rij > td {
+    vertical-align: top;
+}
+
+.rd-notitie-tekst {
+    white-space: pre-line;
+}
+
+.rd-notitie-formulier .utrecht-textarea {
+    --utrecht-textarea-max-inline-size: 640px;
+    --utrecht-textarea-min-block-size: 0;
 }
