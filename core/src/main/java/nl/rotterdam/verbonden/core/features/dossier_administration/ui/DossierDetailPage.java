@@ -111,7 +111,7 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                 new ActiesForm("actiesForm"),
                 new Label("behandelaar", workflow.map(dto -> tekst(dto.behandelaar()))),
                 new WorkflowForm("workflowForm"),
-                new ListView<>("workflowHistorie", workflow.map(WorkflowDto::historie)) {
+                new ListView<>("workflowHistorie", workflow.map(dto -> dto.historie().reversed())) {
                     @Override
                     protected void populateItem(ListItem<WorkflowHistorieDto> item) {
                         WorkflowHistorieDto regel = item.getModelObject();
@@ -219,8 +219,7 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                             naarDetailPagina();
                         }
                     },
-                    new ListView<>("statusActies", workflow.map(dto -> WorkflowActies.vervolgstatussen(dto.status())
-                            .stream().filter(status -> status != DossierStatus.GEANNULEERD).toList())) {
+                    new ListView<>("statusActies", workflow.map(dto -> WorkflowActies.vervolgstatussen(dto.status()))) {
                         @Override
                         protected void populateItem(ListItem<DossierStatus> item) {
                             DossierStatus doel = item.getModelObject();
@@ -237,7 +236,11 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                                 @Override
                                 public void onSubmit() {
                                     try {
-                                        workflowService.wijzigStatus(dossierId, doel);
+                                        if (doel == DossierStatus.GEANNULEERD) {
+                                            dossierAdministrationService.annuleer(dossierId);
+                                        } else {
+                                            workflowService.wijzigStatus(dossierId, doel);
+                                        }
                                         naarDetailPagina();
                                     } catch (IllegalArgumentException | IllegalStateException e) {
                                         error("Status wijzigen is niet gelukt: " + e.getMessage());
@@ -325,7 +328,7 @@ public class DossierDetailPage extends DossierBeheerBasePage {
     }
 
     /**
-     * Indienen van een compleet concept of annuleren van een dossier.
+     * Indienen van een compleet concept.
      */
     private class ActiesForm extends Form<Void> {
 
@@ -351,30 +354,7 @@ public class DossierDetailPage extends DossierBeheerBasePage {
             indienen.setAppearance(RdButtonAppearance.PRIMARY_ACTION);
             indienen.setVisible(dossier.status() == DossierStatus.CONCEPT && dossier.compleet());
 
-            RdButton annuleren = new RdButton("annuleren", Model.of("Annuleren")) {
-                @Override
-                protected void onConfigure() {
-                    super.onConfigure();
-                    WorkflowDto actueel = workflow.getObject();
-                    setVisible(dossier.status().isActief()
-                            && WorkflowActies.magStatusWijzigen(currentUserProvider.getCurrentUser(),
-                                    actueel.behandelaar())
-                            && actueel.status().kanOvergaanNaar(DossierStatus.GEANNULEERD));
-                }
-
-                @Override
-                public void onSubmit() {
-                    try {
-                        dossierAdministrationService.annuleer(dossierId);
-                        naarDetailPagina();
-                    } catch (IllegalArgumentException | IllegalStateException e) {
-                        error("Annuleren is niet gelukt: " + e.getMessage());
-                    }
-                }
-            };
-            annuleren.setAppearance(RdButtonAppearance.SECONDARY_ACTION);
-
-            add(indienen, annuleren);
+            add(indienen);
         }
     }
 
