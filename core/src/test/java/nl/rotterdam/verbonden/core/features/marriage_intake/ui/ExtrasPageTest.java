@@ -165,9 +165,15 @@ class ExtrasPageTest extends BaseWicketTest {
         tester.startPage(ExtrasPage.class, new PageParameters().add("dossierId", dossierId.toString()));
 
         tester.assertInvisible(FORM_PAD + ":bezoekersSection:aantalBezoekersInput");
-        assertThat(tester.getLastResponseAsString())
-                .contains("Er komen " + aantal + " mensen naar de ceremonie")
-                .doesNotContain("Hoeveel mensen komen er naar de ceremonie?");
+        if ( taal != CeremonieTaal.ANDERS ) {
+            assertThat(tester.getLastResponseAsString())
+                 .contains("Bij een gratis huwelijk kunnen enkel u, uw partner en uw 2 getuigen naar de ceremonie komen.")
+                 .doesNotContain("Hoeveel mensen komen er naar de ceremonie?");
+        } else {
+            assertThat(tester.getLastResponseAsString())
+                    .contains("Bij een gratis huwelijk kunnen enkel u, uw partner, uw 2 getuigen en de tolk naar de ceremonie komen.")
+                    .doesNotContain("Hoeveel mensen komen er naar de ceremonie?");
+        }
         FormTester formTester = tester.newFormTester(FORM_PAD, false);
         tester.getRequest().setHeader("Origin", "http://localhost");
         formTester.submitLink(PAGE_BODY + ":volgendeStapContainer:volgendeStap", true);
