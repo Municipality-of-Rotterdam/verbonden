@@ -23,9 +23,7 @@ import java.util.stream.IntStream;
 class TrouwlijstAdministrationServiceImpl implements TrouwlijstAdministrationService {
 
     private static final int AANTAL_WEKEN_VOORUIT = 52;
-    // Zonder afzonderlijke goedkeuring gelden alleen deze ceremonie-fasen als bevestigd.
-    private static final Set<DossierStatus> BEVESTIGDE_STATUSSEN = Set.of(DossierStatus.WACHT_OP_CEREMONIE,
-            DossierStatus.AKTE_PASSEREN, DossierStatus.AKTE_GEPASSEERD);
+    private static final Set<DossierStatus> BEVESTIGDE_STATUSSEN = Set.of(DossierStatus.WACHT_OP_CEREMONIE);
 
     private final TrouwlijstRepository trouwlijstRepository;
     private final MarriageIntakeService marriageIntakeService;

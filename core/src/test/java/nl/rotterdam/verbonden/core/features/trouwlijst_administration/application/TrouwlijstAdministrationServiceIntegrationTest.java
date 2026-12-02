@@ -108,7 +108,7 @@ class TrouwlijstAdministrationServiceIntegrationTest {
     }
 
     @Test
-    void alleenCeremonieEnAkteStatussenZijnBevestigd() {
+    void alleenStatusWachtOpCeremonieWordtGetoond() {
         UUID id = testData.maakCompleetDossier();
         LocalDate datum = marriageIntakeService.findByDossierId(id).datumTijdHuwelijk().toLocalDate();
         assertThat(trouwlijstAdministrationService.findBevestigdeDossiers(datum, datum)).isEmpty();
@@ -121,12 +121,13 @@ class TrouwlijstAdministrationServiceIntegrationTest {
             workflow.wijzigStatus(id, status);
             assertThat(trouwlijstAdministrationService.findBevestigdeDossiers(datum, datum)).isEmpty();
         }
-        for (DossierStatus status : List.of(DossierStatus.WACHT_OP_CEREMONIE, DossierStatus.AKTE_PASSEREN,
-                DossierStatus.AKTE_GEPASSEERD)) {
-            workflow.wijzigStatus(id, status);
-            assertThat(trouwlijstAdministrationService.findBevestigdeDossiers(datum, datum))
-                    .extracting(ListTrouwlijstDossierDto::dossierId).containsExactly(id);
-        }
+        workflow.wijzigStatus(id, DossierStatus.WACHT_OP_CEREMONIE);
+        assertThat(trouwlijstAdministrationService.findBevestigdeDossiers(datum, datum))
+                .extracting(ListTrouwlijstDossierDto::dossierId).containsExactly(id);
+        workflow.wijzigStatus(id, DossierStatus.AKTE_PASSEREN);
+        assertThat(trouwlijstAdministrationService.findBevestigdeDossiers(datum, datum)).isEmpty();
+        workflow.wijzigStatus(id, DossierStatus.AKTE_GEPASSEERD);
+        assertThat(trouwlijstAdministrationService.findBevestigdeDossiers(datum, datum)).isEmpty();
         workflow.wijzigStatus(id, DossierStatus.GEANNULEERD);
         assertThat(trouwlijstAdministrationService.findBevestigdeDossiers(datum, datum)).isEmpty();
     }

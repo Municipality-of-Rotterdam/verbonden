@@ -72,8 +72,7 @@ de status `INGEDIEND` en moet een werkverdeler de bestaande behandelaar bevestig
 voordat de behandeling kan beginnen.
 
 Rijvergrendeling en een versieveld voorkomen dat gelijktijdige wijzigingen elkaar stilzwijgend overschrijven.
-Op de trouwlijst gelden dossiers in `WACHT_OP_CEREMONIE`, `AKTE_PASSEREN` of `AKTE_GEPASSEERD` als
-bevestigd; de vroegere afzonderlijke status `GEACCEPTEERD` bestaat niet meer.
+De trouwlijst toont alleen dossiers met status `WACHT_OP_CEREMONIE`.
 
 ## Diagrammen (PlantUML)
 
