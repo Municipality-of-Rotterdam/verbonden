@@ -1,0 +1,11 @@
+<wicket:panel xmlns:wicket="http://wicket.apache.org">
+    <div class="d-flex gap-2 align-items-center my-3">
+        <label>Medewerkernummer <input wicket:id="behandelaar" type="text" class="utrecht-textbox"/></label>
+        <button wicket:id="toekennen" type="submit" class="utrecht-button utrecht-button--primary-action">Toekennen</button>
+    </div>
+    <div wicket:id="bevestiging" role="alert">
+        <p wicket:id="melding"></p>
+        <button wicket:id="bevestigen" type="submit" class="utrecht-button utrecht-button--primary-action">Ja, toewijzen</button>
+        <button wicket:id="annuleren" type="submit" class="utrecht-button utrecht-button--secondary-action">Annuleren</button>
+    </div>
+</wicket:panel>

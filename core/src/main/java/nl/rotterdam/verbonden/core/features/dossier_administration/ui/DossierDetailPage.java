@@ -29,10 +29,15 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListBe
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierBestandDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierMailDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierNotitieDto;
+import nl.rotterdam.verbonden.core.features.dossier_administration.application.DossierWorkflowService;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.WorkflowDto;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.WorkflowHistorieDto;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.WorkflowStatus;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierNietCompleetException;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.PartnerGegevensDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SidebarExtraItemDto;
+import nl.rotterdam.verbonden.core.identity.CurrentUserProvider;
 import org.apache.wicket.AttributeModifier;
 import org.apache.wicket.Component;
 import org.apache.wicket.ajax.AjaxEventBehavior;
@@ -52,10 +57,12 @@ import org.apache.wicket.markup.html.panel.FeedbackPanel;
 import org.apache.wicket.model.IModel;
 import org.apache.wicket.model.LambdaModel;
 import org.apache.wicket.model.Model;
+import org.apache.wicket.model.LoadableDetachableModel;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
 import org.apache.wicket.request.resource.AbstractResource;
 import org.apache.wicket.request.resource.ContentDisposition;
 import org.apache.wicket.util.lang.Bytes;
+import org.apache.wicket.spring.injection.annot.SpringBean;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -70,9 +77,15 @@ import java.util.stream.Collectors;
  */
 public class DossierDetailPage extends DossierBeheerBasePage {
 
+    @SpringBean
+    private DossierWorkflowService workflowService;
+    @SpringBean
+    private CurrentUserProvider currentUserProvider;
+
     private static final DateTimeFormatter DATUM = DateTimeFormatter.ofPattern("dd-MM-yyyy");
     private static final DateTimeFormatter DATUM_TIJD = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm");
     private static final Locale NEDERLAND = Locale.of("nl", "NL");
+    private final IModel<WorkflowDto> workflow = LoadableDetachableModel.of(() -> workflowService.findWorkflow(dossierId));
 
     public DossierDetailPage(PageParameters params) {
         super(params);
@@ -97,6 +110,19 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                 new Label("nietCompleet", "Nog niet alles is ingevuld; het dossier kan nog niet worden ingediend.")
                         .setVisible(dossier.status() == DossierStatus.CONCEPT && !dossier.compleet()),
                 new ActiesForm("actiesForm"),
+                new Label("werkstatus", workflow.map(dto -> dto.status().getLabel())),
+                new Label("behandelaar", workflow.map(dto -> tekst(dto.behandelaar()))),
+                new WorkflowForm("workflowForm"),
+                new ListView<>("workflowHistorie", workflow.map(WorkflowDto::historie)) {
+                    @Override
+                    protected void populateItem(ListItem<WorkflowHistorieDto> item) {
+                        WorkflowHistorieDto regel = item.getModelObject();
+                        item.add(new Label("status", regel.status().getLabel()),
+                                new Label("medewerker", tekst(regel.medewerker())),
+                                new Label("gewijzigdOp", datumTijd(regel.gewijzigdOp())),
+                                new Label("behandelaar", tekst(regel.behandelaar())));
+                    }
+                },
 
                 new BookmarkablePageLink<>("ceremonieWijzigen", DossierCeremonieUpdatePage.class, dossierParams),
                 new Label("registratieType", dossier.registratieType().getLabel()),
@@ -178,6 +204,51 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                 new MailsListView("mails", mails),
                 new Label("geenMails", "Er zijn nog geen e-mails verstuurd.").setVisible(mails.isEmpty())
         );
+    }
+
+    private class WorkflowForm extends Form<Void> {
+        WorkflowForm(String id) {
+            super(id);
+        }
+
+        @Override
+        protected void onInitialize() {
+            super.onInitialize();
+            add(new WorkflowToewijzingPanel("toewijzing", Model.ofList(List.of(dossierId)),
+                            workflow.map(dto -> WorkflowActies.magToegewezenWorden(dto.status()))) {
+                        @Override
+                        protected void naToewijzen() {
+                            naarDetailPagina();
+                        }
+                    },
+                    new ListView<>("statusActies", workflow.map(dto -> WorkflowActies.vervolgstatussen(dto.status())
+                            .stream().filter(status -> status != WorkflowStatus.GEANNULEERD).toList())) {
+                        @Override
+                        protected void populateItem(ListItem<WorkflowStatus> item) {
+                            WorkflowStatus doel = item.getModelObject();
+                            item.add(new RdButton("statusWijzigen", Model.of(doel.getLabel())) {
+                                @Override
+                                protected void onConfigure() {
+                                    super.onConfigure();
+                                    WorkflowDto actueel = workflow.getObject();
+                                    setVisible(WorkflowActies.magStatusWijzigen(currentUserProvider.getCurrentUser(),
+                                            actueel.behandelaar())
+                                            && WorkflowActies.vervolgstatussen(actueel.status()).contains(doel));
+                                }
+
+                                @Override
+                                public void onSubmit() {
+                                    try {
+                                        workflowService.wijzigStatus(dossierId, doel);
+                                        naarDetailPagina();
+                                    } catch (IllegalArgumentException | IllegalStateException e) {
+                                        error("Status wijzigen is niet gelukt: " + e.getMessage());
+                                    }
+                                }
+                            });
+                        }
+                    });
+        }
     }
 
     private class NotitiesListView extends ListView<ListDossierNotitieDto> {
@@ -302,13 +373,26 @@ public class DossierDetailPage extends DossierBeheerBasePage {
 
             RdButton annuleren = new RdButton("annuleren", Model.of("Annuleren")) {
                 @Override
+                protected void onConfigure() {
+                    super.onConfigure();
+                    WorkflowDto actueel = workflow.getObject();
+                    setVisible(dossier.status().isActief()
+                            && WorkflowActies.magStatusWijzigen(currentUserProvider.getCurrentUser(),
+                                    actueel.behandelaar())
+                            && actueel.status().kanOvergaanNaar(WorkflowStatus.GEANNULEERD));
+                }
+
+                @Override
                 public void onSubmit() {
-                    dossierAdministrationService.annuleer(dossierId);
-                    naarDetailPagina();
+                    try {
+                        dossierAdministrationService.annuleer(dossierId);
+                        naarDetailPagina();
+                    } catch (IllegalArgumentException | IllegalStateException e) {
+                        error("Annuleren is niet gelukt: " + e.getMessage());
+                    }
                 }
             };
             annuleren.setAppearance(RdButtonAppearance.SECONDARY_ACTION);
-            annuleren.setVisible(dossier.status().isActief());
 
             boolean ingediend = dossier.status() == DossierStatus.INGEDIEND;
             accepteren.setVisible(ingediend);

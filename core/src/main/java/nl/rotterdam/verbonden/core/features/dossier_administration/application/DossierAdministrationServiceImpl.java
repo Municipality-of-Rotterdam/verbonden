@@ -27,6 +27,7 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDo
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.PartnerHeeftAlDossierException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.PartnerNietInBrpException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.PersoonsgegevensDto;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.WorkflowStatus;
 import nl.rotterdam.verbonden.core.features.dossier_administration.repository.DossierAdministrationRepository;
 import nl.rotterdam.verbonden.core.features.dossier_administration.repository.DossierBestandRepository;
 import nl.rotterdam.verbonden.core.features.dossier_administration.repository.DossierInzageRepository;
@@ -95,6 +96,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
     private final CurrentUserProvider currentUserProvider;
     private final BetalingAdministrationService betalingAdministrationService;
     private final Clock clock;
+    private final DossierWorkflowService workflowService;
 
     DossierAdministrationServiceImpl(DossierAdministrationRepository dossierAdministrationRepository,
                                      DossierBestandRepository dossierBestandRepository,
@@ -109,7 +111,8 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
                                      PersonLookupService personLookupService,
                                      CurrentUserProvider currentUserProvider,
                                      BetalingAdministrationService betalingAdministrationService,
-                                     Clock clock) {
+                                     Clock clock,
+                                     DossierWorkflowService workflowService) {
         this.dossierAdministrationRepository = dossierAdministrationRepository;
         this.dossierBestandRepository = dossierBestandRepository;
         this.dossierInzageRepository = dossierInzageRepository;
@@ -124,18 +127,19 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
         this.currentUserProvider = currentUserProvider;
         this.betalingAdministrationService = betalingAdministrationService;
         this.clock = clock;
+        this.workflowService = workflowService;
     }
 
     @Override
     @Transactional(readOnly = true)
     public Page<ListDossierDto> search(String zoekterm, Pageable pageable) {
-        return dossierAdministrationRepository.search(zoekterm == null ? "" : zoekterm, pageable);
+        return dossierAdministrationRepository.search(zoekterm == null ? "" : zoekterm, null, pageable);
     }
 
     @Override
     @Transactional(readOnly = true)
     public long count(String zoekterm) {
-        return dossierAdministrationRepository.countByZoekterm(zoekterm == null ? "" : zoekterm);
+        return dossierAdministrationRepository.countByZoekterm(zoekterm == null ? "" : zoekterm, null);
     }
 
     @Override
@@ -285,6 +289,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
 
         String medewerker = medewerker();
         HuwelijksDossierEntity dossier = new HuwelijksDossierEntity(dto.kanaal(), medewerker);
+        dossier.legWorkflowVast(WorkflowStatus.NIEUW, null, medewerker, LocalDateTime.now(clock));
         dossier.wijzigCeremonie(dto.registratieType(), dto.ceremonieSoort(), locatieVoor(dto.ceremonieSoort()));
         dossier.voegPartnerToe(dto.bsnPartner1(), medewerker);
         if (partner2HeeftBsn) {
@@ -506,11 +511,12 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
     @Override
     @Transactional
     public void annuleer(UUID dossierId) {
-        HuwelijksDossierEntity dossier = getDossier(dossierId);
+        HuwelijksDossierEntity dossier = dossierAdministrationRepository.lockByUuid(dossierId)
+                .orElseThrow(() -> new IllegalArgumentException("Dossier niet gevonden: " + dossierId));
         if (!dossier.getStatus().isActief()) {
             throw new DossierNietWijzigbaarException(dossierId, dossier.getStatus(), DossierStatus.ACTIEF);
         }
-        dossier.setStatus(DossierStatus.GEANNULEERD);
+        workflowService.wijzigStatus(dossierId, WorkflowStatus.GEANNULEERD);
     }
 
     private void beoordeel(UUID dossierId, DossierStatus nieuweStatus) {

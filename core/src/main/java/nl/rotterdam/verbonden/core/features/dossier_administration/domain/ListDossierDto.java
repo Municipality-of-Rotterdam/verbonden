@@ -24,6 +24,15 @@ public record ListDossierDto(
         AanmaakKanaal kanaal,
         LocalDateTime aangemaaktOp,
         DossierStatus status,
-        LocalDateTime ingediendOp
+        LocalDateTime ingediendOp,
+        WorkflowStatus workflowStatus,
+        String behandelaar
 ) implements Serializable {
+    public ListDossierDto(UUID dossierId, BurgerServiceNummer bsn1, BurgerServiceNummer bsn2,
+                          BuitenlandsPersoonsnummer persoonsnummer2, RegistratieType registratieType,
+                          CeremonieSoort ceremonieSoort, AanmaakKanaal kanaal, LocalDateTime aangemaaktOp,
+                          DossierStatus status, LocalDateTime ingediendOp) {
+        this(dossierId, bsn1, bsn2, persoonsnummer2, registratieType, ceremonieSoort, kanaal, aangemaaktOp,
+                status, ingediendOp, null, null);
+    }
 }

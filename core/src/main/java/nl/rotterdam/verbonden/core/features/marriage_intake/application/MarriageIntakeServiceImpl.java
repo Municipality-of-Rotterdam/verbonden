@@ -1,5 +1,9 @@
 package nl.rotterdam.verbonden.core.features.marriage_intake.application;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.WorkflowStatus;
+
 import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
 import nl.rotterdam.verbonden.core.domain.Bedrag;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SaveExtrasDto;
@@ -65,6 +69,7 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
     private final PersonLookupService personLookupService;
     private final Clock clock;
     private final ApplicationEventPublisher eventPublisher;
+    private final EntityManager entityManager;
 
     MarriageIntakeServiceImpl(DossierRepository dossierRepository,
                               LocatieRepository locatieRepository,
@@ -76,7 +81,8 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
                               TrouwboekjeRepository trouwboekjeRepository,
                               PersonLookupService personLookupService,
                               Clock clock,
-                              ApplicationEventPublisher eventPublisher) {
+                              ApplicationEventPublisher eventPublisher,
+                              EntityManager entityManager) {
         this.dossierRepository = dossierRepository;
         this.locatieRepository = locatieRepository;
         this.marriageTypeLocationRepository = marriageTypeLocationRepository;
@@ -88,6 +94,7 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
         this.personLookupService = personLookupService;
         this.clock = clock;
         this.eventPublisher = eventPublisher;
+        this.entityManager = entityManager;
     }
 
     @Override
@@ -155,6 +162,7 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
     @Transactional
     public UUID create(CreateDossierDto dto) {
         HuwelijksDossierEntity entity = new HuwelijksDossierEntity(AanmaakKanaal.ONLINE, null);
+        entity.legWorkflowVast(WorkflowStatus.NIEUW, null, "burger", LocalDateTime.now(clock));
         entity.wijzigCeremonie(dto.registratieType(), dto.ceremonieSoort(), dto.locatieId() != null
                 ? locatieRepository.findById(dto.locatieId()).orElse(null)
                 : null);
@@ -219,11 +227,12 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
     }
 
     /**
-     * Alleen een concept waarin de burger nog alleen staat, mag vervallen wanneer hij een uitnodiging accepteert:
-     * een ingediend dossier of een dossier met een partner kan alleen de backoffice annuleren.
+     * Alleen een concept waarin de burger nog alleen staat en de workflow annulering toestaat,
+     * mag vervallen wanneer hij een uitnodiging accepteert.
      */
     private static boolean vervaltBijAccepteren(HuwelijksDossierEntity eigenDossier) {
-        return eigenDossier.getStatus() == DossierStatus.CONCEPT && eigenDossier.getPartners().size() == 1;
+        return eigenDossier.getStatus() == DossierStatus.CONCEPT && eigenDossier.getPartners().size() == 1
+                && eigenDossier.getWorkflowStatus().kanOvergaanNaar(WorkflowStatus.GEANNULEERD);
     }
 
     private Optional<HuwelijksDossierEntity> findActiefDossier(BurgerServiceNummer bsn) {
@@ -236,7 +245,14 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
         if (resolveAccess(dossierId, bsn).scenario() != DossierAccessOutcome.Scenario.INVITED) {
             throw new IllegalStateException("Toegang geweigerd: BSN is niet uitgenodigd voor dit dossier");
         }
-        findActiefDossier(bsn).ifPresent(eigenConcept -> eigenConcept.setStatus(DossierStatus.GEANNULEERD));
+        findActiefDossier(bsn).ifPresent(eigenConcept -> {
+            entityManager.flush();
+            entityManager.refresh(eigenConcept, LockModeType.PESSIMISTIC_WRITE);
+            if (!vervaltBijAccepteren(eigenConcept)) {
+                throw new IllegalStateException("Het eigen dossier kan niet meer vervallen");
+            }
+            eigenConcept.annuleerWorkflow("burger", LocalDateTime.now(clock));
+        });
         getDossier(dossierId).voegPartnerToe(bsn);
     }
 

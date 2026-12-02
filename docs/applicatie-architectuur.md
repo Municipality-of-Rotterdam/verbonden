@@ -57,6 +57,19 @@ Daarnaast zijn er gedeelde basislagen:
 - `burger_common` (burger-basispagina's)
 - `config` (Spring Boot/Wicket/Security configuratie)
 
+## Dossierworkflow
+
+De administratieve workflowstatus en behandelaar staan los van de burgerstatus die de aanvraag en betaling
+stuurt. Nieuwe dossiers beginnen administratief als `NIEUW`. `DossierWorkflowService` valideert bevoegdheden
+en overgangen aan de serverzijde; toewijzingen worden atomair uitgevoerd en vereisen voor een al toegewezen
+dossier bevestiging van de actuele behandelaar. Statuswijzigingen en toewijzingen worden met actor en
+kloktijd vastgelegd. Voor burgeracties staat als actor `burger`, zonder BSN. Bij migratie krijgen bestaande
+dossiers een workflowstatus, maar geen verzonnen historische gebeurtenissen.
+
+Annulering wijzigt beide statussen in dezelfde transactie. De bestaande burger- en betaalregels blijven de
+burgerstatus gebruiken. Rijvergrendeling en een versieveld voorkomen dat gelijktijdige wijzigingen elkaar
+stilzwijgend overschrijven.
+
 ## Diagrammen (PlantUML)
 
 - [Context en bouwblokken](architectuur-context.puml)

@@ -37,6 +37,28 @@
     </section>
 
     <section class="rd-dossier-sectie">
+        <h2>Behandeling</h2>
+        <dl class="rd-dossier-gegevens">
+            <dt>Werkstatus</dt><dd wicket:id="werkstatus"></dd>
+            <dt>Behandelaar</dt><dd wicket:id="behandelaar"></dd>
+        </dl>
+        <form wicket:id="workflowForm">
+            <div wicket:id="toewijzing"></div>
+            <span wicket:id="statusActies">
+                <button wicket:id="statusWijzigen" type="submit" class="utrecht-button utrecht-button--secondary-action"></button>
+            </span>
+        </form>
+        <h3>Statushistorie</h3>
+        <table class="utrecht-table">
+            <thead><tr><th>Status</th><th>Medewerker</th><th>Gewijzigd op</th><th>Behandelaar</th></tr></thead>
+            <tbody><tr wicket:id="workflowHistorie">
+                <td wicket:id="status"></td><td wicket:id="medewerker"></td>
+                <td wicket:id="gewijzigdOp"></td><td wicket:id="behandelaar"></td>
+            </tr></tbody>
+        </table>
+    </section>
+
+    <section class="rd-dossier-sectie">
         <div class="d-flex gap-3 align-items-baseline">
             <h2>Ceremonie</h2>
             <a wicket:id="ceremonieWijzigen">Wijzigen</a>

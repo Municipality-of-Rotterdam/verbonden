@@ -8,6 +8,7 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoor
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieTaal;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieType;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.WorkflowStatus;
 
 import nl.rotterdam.verbonden.core.domain.Bedrag;
 import java.time.LocalDateTime;
@@ -22,6 +23,10 @@ public class HuwelijksDossierEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Version
+    @Column(name = "workflow_versie", nullable = false)
+    private long workflowVersie;
 
     @Column(name = "uuid", nullable = false, unique = true, updatable = false)
     private UUID uuid;
@@ -90,6 +95,39 @@ public class HuwelijksDossierEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
     private DossierStatus status = DossierStatus.CONCEPT;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "workflow_status", nullable = false)
+    private WorkflowStatus workflowStatus = WorkflowStatus.NIEUW;
+
+    @Column(name = "behandelaar")
+    private String behandelaar;
+
+    @OneToMany(mappedBy = "dossier", cascade = CascadeType.ALL)
+    private List<DossierWorkflowHistorieEntity> workflowHistorie = new ArrayList<>();
+
+    public WorkflowStatus getWorkflowStatus() {
+        return workflowStatus;
+    }
+
+    public String getBehandelaar() {
+        return behandelaar;
+    }
+
+    public void legWorkflowVast(WorkflowStatus nieuweStatus, String nieuweBehandelaar, String actor,
+                                LocalDateTime tijdstip) {
+        workflowStatus = nieuweStatus;
+        behandelaar = nieuweBehandelaar;
+        workflowHistorie.add(new DossierWorkflowHistorieEntity(this, nieuweStatus, actor, tijdstip,
+                nieuweStatus == WorkflowStatus.TOEGEWEZEN ? nieuweBehandelaar : null));
+    }
+
+    public void annuleerWorkflow(String actor, LocalDateTime tijdstip) {
+        status = DossierStatus.GEANNULEERD;
+        if (workflowStatus != WorkflowStatus.GEANNULEERD) {
+            legWorkflowVast(WorkflowStatus.GEANNULEERD, behandelaar, actor, tijdstip);
+        }
+    }
 
     @Column(name = "ingediend_op")
     private LocalDateTime ingediendOp;
