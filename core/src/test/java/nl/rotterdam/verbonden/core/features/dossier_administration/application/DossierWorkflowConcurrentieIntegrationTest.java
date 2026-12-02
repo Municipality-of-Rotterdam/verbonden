@@ -2,7 +2,6 @@ package nl.rotterdam.verbonden.core.features.dossier_administration.application;
 
 import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ToewijzingDto;
-import nl.rotterdam.verbonden.core.features.dossier_administration.domain.WorkflowStatus;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.ChangeIntakeDto;
@@ -51,21 +50,24 @@ class DossierWorkflowConcurrentieIntegrationTest {
 
     @Test
     void batchWordtVolledigTeruggedraaidBijOngeldigDossier() {
-        UUID a = maakDossier("999990007");
-        UUID b = maakDossier("999990019");
+        UUID a = maakIngediendDossier();
+        UUID b = testData.maakCompleetDossier(new BurgerServiceNummer("999990007"),
+                new BurgerServiceNummer("999990019"));
+        aangemaakt.add(b);
+        intake.dienIn(b);
         List<UUID> ids = List.of(a, b).stream().sorted().toList();
-        workflow.wijzigStatus(ids.get(1), WorkflowStatus.GEANNULEERD);
+        workflow.wijzigStatus(ids.get(1), DossierStatus.GEANNULEERD);
         assertThatThrownBy(() -> workflow.wijsToe(List.of(new ToewijzingDto(ids.get(0), "100", null),
                 new ToewijzingDto(ids.get(1), "100", null)))).isInstanceOf(IllegalStateException.class);
-        assertThat(workflow.findWorkflow(ids.get(0)).status()).isEqualTo(WorkflowStatus.NIEUW);
-        assertThat(workflow.findWorkflow(ids.get(0)).historie()).hasSize(1);
+        assertThat(workflow.findWorkflow(ids.get(0)).status()).isEqualTo(DossierStatus.INGEDIEND);
+        assertThat(workflow.findWorkflow(ids.get(0)).historie()).hasSize(2);
     }
 
     @Test
     void gelijktijdigeBevestigingenKunnenElkaarNietOverschrijven() throws Exception {
-        UUID id = maakDossier("999990007");
+        UUID id = maakIngediendDossier();
         workflow.wijsToe(List.of(new ToewijzingDto(id, "100", null)));
-        workflow.wijzigStatus(id, WorkflowStatus.IN_BEHANDELING);
+        workflow.wijzigStatus(id, DossierStatus.IN_BEHANDELING);
         CountDownLatch start = new CountDownLatch(1);
         try (var executor = Executors.newFixedThreadPool(2)) {
             var eerste = executor.submit(() -> wijsToeNaStart(id, "200", start));
@@ -75,7 +77,7 @@ class DossierWorkflowConcurrentieIntegrationTest {
                     .containsExactlyInAnyOrder(true, false);
         }
         assertThat(workflow.findWorkflow(id).behandelaar()).isIn("200", "300");
-        assertThat(workflow.findWorkflow(id).historie()).hasSize(4);
+        assertThat(workflow.findWorkflow(id).historie()).hasSize(5);
     }
 
     @Test
@@ -106,14 +108,14 @@ class DossierWorkflowConcurrentieIntegrationTest {
             });
             try {
                 assertThat(geladen.await(30, TimeUnit.SECONDS)).isTrue();
-                workflow.wijsToe(List.of(new ToewijzingDto(id, "100", null)));
+                workflow.wijzigStatus(id, DossierStatus.GEANNULEERD);
             } finally {
                 doorgaan.countDown();
             }
             assertThat(wijziging.get(30, TimeUnit.SECONDS)).isTrue();
         }
-        assertThat(workflow.findWorkflow(id).status()).isEqualTo(WorkflowStatus.TOEGEWEZEN);
-        assertThat(workflow.findWorkflow(id).behandelaar()).isEqualTo("100");
+        assertThat(workflow.findWorkflow(id).status()).isEqualTo(DossierStatus.GEANNULEERD);
+        assertThat(workflow.findWorkflow(id).behandelaar()).isNull();
         assertThat(intake.findByDossierId(id).registratieType()).isEqualTo(RegistratieType.HUWELIJK);
     }
 
@@ -155,14 +157,14 @@ class DossierWorkflowConcurrentieIntegrationTest {
             });
             try {
                 assertThat(geladen.await(30, TimeUnit.SECONDS)).isTrue();
-                workflow.wijzigStatus(id, WorkflowStatus.GEANNULEERD);
+                workflow.wijzigStatus(id, DossierStatus.GEANNULEERD);
             } finally {
                 doorgaan.countDown();
             }
             assertThat(indiening.get(30, TimeUnit.SECONDS)).isTrue();
         }
         assertThat(intake.findStatus(id)).isEqualTo(DossierStatus.GEANNULEERD);
-        assertThat(workflow.findWorkflow(id).status()).isEqualTo(WorkflowStatus.GEANNULEERD);
+        assertThat(workflow.findWorkflow(id).status()).isEqualTo(DossierStatus.GEANNULEERD);
     }
 
     private boolean wijsToeNaStart(UUID id, String behandelaar, CountDownLatch start) throws InterruptedException {
@@ -176,6 +178,21 @@ class DossierWorkflowConcurrentieIntegrationTest {
             return false;
         } finally {
             SecurityContextHolder.clearContext();
+        }
+    }
+
+    private UUID maakIngediendDossier() {
+        long locatieId = intake.findAllMarriageTypes().stream().filter(t -> t.soort() == CeremonieSoort.KLEIN)
+                .findFirst().orElseThrow().locatieId();
+        var eerder = locaties.findBeschikbaarheden(locatieId).stream().map(b -> b.id()).toList();
+        try {
+            UUID id = testData.maakCompleetDossier();
+            aangemaakt.add(id);
+            intake.dienIn(id);
+            return id;
+        } finally {
+            locaties.findBeschikbaarheden(locatieId).stream().map(b -> b.id())
+                    .filter(b -> !eerder.contains(b)).forEach(beschikbaarheden::add);
         }
     }
 

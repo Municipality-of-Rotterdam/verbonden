@@ -65,6 +65,7 @@ public class AanvraagStatusPage extends IntakeBasePage {
 
     // Eenmalige melding: wordt na het renderen gewist, zodat hij na een verversing niet opnieuw verschijnt
     private boolean betalingMislukt;
+    private boolean registratieBetalingMislukt;
 
     private final IModel<DossierSamenvattingDto> dossierModel =
             LoadableDetachableModel.of(() -> marriageIntakeService.findByDossierId(dossierId));
@@ -76,6 +77,12 @@ public class AanvraagStatusPage extends IntakeBasePage {
         AanvraagStatusPage page = new AanvraagStatusPage();
         page.getPageParameters().mergeWith(makeDossierPageParameters(dossierId));
         page.betalingMislukt = true;
+        return page;
+    }
+
+    static AanvraagStatusPage naMislukteRegistratieBetaling(UUID dossierId) {
+        AanvraagStatusPage page = naMislukteBetaling(dossierId);
+        page.registratieBetalingMislukt = true;
         return page;
     }
 
@@ -122,7 +129,7 @@ public class AanvraagStatusPage extends IntakeBasePage {
         WebMarkupContainer hero = new WebMarkupContainer("hero");
         hero.add(AttributeModifier.append("class", "rd-aanvraag-hero--" + status.name().toLowerCase(Locale.ROOT)));
         hero.add(
-                new WebMarkupContainer("heroIcon").add(status == DossierStatus.AFGEWEZEN
+                new WebMarkupContainer("heroIcon").add(status == DossierStatus.GEANNULEERD
                         ? RotterdamIconBehavior.BADGE_ALERT
                         : RotterdamIconBehavior.BADGE_CHECK),
                 new RdHeading("heading", getString("aanvraag.status." + status.name() + ".heading"), 1),
@@ -135,25 +142,25 @@ public class AanvraagStatusPage extends IntakeBasePage {
         IModel<List<TeBetalenDto>> teBetalenModel =
                 LoadableDetachableModel.of(() -> onlineBetalenService.findTeBetalen(dossierId));
         pageBody.add(
-                new RdAlert("betalingMislukt", new ResourceModel("aanvraag.status.betaling.mislukt"), RdAlertType.WARNING)
+                new RdAlert("betalingMislukt", new ResourceModel(registratieBetalingMislukt
+                        ? "aanvraag.status.registratiebetaling.mislukt" : "aanvraag.status.betaling.mislukt"), RdAlertType.WARNING)
                         .add(new VisibleModelBehavior(LambdaModel.of(() -> betalingMislukt))),
                 new WebMarkupContainer("teBetalen")
                         .add(new TeBetalenListView("mutaties", teBetalenModel))
                         .add(new VisibleModelBehavior(teBetalenModel.map(lijst -> !lijst.isEmpty())))
         );
 
-        // "Wat gebeurt er nu?" — not applicable once the application has been rejected
         WebMarkupContainer vervolg = new WebMarkupContainer("vervolg");
-        vervolg.setVisible(status != DossierStatus.AFGEWEZEN);
+        vervolg.setVisible(status != DossierStatus.GEANNULEERD);
         vervolg.add(
                 stap("stapIngediend", StapStatus.GEDAAN),
                 betalingStap(),
-                stap("stapBeoordeling", status == DossierStatus.GEACCEPTEERD ? StapStatus.GEDAAN : StapStatus.HUIDIG)
+                stap("stapBeoordeling", status == DossierStatus.AKTE_GEPASSEERD ? StapStatus.GEDAAN : StapStatus.HUIDIG)
                         .add(new Label("beoordelingTitel",
-                                new ResourceModel("aanvraag.status.stap.beoordeling.titel." + status.name())))
+                                new ResourceModel("aanvraag.status." + status.name() + ".heading")))
                         .add(new Label("beoordelingTekst",
-                                new ResourceModel("aanvraag.status.stap.beoordeling.tekst." + status.name()))),
-                stap("stapDeDag", StapStatus.NOG_NIET)
+                                new ResourceModel("aanvraag.status." + status.name() + ".tekst"))),
+                stap("stapDeDag", status == DossierStatus.AKTE_GEPASSEERD ? StapStatus.GEDAAN : StapStatus.NOG_NIET)
                         .add(new Label("deDagTekst", deDagModel(dossier)))
         );
         pageBody.add(vervolg);

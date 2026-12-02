@@ -59,16 +59,21 @@ Daarnaast zijn er gedeelde basislagen:
 
 ## Dossierworkflow
 
-De administratieve workflowstatus en behandelaar staan los van de burgerstatus die de aanvraag en betaling
-stuurt. Nieuwe dossiers beginnen administratief als `NIEUW`. `DossierWorkflowService` valideert bevoegdheden
-en overgangen aan de serverzijde; toewijzingen worden atomair uitgevoerd en vereisen voor een al toegewezen
-dossier bevestiging van de actuele behandelaar. Statuswijzigingen en toewijzingen worden met actor en
-kloktijd vastgelegd. Voor burgeracties staat als actor `burger`, zonder BSN. Bij migratie krijgen bestaande
-dossiers een workflowstatus, maar geen verzonnen historische gebeurtenissen.
+Een dossier heeft één status. Het begint als `CONCEPT`, wordt na indienen `INGEDIEND` en kan daarna
+aan een behandelaar worden toegewezen. Een concept kan ook worden geannuleerd.
+`DossierWorkflowService` valideert bevoegdheden en overgangen aan de serverzijde; toewijzingen worden
+atomair uitgevoerd en vereisen voor een al toegewezen dossier bevestiging van de actuele behandelaar.
+Statuswijzigingen en toewijzingen worden met actor en kloktijd vastgelegd. Voor burgeracties staat als
+actor `burger`, zonder BSN. Bij migratie worden geen historische gebeurtenissen verzonnen.
+Oude afgewezen dossiers worden naar `GEANNULEERD` gemigreerd zodat zij niet opnieuw worden geopend;
+annulering en afwijzing zijn inhoudelijk niet precies hetzelfde. Hun bestaande historie blijft behouden.
+Bij een gemigreerd concept met een bestaande behandelaar blijft die naam behouden. Na indiening blijft
+de status `INGEDIEND` en moet een werkverdeler de bestaande behandelaar bevestigen bij een hertoewijzing
+voordat de behandeling kan beginnen.
 
-Annulering wijzigt beide statussen in dezelfde transactie. De bestaande burger- en betaalregels blijven de
-burgerstatus gebruiken. Rijvergrendeling en een versieveld voorkomen dat gelijktijdige wijzigingen elkaar
-stilzwijgend overschrijven.
+Rijvergrendeling en een versieveld voorkomen dat gelijktijdige wijzigingen elkaar stilzwijgend overschrijven.
+Op de trouwlijst gelden dossiers in `WACHT_OP_CEREMONIE`, `AKTE_PASSEREN` of `AKTE_GEPASSEERD` als
+bevestigd; de vroegere afzonderlijke status `GEACCEPTEERD` bestaat niet meer.
 
 ## Diagrammen (PlantUML)
 

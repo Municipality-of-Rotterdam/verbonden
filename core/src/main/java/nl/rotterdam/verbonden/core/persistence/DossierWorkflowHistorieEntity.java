@@ -1,7 +1,7 @@
 package nl.rotterdam.verbonden.core.persistence;
 
 import jakarta.persistence.*;
-import nl.rotterdam.verbonden.core.features.dossier_administration.domain.WorkflowStatus;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 
 import java.time.LocalDateTime;
 
@@ -18,7 +18,7 @@ public class DossierWorkflowHistorieEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, updatable = false)
-    private WorkflowStatus status;
+    private DossierStatus status;
 
     @Column(name = "medewerker", nullable = false, updatable = false)
     private String medewerker;
@@ -32,7 +32,7 @@ public class DossierWorkflowHistorieEntity {
     protected DossierWorkflowHistorieEntity() {
     }
 
-    public DossierWorkflowHistorieEntity(HuwelijksDossierEntity dossier, WorkflowStatus status, String medewerker,
+    public DossierWorkflowHistorieEntity(HuwelijksDossierEntity dossier, DossierStatus status, String medewerker,
                                         LocalDateTime gewijzigdOp, String behandelaar) {
         this.dossier = dossier;
         this.status = status;

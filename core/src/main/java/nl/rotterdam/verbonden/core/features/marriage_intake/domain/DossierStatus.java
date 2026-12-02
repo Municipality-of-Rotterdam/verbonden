@@ -4,25 +4,25 @@ import java.util.EnumSet;
 import java.util.Set;
 
 /**
- * Status van een huwelijksdossier. Een burger kan het dossier alleen wijzigen zolang het de status
- * {@link #CONCEPT} heeft; na het indienen beoordeelt de backoffice de aanvraag.
- * <p>
- * Een burger heeft hoogstens één {@link #ACTIEF actief} dossier. Een {@link #GEANNULEERD geannuleerd} dossier
- * blijft bewaard, maar telt niet meer mee: de burger kan daarna een nieuw dossier aanmaken. Een afgewezen dossier
- * blijft actief, zodat de burger de afwijzing ziet; wil het paar opnieuw beginnen, dan annuleert de backoffice het.
+ * Status van een dossier, vanaf concept tot en met de afhandeling. Een burger kan alleen een concept wijzigen
+ * en heeft hoogstens één actief dossier. Een geannuleerd dossier blijft bewaard, maar telt niet meer mee.
  */
 public enum DossierStatus {
-
     CONCEPT("Concept"),
     INGEDIEND("Ingediend"),
-    GEACCEPTEERD("Geaccepteerd"),
-    AFGEWEZEN("Afgewezen"),
+    TOEGEWEZEN("Toegewezen"),
+    IN_BEHANDELING("In behandeling"),
+    WACHT_OP_AANVULLING("Wacht op aanvulling"),
+    WACHT_OP_BETALING("Wacht op betaling"),
+    WACHT_OP_CEREMONIE("Wacht op ceremonie"),
+    AKTE_PASSEREN("Akte passeren"),
+    AKTE_GEPASSEERD("Akte gepasseerd"),
     GEANNULEERD("Geannuleerd");
 
-    public static final Set<DossierStatus> ACTIEF = EnumSet.complementOf(EnumSet.of(GEANNULEERD));
-
-    /** Na het indienen kan een medewerker een betaalmutatie toevoegen, en kan de burger die betalen. */
-    public static final Set<DossierStatus> BETAALMUTATIES_MOGELIJK = EnumSet.of(INGEDIEND, GEACCEPTEERD);
+    public static final Set<DossierStatus> ACTIEF = Set.copyOf(EnumSet.complementOf(EnumSet.of(GEANNULEERD)));
+    /** Na het indienen kan een medewerker een betaalmutatie toevoegen en kan de burger die betalen. */
+    public static final Set<DossierStatus> BETAALMUTATIES_MOGELIJK =
+            Set.copyOf(EnumSet.complementOf(EnumSet.of(CONCEPT, GEANNULEERD)));
 
     private final String label;
 
@@ -36,5 +36,26 @@ public enum DossierStatus {
 
     public boolean isActief() {
         return ACTIEF.contains(this);
+    }
+
+    public boolean kanToewijzen() {
+        return EnumSet.of(INGEDIEND, IN_BEHANDELING, WACHT_OP_AANVULLING, WACHT_OP_BETALING,
+                WACHT_OP_CEREMONIE).contains(this);
+    }
+
+    public boolean kanOvergaanNaar(DossierStatus doel) {
+        if (doel == null || doel == this || doel == CONCEPT || doel == INGEDIEND) {
+            return this == CONCEPT && doel == INGEDIEND;
+        }
+        return switch (this) {
+            case CONCEPT -> doel == GEANNULEERD;
+            case INGEDIEND -> doel == TOEGEWEZEN || doel == GEANNULEERD;
+            case TOEGEWEZEN, AKTE_GEPASSEERD -> true;
+            case IN_BEHANDELING, WACHT_OP_AANVULLING, WACHT_OP_BETALING ->
+                    doel != AKTE_PASSEREN && doel != AKTE_GEPASSEERD;
+            case WACHT_OP_CEREMONIE -> doel != AKTE_GEPASSEERD;
+            case AKTE_PASSEREN -> doel == AKTE_GEPASSEERD;
+            case GEANNULEERD -> false;
+        };
     }
 }

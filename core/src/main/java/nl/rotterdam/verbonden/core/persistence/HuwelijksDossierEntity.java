@@ -8,7 +8,6 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoor
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieTaal;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieType;
-import nl.rotterdam.verbonden.core.features.dossier_administration.domain.WorkflowStatus;
 
 import nl.rotterdam.verbonden.core.domain.Bedrag;
 import java.time.LocalDateTime;
@@ -96,36 +95,27 @@ public class HuwelijksDossierEntity {
     @Column(name = "status", nullable = false)
     private DossierStatus status = DossierStatus.CONCEPT;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "workflow_status", nullable = false)
-    private WorkflowStatus workflowStatus = WorkflowStatus.NIEUW;
-
     @Column(name = "behandelaar")
     private String behandelaar;
 
     @OneToMany(mappedBy = "dossier", cascade = CascadeType.ALL)
     private List<DossierWorkflowHistorieEntity> workflowHistorie = new ArrayList<>();
 
-    public WorkflowStatus getWorkflowStatus() {
-        return workflowStatus;
-    }
-
     public String getBehandelaar() {
         return behandelaar;
     }
 
-    public void legWorkflowVast(WorkflowStatus nieuweStatus, String nieuweBehandelaar, String actor,
+    public void legWorkflowVast(DossierStatus nieuweStatus, String nieuweBehandelaar, String actor,
                                 LocalDateTime tijdstip) {
-        workflowStatus = nieuweStatus;
+        status = nieuweStatus;
         behandelaar = nieuweBehandelaar;
         workflowHistorie.add(new DossierWorkflowHistorieEntity(this, nieuweStatus, actor, tijdstip,
-                nieuweStatus == WorkflowStatus.TOEGEWEZEN ? nieuweBehandelaar : null));
+                nieuweStatus == DossierStatus.TOEGEWEZEN ? nieuweBehandelaar : null));
     }
 
     public void annuleerWorkflow(String actor, LocalDateTime tijdstip) {
-        status = DossierStatus.GEANNULEERD;
-        if (workflowStatus != WorkflowStatus.GEANNULEERD) {
-            legWorkflowVast(WorkflowStatus.GEANNULEERD, behandelaar, actor, tijdstip);
+        if (status != DossierStatus.GEANNULEERD) {
+            legWorkflowVast(DossierStatus.GEANNULEERD, behandelaar, actor, tijdstip);
         }
     }
 
@@ -389,10 +379,6 @@ public class HuwelijksDossierEntity {
 
     public DossierStatus getStatus() {
         return status;
-    }
-
-    public void setStatus(DossierStatus status) {
-        this.status = status;
     }
 
     public LocalDateTime getIngediendOp() {

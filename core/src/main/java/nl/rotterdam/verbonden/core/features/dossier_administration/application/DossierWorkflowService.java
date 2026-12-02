@@ -1,5 +1,6 @@
 package nl.rotterdam.verbonden.core.features.dossier_administration.application;
 
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.*;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -20,5 +21,5 @@ public interface DossierWorkflowService {
     void wijsToe(List<ToewijzingDto> opdrachten);
 
     /** TOEGEWEZEN kan uitsluitend via wijsToe worden bereikt. */
-    void wijzigStatus(UUID id, WorkflowStatus status);
+    void wijzigStatus(UUID id, DossierStatus status);
 }

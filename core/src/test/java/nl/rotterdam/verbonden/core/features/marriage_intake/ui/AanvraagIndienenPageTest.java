@@ -2,6 +2,8 @@ package nl.rotterdam.verbonden.core.features.marriage_intake.ui;
 
 import nl.rotterdam.verbonden.core.domain.Bedrag;
 import nl.rotterdam.verbonden.core.features.dossier_administration.application.DossierAdministrationService;
+import nl.rotterdam.verbonden.core.features.dossier_administration.application.DossierWorkflowService;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ToewijzingDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SaveExtrasDto;
@@ -11,10 +13,13 @@ import nl.rotterdam.verbonden.core.integration_test.BaseWicketTest;
 import nl.rotterdam.verbonden.core.integration_test.CompleetDossierTestData;
 import nl.rotterdam.verbonden.core.integration_test.TestOnlineBetaalService;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.UUID;
 
 import static nl.rotterdam.verbonden.core.features.marriage_intake.ui.DossierPageParameterUtil.makeDossierPageParameters;
@@ -35,6 +40,9 @@ class AanvraagIndienenPageTest extends BaseWicketTest {
 
     @Autowired
     private DossierAdministrationService dossierAdministrationService;
+
+    @Autowired
+    private DossierWorkflowService workflowService;
 
     @Autowired
     private TrouwboekjeAdministrationService trouwboekjeAdministrationService;
@@ -201,17 +209,47 @@ class AanvraagIndienenPageTest extends BaseWicketTest {
         tester.assertRenderedPage(DeDagPage.class);
     }
 
-    @Test
-    @WithMockUser(username = "999990020")
-    void afgewezenDossier_statuspaginaToontAfwijzing() {
+    @ParameterizedTest
+    @CsvSource({
+            "INGEDIEND, Uw aanvraag is ontvangen",
+            "TOEGEWEZEN, Uw aanvraag ligt bij een medewerker",
+            "IN_BEHANDELING, Uw aanvraag is in behandeling",
+            "WACHT_OP_AANVULLING, De gemeente heeft nog gegevens van u nodig",
+            "WACHT_OP_BETALING, Uw aanvraag wacht op betaling",
+            "WACHT_OP_CEREMONIE, Uw aanvraag wacht op de ceremonie",
+            "AKTE_PASSEREN, De gemeente maakt uw akte in orde",
+            "AKTE_GEPASSEERD, Uw akte is ondertekend"
+    })
+    @WithMockUser(username = "999990020", roles = "BEHEER")
+    void ingediendDossier_statuspaginaToontHuidigeStatus(DossierStatus status, String heading) {
         UUID dossierId = testData.maakCompleetDossier();
         marriageIntakeService.dienIn(dossierId);
-        dossierAdministrationService.wijsAf(dossierId);
+        if (status != DossierStatus.INGEDIEND) {
+            workflowService.wijsToe(List.of(new ToewijzingDto(dossierId, "123", null)));
+            if (status != DossierStatus.TOEGEWEZEN) {
+                workflowService.wijzigStatus(dossierId, status);
+            }
+        }
 
         tester.startPage(AanvraagStatusPage.class, makeDossierPageParameters(dossierId));
 
         tester.assertRenderedPage(AanvraagStatusPage.class);
-        tester.assertContains("Uw aanvraag is afgewezen");
-        assertThat(tester.getLastResponseAsString()).doesNotContain("Wat gebeurt er nu?");
+        tester.assertContains(heading);
+        tester.assertVisible(PAGE_BODY + ":vervolg");
+        assertThat(marriageIntakeService.findStatus(dossierId)).isEqualTo(status);
+        assertThat(tester.getLastResponseAsString()).doesNotContain("aanvraag.status." + status.name());
+    }
+
+    @Test
+    @WithMockUser(username = "999990020", roles = "BEHEER")
+    void geannuleerdDossier_isNietMeerToegankelijk() {
+        UUID dossierId = testData.maakCompleetDossier();
+        marriageIntakeService.dienIn(dossierId);
+        dossierAdministrationService.annuleer(dossierId);
+
+        tester.startPage(AanvraagStatusPage.class, makeDossierPageParameters(dossierId));
+
+        tester.assertRenderedPage(MarriageIntakePage.class);
+        assertThat(marriageIntakeService.findStatus(dossierId)).isEqualTo(DossierStatus.GEANNULEERD);
     }
 }

@@ -1,12 +1,9 @@
 package nl.rotterdam.verbonden.core.features.dossier_administration.ui;
 
 import nl.rotterdam.verbonden.core.administration_common.AdministrationBasePage;
-import nl.rotterdam.verbonden.core.features.dossier_administration.application.DossierAdministrationService;
 import nl.rotterdam.verbonden.core.features.dossier_administration.application.DossierWorkflowService;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierDto;
-import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import nl.rotterdam.nl_design_system.wicket.components.button.RdAjaxButton;
-import nl.rotterdam.nl_design_system.wicket.components.button.RdButtonAppearance;
 import nl.rotterdam.nl_design_system.wicket.components.table.RdDataTable;
 import nl.rotterdam.verbonden.core.identity.Roles;
 import nl.rotterdam.verbonden.core.identity.CurrentUserProvider;
@@ -44,9 +41,6 @@ import java.util.UUID;
 
 @AuthorizeInstantiation({Roles.BEHEER, Roles.SUPERUSER, Roles.KEYUSER, Roles.WERKVERDELER, Roles.PLANNER, Roles.MEDEWERKER})
 public class DossierAdministrationPage extends AdministrationBasePage {
-
-    @SpringBean
-    private DossierAdministrationService dossierAdministrationService;
 
     @SpringBean
     private DossierWorkflowService workflowService;
@@ -223,13 +217,6 @@ public class DossierAdministrationPage extends AdministrationBasePage {
             }
         });
 
-        columns.add(new AbstractColumn<>(Model.of("Werkstatus")) {
-            @Override
-            public void populateItem(Item<ICellPopulator<ListDossierDto>> cellItem,
-                                     String componentId, IModel<ListDossierDto> rowModel) {
-                cellItem.add(new Label(componentId, rowModel.map(dto -> dto.workflowStatus().getLabel())));
-            }
-        });
         columns.add(new AbstractColumn<>(Model.of("Behandelaar")) {
             @Override
             public void populateItem(Item<ICellPopulator<ListDossierDto>> cellItem,
@@ -247,15 +234,6 @@ public class DossierAdministrationPage extends AdministrationBasePage {
                 cellItem.add(new Label(componentId,
                         rowModel.map(dto -> dto.ingediendOp() != null
                                 ? dto.ingediendOp().format(DATUM_TIJD_FORMATTER) : "")));
-            }
-        });
-
-        columns.add(new AbstractColumn<>(Model.of("Acties")) {
-            @Override
-            public void populateItem(Item<ICellPopulator<ListDossierDto>> cellItem,
-                                     String componentId,
-                                     IModel<ListDossierDto> rowModel) {
-                cellItem.add(new ActiesFragment(componentId, rowModel));
             }
         });
 
@@ -316,6 +294,7 @@ public class DossierAdministrationPage extends AdministrationBasePage {
             };
             CheckBox check = new CheckBox("selecteer", geselecteerd);
             check.setVisible(WorkflowActies.magToewijzen(currentUserProvider.getCurrentUser()));
+            check.setEnabled(WorkflowActies.magToegewezenWorden(dtoModel.getObject().status()));
             check.add(new AjaxFormComponentUpdatingBehavior("change") {
                 @Override
                 protected void onUpdate(AjaxRequestTarget target) {
@@ -337,37 +316,6 @@ public class DossierAdministrationPage extends AdministrationBasePage {
                     DossierBeheerBasePage.parametersVoor(dtoModel.getObject().dossierId()));
             link.add(new Label("dossierId", dtoModel.getObject().dossierId().toString()));
             add(link);
-        }
-    }
-
-    /**
-     * Accepteren / afwijzen — alleen voor dossiers die door de burger zijn ingediend.
-     */
-    private final class ActiesFragment extends Fragment {
-
-        ActiesFragment(String id, IModel<ListDossierDto> dtoModel) {
-            super(id, "actiesFragment", DossierAdministrationPage.this, dtoModel);
-            setVisible(dtoModel.getObject().status() == DossierStatus.INGEDIEND);
-
-            RdAjaxButton accepteerButton = new RdAjaxButton("accepteerButton", Model.of("Accepteren")) {
-                @Override
-                protected void onSubmit(AjaxRequestTarget target) {
-                    dossierAdministrationService.accepteer(dtoModel.getObject().dossierId());
-                    target.add(dossierTable);
-                }
-            };
-            accepteerButton.setAppearance(RdButtonAppearance.PRIMARY_ACTION);
-
-            RdAjaxButton wijsAfButton = new RdAjaxButton("wijsAfButton", Model.of("Afwijzen")) {
-                @Override
-                protected void onSubmit(AjaxRequestTarget target) {
-                    dossierAdministrationService.wijsAf(dtoModel.getObject().dossierId());
-                    target.add(dossierTable);
-                }
-            };
-            wijsAfButton.setAppearance(RdButtonAppearance.SECONDARY_ACTION);
-
-            add(accepteerButton, wijsAfButton);
         }
     }
 }

@@ -27,7 +27,6 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDo
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.PartnerHeeftAlDossierException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.PartnerNietInBrpException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.PersoonsgegevensDto;
-import nl.rotterdam.verbonden.core.features.dossier_administration.domain.WorkflowStatus;
 import nl.rotterdam.verbonden.core.features.dossier_administration.repository.DossierAdministrationRepository;
 import nl.rotterdam.verbonden.core.features.dossier_administration.repository.DossierBestandRepository;
 import nl.rotterdam.verbonden.core.features.dossier_administration.repository.DossierInzageRepository;
@@ -240,7 +239,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
         HuwelijksDossierEntity dossier = getDossier(dossierId);
         if (!DossierStatus.BETAALMUTATIES_MOGELIJK.contains(dossier.getStatus())) {
             throw new BetaalmutatieNietMogelijkException(
-                    "Een betaalmutatie kan alleen bij een ingediend of geaccepteerd dossier.");
+                    "Een betaalmutatie kan alleen bij een ingediend, actief dossier.");
         }
         String omschrijving = dto.omschrijving() == null ? "" : dto.omschrijving().strip();
         if (omschrijving.isEmpty() || omschrijving.length() > CreateBetaalmutatieDto.MAX_LENGTE_OMSCHRIJVING) {
@@ -289,7 +288,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
 
         String medewerker = medewerker();
         HuwelijksDossierEntity dossier = new HuwelijksDossierEntity(dto.kanaal(), medewerker);
-        dossier.legWorkflowVast(WorkflowStatus.NIEUW, null, medewerker, LocalDateTime.now(clock));
+        dossier.legWorkflowVast(DossierStatus.CONCEPT, null, medewerker, LocalDateTime.now(clock));
         dossier.wijzigCeremonie(dto.registratieType(), dto.ceremonieSoort(), locatieVoor(dto.ceremonieSoort()));
         dossier.voegPartnerToe(dto.bsnPartner1(), medewerker);
         if (partner2HeeftBsn) {
@@ -498,33 +497,13 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
 
     @Override
     @Transactional
-    public void accepteer(UUID dossierId) {
-        beoordeel(dossierId, DossierStatus.GEACCEPTEERD);
-    }
-
-    @Override
-    @Transactional
-    public void wijsAf(UUID dossierId) {
-        beoordeel(dossierId, DossierStatus.AFGEWEZEN);
-    }
-
-    @Override
-    @Transactional
     public void annuleer(UUID dossierId) {
         HuwelijksDossierEntity dossier = dossierAdministrationRepository.lockByUuid(dossierId)
                 .orElseThrow(() -> new IllegalArgumentException("Dossier niet gevonden: " + dossierId));
         if (!dossier.getStatus().isActief()) {
             throw new DossierNietWijzigbaarException(dossierId, dossier.getStatus(), DossierStatus.ACTIEF);
         }
-        workflowService.wijzigStatus(dossierId, WorkflowStatus.GEANNULEERD);
-    }
-
-    private void beoordeel(UUID dossierId, DossierStatus nieuweStatus) {
-        HuwelijksDossierEntity dossier = getDossier(dossierId);
-        if (dossier.getStatus() != DossierStatus.INGEDIEND) {
-            throw new DossierNietWijzigbaarException(dossierId, dossier.getStatus(), DossierStatus.INGEDIEND);
-        }
-        dossier.setStatus(nieuweStatus);
+        workflowService.wijzigStatus(dossierId, DossierStatus.GEANNULEERD);
     }
 
     @Override

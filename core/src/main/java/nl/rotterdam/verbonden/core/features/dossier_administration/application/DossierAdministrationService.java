@@ -91,27 +91,13 @@ public interface DossierAdministrationService {
     void updateExtras(UUID dossierId, ChangeExtrasDto dto);
 
     /**
-     * Dient een (aan de balie aangemaakt) dossier in, zodat het beoordeeld kan worden.
+     * Dient een (aan de balie aangemaakt) dossier in, zodat het behandeld kan worden.
      *
      * @throws DossierNietWijzigbaarException wanneer het dossier niet de status {@link DossierStatus#CONCEPT} heeft
      * @throws nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierNietCompleetException
      *         wanneer nog niet alles is ingevuld
      */
     void dienIn(UUID dossierId);
-
-    /**
-     * Accepteert een ingediend dossier.
-     *
-     * @throws DossierNietWijzigbaarException wanneer het dossier niet de status {@link DossierStatus#INGEDIEND} heeft
-     */
-    void accepteer(UUID dossierId);
-
-    /**
-     * Wijst een ingediend dossier af.
-     *
-     * @throws DossierNietWijzigbaarException wanneer het dossier niet de status {@link DossierStatus#INGEDIEND} heeft
-     */
-    void wijsAf(UUID dossierId);
 
     /**
      * Annuleert een actief dossier, bijvoorbeeld omdat het paar afziet van het huwelijk. Alleen de backoffice kan

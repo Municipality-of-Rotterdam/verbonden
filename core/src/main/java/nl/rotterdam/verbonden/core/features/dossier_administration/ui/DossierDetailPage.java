@@ -32,7 +32,6 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDo
 import nl.rotterdam.verbonden.core.features.dossier_administration.application.DossierWorkflowService;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.WorkflowDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.WorkflowHistorieDto;
-import nl.rotterdam.verbonden.core.features.dossier_administration.domain.WorkflowStatus;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierNietCompleetException;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.PartnerGegevensDto;
@@ -110,7 +109,6 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                 new Label("nietCompleet", "Nog niet alles is ingevuld; het dossier kan nog niet worden ingediend.")
                         .setVisible(dossier.status() == DossierStatus.CONCEPT && !dossier.compleet()),
                 new ActiesForm("actiesForm"),
-                new Label("werkstatus", workflow.map(dto -> dto.status().getLabel())),
                 new Label("behandelaar", workflow.map(dto -> tekst(dto.behandelaar()))),
                 new WorkflowForm("workflowForm"),
                 new ListView<>("workflowHistorie", workflow.map(WorkflowDto::historie)) {
@@ -222,10 +220,10 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                         }
                     },
                     new ListView<>("statusActies", workflow.map(dto -> WorkflowActies.vervolgstatussen(dto.status())
-                            .stream().filter(status -> status != WorkflowStatus.GEANNULEERD).toList())) {
+                            .stream().filter(status -> status != DossierStatus.GEANNULEERD).toList())) {
                         @Override
-                        protected void populateItem(ListItem<WorkflowStatus> item) {
-                            WorkflowStatus doel = item.getModelObject();
+                        protected void populateItem(ListItem<DossierStatus> item) {
+                            DossierStatus doel = item.getModelObject();
                             item.add(new RdButton("statusWijzigen", Model.of(doel.getLabel())) {
                                 @Override
                                 protected void onConfigure() {
@@ -327,7 +325,7 @@ public class DossierDetailPage extends DossierBeheerBasePage {
     }
 
     /**
-     * Indienen (een concept dat compleet is), en accepteren of afwijzen (een ingediend dossier).
+     * Indienen van een compleet concept of annuleren van een dossier.
      */
     private class ActiesForm extends Form<Void> {
 
@@ -353,24 +351,6 @@ public class DossierDetailPage extends DossierBeheerBasePage {
             indienen.setAppearance(RdButtonAppearance.PRIMARY_ACTION);
             indienen.setVisible(dossier.status() == DossierStatus.CONCEPT && dossier.compleet());
 
-            RdButton accepteren = new RdButton("accepteren", Model.of("Accepteren")) {
-                @Override
-                public void onSubmit() {
-                    dossierAdministrationService.accepteer(dossierId);
-                    naarDetailPagina();
-                }
-            };
-            accepteren.setAppearance(RdButtonAppearance.PRIMARY_ACTION);
-
-            RdButton afwijzen = new RdButton("afwijzen", Model.of("Afwijzen")) {
-                @Override
-                public void onSubmit() {
-                    dossierAdministrationService.wijsAf(dossierId);
-                    naarDetailPagina();
-                }
-            };
-            afwijzen.setAppearance(RdButtonAppearance.SECONDARY_ACTION);
-
             RdButton annuleren = new RdButton("annuleren", Model.of("Annuleren")) {
                 @Override
                 protected void onConfigure() {
@@ -379,7 +359,7 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                     setVisible(dossier.status().isActief()
                             && WorkflowActies.magStatusWijzigen(currentUserProvider.getCurrentUser(),
                                     actueel.behandelaar())
-                            && actueel.status().kanOvergaanNaar(WorkflowStatus.GEANNULEERD));
+                            && actueel.status().kanOvergaanNaar(DossierStatus.GEANNULEERD));
                 }
 
                 @Override
@@ -394,11 +374,7 @@ public class DossierDetailPage extends DossierBeheerBasePage {
             };
             annuleren.setAppearance(RdButtonAppearance.SECONDARY_ACTION);
 
-            boolean ingediend = dossier.status() == DossierStatus.INGEDIEND;
-            accepteren.setVisible(ingediend);
-            afwijzen.setVisible(ingediend);
-
-            add(indienen, accepteren, afwijzen, annuleren);
+            add(indienen, annuleren);
         }
     }
 

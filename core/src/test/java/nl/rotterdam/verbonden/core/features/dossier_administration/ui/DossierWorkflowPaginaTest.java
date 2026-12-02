@@ -2,12 +2,9 @@ package nl.rotterdam.verbonden.core.features.dossier_administration.ui;
 
 import nl.rotterdam.verbonden.core.features.dossier_administration.application.DossierWorkflowService;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ToewijzingDto;
-import nl.rotterdam.verbonden.core.features.dossier_administration.domain.WorkflowStatus;
+import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
-import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
-import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CreateDossierDto;
-import nl.rotterdam.verbonden.core.features.marriage_intake.domain.IntakeMarriageTypeDto;
-import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieType;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import nl.rotterdam.verbonden.core.identity.Roles;
 import nl.rotterdam.verbonden.core.integration_test.BaseWicketTest;
 import nl.rotterdam.verbonden.core.integration_test.CompleetDossierTestData;
@@ -39,26 +36,44 @@ class DossierWorkflowPaginaTest extends BaseWicketTest {
 
     @Test
     void detail_toewijzenEnStatusWijzigen() {
-        UUID id = testData.maakConceptDossier();
+        UUID id = ingediendDossier();
         detail(id);
-        assertThat(tester.getLastResponseAsString()).contains("Werkstatus", "Nieuw", "Behandelaar");
+        assertThat(tester.getLastResponseAsString()).contains("Ingediend", "Behandelaar", "Statushistorie")
+                .doesNotContain("Werkstatus", "Accepteren", "Afwijzen");
 
         toewijzen("nieuw");
         assertThat(workflowService.findWorkflow(id).behandelaar()).isEqualTo("nieuw");
-        assertThat(workflowService.findWorkflow(id).status()).isEqualTo(WorkflowStatus.TOEGEWEZEN);
-        assertThat(tester.getLastResponseAsString()).contains("nieuw", "In behandeling");
+        assertThat(workflowService.findWorkflow(id).status()).isEqualTo(DossierStatus.TOEGEWEZEN);
+        assertThat(tester.getLastResponseAsString()).contains("nieuw", "Toegewezen", "In behandeling")
+                .doesNotContain("Toekennen");
 
         FormTester form = formTester("workflowForm");
         zelfdeOorsprong();
-        form.submit(relatief("workflowForm", statusButton(WorkflowStatus.IN_BEHANDELING)));
-        assertThat(workflowService.findWorkflow(id).status()).isEqualTo(WorkflowStatus.IN_BEHANDELING);
+        form.submit(relatief("workflowForm", statusButton(DossierStatus.IN_BEHANDELING)));
+        assertThat(workflowService.findWorkflow(id).status()).isEqualTo(DossierStatus.IN_BEHANDELING);
+        assertThat(tester.getLastResponseAsString()).contains("In behandeling", "Statushistorie", "nieuw", "Toekennen");
+    }
+
+    @Test
+    void detail_conceptKanNietWordenToegewezenMaarWelGeannuleerd() {
+        UUID id = testData.maakConceptDossier();
+        detail(id);
+        assertThat(tester.getLastResponseAsString()).contains("Concept", "Annuleren")
+                .doesNotContain("Werkstatus", "Toekennen", "Accepteren", "Afwijzen");
+
+        FormTester form = formTester("actiesForm");
+        zelfdeOorsprong();
+        form.submit(relatief("actiesForm", pad("annuleren")));
+        assertThat(workflowService.findWorkflow(id).status()).isEqualTo(DossierStatus.GEANNULEERD);
+        assertThat(tester.getLastResponseAsString()).contains("Geannuleerd", "Statushistorie")
+                .doesNotContain("Toekennen");
     }
 
     @Test
     void detail_herToewijzenVraagtBevestigingEnWeigertVerouderdeBevestiging() {
-        UUID id = testData.maakConceptDossier();
+        UUID id = ingediendDossier();
         workflowService.wijsToe(List.of(new ToewijzingDto(id, "eerste", null)));
-        workflowService.wijzigStatus(id, WorkflowStatus.IN_BEHANDELING);
+        workflowService.wijzigStatus(id, DossierStatus.IN_BEHANDELING);
         detail(id);
         toewijzen("tweede");
         assertThat(tester.getLastResponseAsString()).contains("al toegewezen", "eerste", "tweede");
@@ -75,9 +90,9 @@ class DossierWorkflowPaginaTest extends BaseWicketTest {
 
     @Test
     void detail_herToewijzenNaBevestiging() {
-        UUID id = testData.maakConceptDossier();
+        UUID id = ingediendDossier();
         workflowService.wijsToe(List.of(new ToewijzingDto(id, "eerste", null)));
-        workflowService.wijzigStatus(id, WorkflowStatus.IN_BEHANDELING);
+        workflowService.wijzigStatus(id, DossierStatus.IN_BEHANDELING);
         detail(id);
         toewijzen("tweede");
         FormTester bevestig = formTester("workflowForm");
@@ -88,9 +103,9 @@ class DossierWorkflowPaginaTest extends BaseWicketTest {
 
     @Test
     void detail_gewijzigdeInvoerBijBevestigenWordtNietUitgevoerd() {
-        UUID id = testData.maakConceptDossier();
+        UUID id = ingediendDossier();
         workflowService.wijsToe(List.of(new ToewijzingDto(id, "eerste", null)));
-        workflowService.wijzigStatus(id, WorkflowStatus.IN_BEHANDELING);
+        workflowService.wijzigStatus(id, DossierStatus.IN_BEHANDELING);
         detail(id);
         toewijzen("tweede");
         FormTester bevestig = formTester("workflowForm");
@@ -104,7 +119,7 @@ class DossierWorkflowPaginaTest extends BaseWicketTest {
     @Test
     @WithMockUser(username = "ander", roles = Roles.MEDEWERKER)
     void medewerkerZonderToewijsrechtOfEigenaarschap_zietGeenActies() {
-        UUID id = testData.maakConceptDossier();
+        UUID id = ingediendDossier();
         detail(id);
         assertThat(tester.getLastResponseAsString()).doesNotContain("Toekennen", "Annuleren");
     }
@@ -124,10 +139,11 @@ class DossierWorkflowPaginaTest extends BaseWicketTest {
 
     @Test
     void overzicht_filterEnBatchToewijzen() {
-        UUID eerste = testData.maakConceptDossier();
+        UUID eerste = ingediendDossier();
         UUID tweede = tweedeDossier();
         tester.startPage(DossierAdministrationPage.class);
-        assertThat(tester.getLastResponseAsString()).contains("Alle behandelaars", "Werkstatus");
+        assertThat(tester.getLastResponseAsString()).contains("Alle behandelaars", "Status")
+                .doesNotContain("Werkstatus");
 
         FormTester form = formTester("actiesForm");
         tester.getLastRenderedPage().visitChildren(CheckBox.class, (CheckBox check, IVisit<Void> visit) -> {
@@ -145,7 +161,7 @@ class DossierWorkflowPaginaTest extends BaseWicketTest {
 
     @Test
     void overzicht_selectieBlijftBewaardOverPaginas() {
-        UUID eerste = testData.maakConceptDossier();
+        UUID eerste = ingediendDossier();
         UUID tweede = tweedeDossier();
         DossierAdministrationPage pagina = tester.startPage(DossierAdministrationPage.class);
         DataTable<?, ?> tabel = (DataTable<?, ?>) tester.getComponentFromLastRenderedPage(pad("dossierTable"));
@@ -166,10 +182,10 @@ class DossierWorkflowPaginaTest extends BaseWicketTest {
 
     @Test
     void overzicht_bevestigingToontVolledigeBatchEnVervaltBijDeselectie() {
-        UUID eerste = testData.maakConceptDossier();
+        UUID eerste = ingediendDossier();
         UUID tweede = tweedeDossier();
         workflowService.wijsToe(List.of(new ToewijzingDto(eerste, "eerste", null)));
-        workflowService.wijzigStatus(eerste, WorkflowStatus.IN_BEHANDELING);
+        workflowService.wijzigStatus(eerste, DossierStatus.IN_BEHANDELING);
         tester.startPage(DossierAdministrationPage.class);
         FormTester form = formTester("actiesForm");
         tester.getLastRenderedPage().visitChildren(CheckBox.class, (CheckBox check, IVisit<Void> visit) -> {
@@ -191,9 +207,9 @@ class DossierWorkflowPaginaTest extends BaseWicketTest {
 
     @Test
     void overzicht_filterwijzigingLaatBevestigingVervallen() {
-        UUID dossier = testData.maakConceptDossier();
+        UUID dossier = ingediendDossier();
         workflowService.wijsToe(List.of(new ToewijzingDto(dossier, "eerste", null)));
-        workflowService.wijzigStatus(dossier, WorkflowStatus.IN_BEHANDELING);
+        workflowService.wijzigStatus(dossier, DossierStatus.IN_BEHANDELING);
         tester.startPage(DossierAdministrationPage.class);
         FormTester form = formTester("actiesForm");
         form.setValue(relatief("actiesForm", pad("selecteer")), true);
@@ -211,10 +227,10 @@ class DossierWorkflowPaginaTest extends BaseWicketTest {
 
     @Test
     void overzicht_bevestigenMetGewijzigdeSelectieVoertOudeBatchNietUit() {
-        UUID eerste = testData.maakConceptDossier();
+        UUID eerste = ingediendDossier();
         UUID tweede = tweedeDossier();
         workflowService.wijsToe(List.of(new ToewijzingDto(eerste, "eerste", null)));
-        workflowService.wijzigStatus(eerste, WorkflowStatus.IN_BEHANDELING);
+        workflowService.wijzigStatus(eerste, DossierStatus.IN_BEHANDELING);
         tester.startPage(DossierAdministrationPage.class);
         List<String> checks = new ArrayList<>();
         tester.getLastRenderedPage().visitChildren(CheckBox.class, (CheckBox check, IVisit<Void> visit) -> {
@@ -245,11 +261,17 @@ class DossierWorkflowPaginaTest extends BaseWicketTest {
         assertThat(workflowService.findWorkflow(tweede).behandelaar()).isNull();
     }
 
+    private UUID ingediendDossier() {
+        UUID id = testData.maakCompleetDossier();
+        intakeService.dienIn(id);
+        return id;
+    }
+
     private UUID tweedeDossier() {
-        long locatie = intakeService.findAllMarriageTypes().stream().filter(t -> t.soort() == CeremonieSoort.KLEIN)
-                .map(IntakeMarriageTypeDto::locatieId).findFirst().orElseThrow();
-        return intakeService.create(new CreateDossierDto(RegistratieType.HUWELIJK, CeremonieSoort.KLEIN,
-                locatie, CompleetDossierTestData.BSN_PARTNER_2));
+        UUID id = testData.maakCompleetDossier(new BurgerServiceNummer("999990007"),
+                new BurgerServiceNummer("999990019"));
+        intakeService.dienIn(id);
+        return id;
     }
 
     private void kiesEersteZichtbareDossier(boolean geselecteerd) {
@@ -276,7 +298,7 @@ class DossierWorkflowPaginaTest extends BaseWicketTest {
         tester.addRequestHeader("sec-fetch-site", "same-origin");
     }
 
-    private String statusButton(WorkflowStatus status) {
+    private String statusButton(DossierStatus status) {
         return tester.getLastRenderedPage().visitChildren((Component component, IVisit<String> visit) -> {
             if (component.getId().equals("statusWijzigen")
                     && status.getLabel().equals(component.getDefaultModelObject())) {

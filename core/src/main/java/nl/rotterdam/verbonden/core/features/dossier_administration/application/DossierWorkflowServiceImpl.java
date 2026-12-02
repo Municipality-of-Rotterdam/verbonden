@@ -1,5 +1,6 @@
 package nl.rotterdam.verbonden.core.features.dossier_administration.application;
 
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.*;
@@ -48,7 +49,7 @@ class DossierWorkflowServiceImpl implements DossierWorkflowService {
     public WorkflowDto findWorkflow(UUID id) {
         HuwelijksDossierEntity dossier = dossiers.findByUuid(id)
                 .orElseThrow(() -> new IllegalArgumentException("Dossier niet gevonden: " + id));
-        return new WorkflowDto(dossier.getWorkflowStatus(), dossier.getBehandelaar(), historie.findHistorie(id));
+        return new WorkflowDto(dossier.getStatus(), dossier.getBehandelaar(), historie.findHistorie(id));
     }
 
     @Override
@@ -91,19 +92,19 @@ class DossierWorkflowServiceImpl implements DossierWorkflowService {
         // De vaste lockvolgorde voorkomt deadlocks tussen overlappende batches.
         for (ToewijzingDto opdracht : opdrachten.stream().sorted(Comparator.comparing(ToewijzingDto::dossierId)).toList()) {
             HuwelijksDossierEntity dossier = lock(opdracht.dossierId());
-            if (!dossier.getStatus().isActief() || !dossier.getWorkflowStatus().kanToewijzen()) {
+            if (!dossier.getStatus().isActief() || !dossier.getStatus().kanToewijzen()) {
                 throw new IllegalStateException("Dossier kan niet worden toegewezen");
             }
             if (!Objects.equals(dossier.getBehandelaar(), opdracht.bevestigdeHuidigeBehandelaar())) {
                 throw new IllegalStateException("Bevestiging van de huidige behandelaar ontbreekt of is verouderd");
             }
-            dossier.legWorkflowVast(WorkflowStatus.TOEGEWEZEN, opdracht.behandelaar(), actor, LocalDateTime.now(clock));
+            dossier.legWorkflowVast(DossierStatus.TOEGEWEZEN, opdracht.behandelaar(), actor, LocalDateTime.now(clock));
         }
     }
 
     @Override
     @Transactional
-    public void wijzigStatus(UUID id, WorkflowStatus status) {
+    public void wijzigStatus(UUID id, DossierStatus status) {
         AuthenticatedUser user = users.getCurrentUser();
         String actor = actor(user);
         HuwelijksDossierEntity dossier = lock(id);
@@ -111,11 +112,11 @@ class DossierWorkflowServiceImpl implements DossierWorkflowService {
                 || !actor.equals(dossier.getBehandelaar()))) {
             throw new AccessDeniedException("Geen recht om de status te wijzigen");
         }
-        if (!dossier.getStatus().isActief() || status == WorkflowStatus.TOEGEWEZEN
-                || !dossier.getWorkflowStatus().kanOvergaanNaar(status)) {
+        if (!dossier.getStatus().isActief() || status == DossierStatus.TOEGEWEZEN || status == DossierStatus.INGEDIEND
+                || !dossier.getStatus().kanOvergaanNaar(status)) {
             throw new IllegalStateException("Ongeldige statusovergang");
         }
-        if (status == WorkflowStatus.GEANNULEERD) {
+        if (status == DossierStatus.GEANNULEERD) {
             dossier.annuleerWorkflow(actor, LocalDateTime.now(clock));
         } else {
             dossier.legWorkflowVast(status, dossier.getBehandelaar(), actor, LocalDateTime.now(clock));

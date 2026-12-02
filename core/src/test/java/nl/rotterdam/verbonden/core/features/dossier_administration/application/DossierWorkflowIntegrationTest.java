@@ -49,21 +49,23 @@ class DossierWorkflowIntegrationTest {
     void aanmaakEnWijzigingenLeggenKlokEnActorVast(String datum) {
         LocalDate dag = LocalDate.parse(datum);
         klok.zetOp(dag);
-        UUID id = testData.maakConceptDossier();
+        UUID id = ingediendDossier();
         workflow.wijsToe(List.of(new ToewijzingDto(id, "123", null)));
-        workflow.wijzigStatus(id, WorkflowStatus.IN_BEHANDELING);
+        workflow.wijzigStatus(id, DossierStatus.IN_BEHANDELING);
 
         assertThat(workflow.findWorkflow(id).historie()).containsExactly(
-                new WorkflowHistorieDto(WorkflowStatus.NIEUW, "burger", dag.atTime(12, 0), null),
-                new WorkflowHistorieDto(WorkflowStatus.TOEGEWEZEN, "beheerder", dag.atTime(12, 0), "123"),
-                new WorkflowHistorieDto(WorkflowStatus.IN_BEHANDELING, "beheerder", dag.atTime(12, 0), null));
-        assertThat(intake.findStatus(id)).isEqualTo(DossierStatus.CONCEPT);
+                new WorkflowHistorieDto(DossierStatus.CONCEPT, "burger", dag.atTime(12, 0), null),
+                new WorkflowHistorieDto(DossierStatus.INGEDIEND, "beheerder", dag.atTime(12, 0), null),
+                new WorkflowHistorieDto(DossierStatus.TOEGEWEZEN, "beheerder", dag.atTime(12, 0), "123"),
+                new WorkflowHistorieDto(DossierStatus.IN_BEHANDELING, "beheerder", dag.atTime(12, 0), null));
+        assertThat(intake.findStatus(id)).isEqualTo(DossierStatus.IN_BEHANDELING);
     }
 
     @Test
     void filterEnBeschikbareBehandelaars() {
-        UUID a = maakDossier("999990007");
-        UUID b = maakDossier("999990019");
+        UUID a = ingediendDossier();
+        UUID b = testData.maakCompleetDossier(new BurgerServiceNummer("999990007"), new BurgerServiceNummer("999990019"));
+        intake.dienIn(b);
         workflow.wijsToe(List.of(new ToewijzingDto(a, "100", null), new ToewijzingDto(b, "200", null)));
         assertThat(workflow.findBehandelaars()).contains("100", "200");
         assertThat(workflow.search("", "100", PageRequest.of(0, 20)).getContent())
@@ -79,19 +81,19 @@ class DossierWorkflowIntegrationTest {
                 RegistratieType.HUWELIJK, CeremonieSoort.KLEIN, new BurgerServiceNummer("999990007"),
                 new BurgerServiceNummer("999990019"), null, null));
         assertThat(workflow.findWorkflow(id).historie()).containsExactly(
-                new WorkflowHistorieDto(WorkflowStatus.NIEUW, "beheerder", LocalDate.of(2026, 12, 31).atTime(12, 0), null));
+                new WorkflowHistorieDto(DossierStatus.CONCEPT, "beheerder", LocalDate.of(2026, 12, 31).atTime(12, 0), null));
     }
 
     @Test
     void bevestigingEnOvergangNaarToegewezenZijnVerplicht() {
-        UUID id = testData.maakConceptDossier();
+        UUID id = ingediendDossier();
         workflow.wijsToe(List.of(new ToewijzingDto(id, "100", null)));
-        workflow.wijzigStatus(id, WorkflowStatus.IN_BEHANDELING);
+        workflow.wijzigStatus(id, DossierStatus.IN_BEHANDELING);
         assertThatThrownBy(() -> workflow.wijsToe(List.of(new ToewijzingDto(id, "200", null))))
                 .isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> workflow.wijsToe(List.of(new ToewijzingDto(id, "200", "oud"))))
                 .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> workflow.wijzigStatus(id, WorkflowStatus.TOEGEWEZEN))
+        assertThatThrownBy(() -> workflow.wijzigStatus(id, DossierStatus.TOEGEWEZEN))
                 .isInstanceOf(IllegalStateException.class);
         workflow.wijsToe(List.of(new ToewijzingDto(id, "200", "100")));
         assertThat(workflow.findWorkflow(id).behandelaar()).isEqualTo("200");
@@ -99,31 +101,31 @@ class DossierWorkflowIntegrationTest {
 
     @Test
     void burgerEnRollozeGebruikerMetGelijkNummerKunnenStatusNietWijzigen() {
-        UUID id = testData.maakConceptDossier();
+        UUID id = ingediendDossier();
         workflow.wijsToe(List.of(new ToewijzingDto(id, "123", null)));
         logIn("123", "BURGER");
-        assertThatThrownBy(() -> workflow.wijzigStatus(id, WorkflowStatus.IN_BEHANDELING))
+        assertThatThrownBy(() -> workflow.wijzigStatus(id, DossierStatus.IN_BEHANDELING))
                 .isInstanceOf(AccessDeniedException.class);
         logIn("123");
-        assertThatThrownBy(() -> workflow.wijzigStatus(id, WorkflowStatus.IN_BEHANDELING))
+        assertThatThrownBy(() -> workflow.wijzigStatus(id, DossierStatus.IN_BEHANDELING))
                 .isInstanceOf(AccessDeniedException.class);
         logIn("123", Roles.BABS);
-        assertThatThrownBy(() -> workflow.wijzigStatus(id, WorkflowStatus.IN_BEHANDELING))
+        assertThatThrownBy(() -> workflow.wijzigStatus(id, DossierStatus.IN_BEHANDELING))
                 .isInstanceOf(AccessDeniedException.class);
         logIn("123", Roles.MEDEWERKER);
-        workflow.wijzigStatus(id, WorkflowStatus.IN_BEHANDELING);
+        workflow.wijzigStatus(id, DossierStatus.IN_BEHANDELING);
     }
 
     @Test
     void alleenWerkverdelerOfBeheerKanToewijzen() {
-        UUID id = testData.maakConceptDossier();
+        UUID id = ingediendDossier();
         logIn("123", Roles.MEDEWERKER);
         assertThatThrownBy(() -> workflow.wijsToe(List.of(new ToewijzingDto(id, "123", null))))
                 .isInstanceOf(AccessDeniedException.class);
         logIn("456", Roles.WERKVERDELER);
         workflow.wijsToe(List.of(new ToewijzingDto(id, "123", null)));
         logIn("456", Roles.WERKVERDELER);
-        assertThatThrownBy(() -> workflow.wijzigStatus(id, WorkflowStatus.IN_BEHANDELING))
+        assertThatThrownBy(() -> workflow.wijzigStatus(id, DossierStatus.IN_BEHANDELING))
                 .isInstanceOf(AccessDeniedException.class);
     }
 
@@ -131,7 +133,7 @@ class DossierWorkflowIntegrationTest {
     void refreshBewaartNietGeflushteWijzigingenBinnenDezelfdeTransactie() {
         UUID id = testData.maakConceptDossier();
         intake.updateIntake(id, new ChangeIntakeDto(RegistratieType.GEREGISTREERD_PARTNERSCHAP, CeremonieSoort.KLEIN, null));
-        workflow.wijsToe(List.of(new ToewijzingDto(id, "123", null)));
+        workflow.wijzigStatus(id, DossierStatus.GEANNULEERD);
         assertThat(intake.findByDossierId(id).registratieType()).isEqualTo(RegistratieType.GEREGISTREERD_PARTNERSCHAP);
     }
 
@@ -139,11 +141,11 @@ class DossierWorkflowIntegrationTest {
     void workflowAnnulerenEnBestaandeRouteZijnConsistent() {
         UUID a = maakDossier("999990007");
         UUID b = maakDossier("999990019");
-        workflow.wijzigStatus(a, WorkflowStatus.GEANNULEERD);
+        workflow.wijzigStatus(a, DossierStatus.GEANNULEERD);
         administratie.annuleer(b);
         for (UUID id : List.of(a, b)) {
             assertThat(intake.findStatus(id)).isEqualTo(DossierStatus.GEANNULEERD);
-            assertThat(workflow.findWorkflow(id).status()).isEqualTo(WorkflowStatus.GEANNULEERD);
+            assertThat(workflow.findWorkflow(id).status()).isEqualTo(DossierStatus.GEANNULEERD);
             assertThat(workflow.findWorkflow(id).historie()).last()
                     .extracting(WorkflowHistorieDto::medewerker).isEqualTo("beheerder");
             assertThatThrownBy(() -> workflow.wijsToe(List.of(new ToewijzingDto(id, "123", null))))
@@ -158,7 +160,7 @@ class DossierWorkflowIntegrationTest {
         intake.acceptInvitation(ander, new BurgerServiceNummer("999990007"));
         assertThat(intake.findStatus(eigen)).isEqualTo(DossierStatus.GEANNULEERD);
         assertThat(workflow.findWorkflow(eigen).historie()).last().satisfies(h -> {
-            assertThat(h.status()).isEqualTo(WorkflowStatus.GEANNULEERD);
+            assertThat(h.status()).isEqualTo(DossierStatus.GEANNULEERD);
             assertThat(h.medewerker()).isEqualTo("burger");
         });
         assertThatThrownBy(() -> workflow.wijsToe(List.of(new ToewijzingDto(eigen, "123", null))))
@@ -167,27 +169,27 @@ class DossierWorkflowIntegrationTest {
 
     @Test
     void uitnodigingKanAktePasserenNietAnnuleren() {
-        UUID eigen = maakDossier("999990007");
+        UUID eigen = ingediendDossier();
         UUID ander = maakDossier("999990019");
         workflow.wijsToe(List.of(new ToewijzingDto(eigen, "123", null)));
-        workflow.wijzigStatus(eigen, WorkflowStatus.AKTE_PASSEREN);
-        BurgerServiceNummer bsn = new BurgerServiceNummer("999990007");
+        workflow.wijzigStatus(eigen, DossierStatus.AKTE_PASSEREN);
+        BurgerServiceNummer bsn = CompleetDossierTestData.BSN_PARTNER_1;
         assertThat(intake.resolveAccess(ander, bsn).scenario())
                 .isEqualTo(DossierAccessOutcome.Scenario.INVITATION_BLOCKED);
         assertThatThrownBy(() -> intake.acceptInvitation(ander, bsn)).isInstanceOf(IllegalStateException.class);
-        assertThat(workflow.findWorkflow(eigen).status()).isEqualTo(WorkflowStatus.AKTE_PASSEREN);
-        assertThat(intake.findStatus(eigen)).isEqualTo(DossierStatus.CONCEPT);
+        assertThat(workflow.findWorkflow(eigen).status()).isEqualTo(DossierStatus.AKTE_PASSEREN);
+        assertThat(intake.findStatus(eigen)).isEqualTo(DossierStatus.AKTE_PASSEREN);
     }
 
     @Test
     void aktePasserenBlokkeertOokBestaandeAnnuleerroute() {
-        UUID id = testData.maakConceptDossier();
+        UUID id = ingediendDossier();
         workflow.wijsToe(List.of(new ToewijzingDto(id, "123", null)));
-        workflow.wijzigStatus(id, WorkflowStatus.AKTE_PASSEREN);
+        workflow.wijzigStatus(id, DossierStatus.AKTE_PASSEREN);
         assertThatThrownBy(() -> administratie.annuleer(id)).isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> workflow.wijsToe(List.of(new ToewijzingDto(id, "456", "123"))))
                 .isInstanceOf(IllegalStateException.class);
-        workflow.wijzigStatus(id, WorkflowStatus.AKTE_GEPASSEERD);
+        workflow.wijzigStatus(id, DossierStatus.AKTE_GEPASSEERD);
     }
 
     @Test
@@ -196,9 +198,15 @@ class DossierWorkflowIntegrationTest {
         var slot = intake.findByDossierId(id).datumTijdHuwelijk();
         UUID ander = maakDossier("999990056");
         assertThat(intake.findAllBeschikbareSlots(ander)).doesNotContain(slot);
-        workflow.wijzigStatus(id, WorkflowStatus.GEANNULEERD);
+        workflow.wijzigStatus(id, DossierStatus.GEANNULEERD);
         assertThat(intake.findAllBeschikbareSlots(ander)).contains(slot);
         assertThat(intake.findDossierIdByBsn(CompleetDossierTestData.BSN_PARTNER_1)).isEmpty();
+    }
+
+    private UUID ingediendDossier() {
+        UUID id = testData.maakCompleetDossier();
+        intake.dienIn(id);
+        return id;
     }
 
     private UUID maakDossier(String bsn) {

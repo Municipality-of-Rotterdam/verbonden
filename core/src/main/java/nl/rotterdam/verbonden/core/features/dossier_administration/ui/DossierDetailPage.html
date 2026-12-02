@@ -30,8 +30,6 @@
         <p wicket:id="nietCompleet"></p>
         <form wicket:id="actiesForm" class="d-flex gap-2">
             <button wicket:id="indienen" type="submit"></button>
-            <button wicket:id="accepteren" type="submit"></button>
-            <button wicket:id="afwijzen" type="submit"></button>
             <button wicket:id="annuleren" type="submit"></button>
         </form>
     </section>
@@ -39,7 +37,6 @@
     <section class="rd-dossier-sectie">
         <h2>Behandeling</h2>
         <dl class="rd-dossier-gegevens">
-            <dt>Werkstatus</dt><dd wicket:id="werkstatus"></dd>
             <dt>Behandelaar</dt><dd wicket:id="behandelaar"></dd>
         </dl>
         <form wicket:id="workflowForm">

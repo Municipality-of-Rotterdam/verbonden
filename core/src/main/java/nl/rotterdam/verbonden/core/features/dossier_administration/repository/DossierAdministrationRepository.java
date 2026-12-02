@@ -44,7 +44,6 @@ public interface DossierAdministrationRepository extends JpaRepository<Huwelijks
                 d.aangemaaktOp,
                 d.status,
                 d.ingediendOp,
-                d.workflowStatus,
                 d.behandelaar)
             FROM HuwelijksDossierEntity d
             WHERE (:behandelaar IS NULL OR :behandelaar = '' OR d.behandelaar = :behandelaar)
