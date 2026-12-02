@@ -1,6 +1,7 @@
 package nl.rotterdam.verbonden.core.features.dossier_administration.domain;
 
 import nl.rotterdam.verbonden.core.domain.Postcode;
+import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.api.Test;
@@ -36,14 +37,17 @@ class ChangeGetuigeDtoTest {
 
     @Test
     void isLeeg_alleenAlsNietsIsIngevuld() {
-        assertThat(new ChangeGetuigeDto(1, null, null, null, null, null, null, "Nederland").isLeeg()).isTrue();
-        assertThat(new ChangeGetuigeDto(1, " ", "", null, null, null, null, null).isLeeg()).isTrue();
+        assertThat(new ChangeGetuigeDto(1, null, null, null, null, null, null, "Nederland", null).isLeeg()).isTrue();
+        assertThat(new ChangeGetuigeDto(1, " ", "", null, null, null, null, null, null).isLeeg()).isTrue();
         assertThat(getuige(LocalDate.of(2000, 1, 1)).isLeeg()).isFalse();
-        assertThat(new ChangeGetuigeDto(1, null, null, null, null, new Postcode("3011 AD"), null, null).isLeeg()).isFalse();
+        assertThat(new ChangeGetuigeDto(1, null, null, null, null, new Postcode("3011 AD"), null, null, null)
+                .isLeeg()).isFalse();
+        assertThat(new ChangeGetuigeDto(1, null, null, null, null, null, null, null,
+                new BurgerServiceNummer("999990007")).isLeeg()).isFalse();
     }
 
     private static ChangeGetuigeDto getuige(LocalDate geboortedatum) {
-        return new ChangeGetuigeDto(1, null, null, null, geboortedatum, null, null, null);
+        return new ChangeGetuigeDto(1, null, null, null, geboortedatum, null, null, null, null);
     }
 
     @ParameterizedTest(name = "postcode {0}, land {1}: ongeldig = {2}")
@@ -58,7 +62,7 @@ class ChangeGetuigeDtoTest {
     })
     void heeftOngeldigeNederlandsePostcode(String postcode, String land, boolean ongeldig) {
         ChangeGetuigeDto getuige = new ChangeGetuigeDto(1, null, null, null, null,
-                postcode != null ? new Postcode(postcode) : null, null, land);
+                postcode != null ? new Postcode(postcode) : null, null, land, null);
         assertThat(getuige.heeftOngeldigeNederlandsePostcode()).isEqualTo(ongeldig);
     }
 }
