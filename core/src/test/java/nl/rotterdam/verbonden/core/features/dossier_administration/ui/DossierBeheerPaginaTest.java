@@ -276,7 +276,7 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         form.setValue(veld("getuigenForm", "geboortedatum"), "1990-04-01");
         form.setValue(veld("getuigenForm", "postcode"), "3011ad");
         form.setValue(veld("getuigenForm", "woonplaats"), "Rotterdam");
-        form.setValue(veld("getuigenForm", "bsn"), "999990007");
+        form.setValue(veld("getuigenForm", "bsn"), "999990056");
         tester.addRequestHeader("sec-fetch-site", "same-origin");
         form.submit(veld("getuigenForm", "opslaan"));
 
@@ -286,12 +286,13 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
                 .doesNotContain("jonger dan 18 jaar")
                 .contains("Kwik Donald")
                 .contains("01-04-1990")
-                .contains("3011 AD");
+                .contains("3011 AD")
+                .contains(">999990056</dd>");
         assertThat(dossierAdministrationService.findDetail(dossierId).getuigen())
                 .first()
                 .isEqualTo(new DetailGetuigeDto(1, "Kwik van Willegenburgh", "Kwik Donald", "van Willegenburgh",
                         LocalDate.of(1990, 4, 1), new Postcode("3011 AD"), "Rotterdam", "Nederland",
-                        new BurgerServiceNummer("999990007")));
+                        new BurgerServiceNummer("999990056")));
     }
 
     @Test
