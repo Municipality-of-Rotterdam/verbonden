@@ -76,6 +76,7 @@ class DeDagPageTest extends BaseWicketTest {
 
         tester.assertVisible(PAGE_BODY + "datumKiezenPanel");
         tester.assertInvisible(PAGE_BODY + "kaarten");
+        tester.assertInvisible(PAGE_BODY + "volgendeStapContainer");
         tester.assertContains("rods-date-picker");
     }
 
@@ -86,6 +87,7 @@ class DeDagPageTest extends BaseWicketTest {
 
         tester.assertContains("Begin bij het onderdeel dat u het belangrijkst vindt");
         tester.assertVisible(PAGE_BODY + "kaarten");
+        tester.assertVisible(PAGE_BODY + "volgendeStapContainer");
         tester.assertInvisible(PAGE_BODY + "datumKiezenPanel");
         tester.assertContains("Kies uw datum en tijd");
         tester.assertContains("Kies uw trouwambtenaar");

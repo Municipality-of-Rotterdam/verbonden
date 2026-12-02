@@ -292,7 +292,11 @@ public class HuwelijksDossierEntity {
             throw new IllegalArgumentException("Aantal bezoekers " + aantalBezoekers
                     + " is niet toegestaan bij ceremonie " + ceremonieSoort);
         }
-        this.aantalBezoekers = aantalBezoekers;
+        if (ceremonieSoort == CeremonieSoort.KLEIN) {
+            stelAantalBezoekersKleinIn();
+        } else {
+            this.aantalBezoekers = aantalBezoekers;
+        }
     }
 
     /**

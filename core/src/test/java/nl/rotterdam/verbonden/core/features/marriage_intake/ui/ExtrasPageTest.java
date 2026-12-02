@@ -176,6 +176,24 @@ class ExtrasPageTest extends BaseWicketTest {
         assertThat(marriageIntakeService.findByDossierId(dossierId).aantalBezoekers()).isEqualTo(aantal);
     }
 
+    @Test
+    @WithMockUser(username = "999990007")
+    void oudeExtrasPaginaOverschrijftGewijzigdeTolkkeuzeNiet() {
+        UUID dossierId = marriageIntakeService.create(
+                new CreateDossierDto(RegistratieType.HUWELIJK, CeremonieSoort.KLEIN, null,
+                        new BurgerServiceNummer("999990007")));
+        marriageIntakeService.slaTaalOp(dossierId, CeremonieTaal.NEDERLANDS);
+        tester.startPage(ExtrasPage.class, new PageParameters().add("dossierId", dossierId.toString()));
+        marriageIntakeService.slaTaalOp(dossierId, CeremonieTaal.ANDERS);
+
+        FormTester formTester = tester.newFormTester(FORM_PAD, false);
+        tester.getRequest().setHeader("Origin", "http://localhost");
+        formTester.submitLink(PAGE_BODY + ":volgendeStapContainer:volgendeStap", true);
+
+        tester.assertRenderedPage(ControlerenPage.class);
+        assertThat(marriageIntakeService.findByDossierId(dossierId).aantalBezoekers()).isEqualTo(5);
+    }
+
     @ParameterizedTest(name = "{0}: {1} bezoekers geldig = {2}")
     @CsvSource({
             "MIDDELGROOT, 5, false",

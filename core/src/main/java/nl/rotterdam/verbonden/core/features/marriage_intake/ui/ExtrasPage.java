@@ -298,8 +298,9 @@ public class ExtrasPage extends IntakeBasePage {
         @Override
         protected void onSubmit() {
             slaOp();
-            marriageIntakeService.slaAantalBezoekersOp(dossierId, ceremonieSoort == CeremonieSoort.KLEIN
-                    ? (taal == CeremonieTaal.ANDERS ? 5 : 4) : getModelObject().getAantalBezoekers());
+            if (ceremonieSoort != CeremonieSoort.KLEIN) {
+                marriageIntakeService.slaAantalBezoekersOp(dossierId, getModelObject().getAantalBezoekers());
+            }
             setResponsePage(ExtrasPage.class, makeDossierPageParameters(dossierId));
         }
 

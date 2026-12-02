@@ -66,6 +66,11 @@ public class DeDagPage extends IntakeBasePage {
         return LoadableDetachableModel.of(() -> marriageIntakeService.findByDossierId(dossierId));
     }
 
+    @Override
+    protected boolean toonVolgendeStap() {
+        return marriageIntakeService.findByDossierId(dossierId).ceremonieSoort() == CeremonieSoort.GROOT;
+    }
+
     public static void respond(UUID dossierId) {
         RequestCycle.get().setResponsePage(
                 DeDagPage.class,

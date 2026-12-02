@@ -70,7 +70,8 @@ class TaalEnAantalBezoekersIntegrationTest {
 
         if (toegestaan) {
             marriageIntakeService.slaAantalBezoekersOp(dossierId, aantal);
-            assertThat(marriageIntakeService.findByDossierId(dossierId).aantalBezoekers()).isEqualTo(aantal);
+            assertThat(marriageIntakeService.findByDossierId(dossierId).aantalBezoekers())
+                    .isEqualTo(soort == CeremonieSoort.KLEIN ? 4 : aantal);
         } else {
             assertThatThrownBy(() -> marriageIntakeService.slaAantalBezoekersOp(dossierId, aantal))
                     .isInstanceOf(IllegalArgumentException.class);
@@ -101,6 +102,8 @@ class TaalEnAantalBezoekersIntegrationTest {
         marriageIntakeService.slaTaalOp(dossierId, CeremonieTaal.NEDERLANDS);
         assertThat(marriageIntakeService.findByDossierId(dossierId).aantalBezoekers()).isEqualTo(4);
         marriageIntakeService.slaTaalOp(dossierId, CeremonieTaal.ANDERS);
+        assertThat(marriageIntakeService.findByDossierId(dossierId).aantalBezoekers()).isEqualTo(5);
+        marriageIntakeService.slaAantalBezoekersOp(dossierId, 8);
         assertThat(marriageIntakeService.findByDossierId(dossierId).aantalBezoekers()).isEqualTo(5);
     }
 
