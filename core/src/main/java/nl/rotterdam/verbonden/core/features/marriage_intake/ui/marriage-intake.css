@@ -1322,7 +1322,7 @@ form.rd-getuige-form {
     border: 1px solid #cfe5d8;
 }
 
-.rd-aanvraag-hero--afgewezen {
+.rd-aanvraag-hero--geannuleerd {
     background: #fdf3f3;
     border-color: #f0cccc;
 }
@@ -1335,7 +1335,7 @@ form.rd-getuige-form {
     color: var(--rd-color-green-500, #007a3e);
 }
 
-.rd-aanvraag-hero--afgewezen .rd-aanvraag-hero__icoon {
+.rd-aanvraag-hero--geannuleerd .rd-aanvraag-hero__icoon {
     color: #c00;
 }
 

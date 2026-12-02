@@ -23,6 +23,10 @@ public class HuwelijksDossierEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Version
+    @Column(name = "workflow_versie", nullable = false)
+    private long workflowVersie;
+
     @Column(name = "uuid", nullable = false, unique = true, updatable = false)
     private UUID uuid;
 
@@ -90,6 +94,30 @@ public class HuwelijksDossierEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
     private DossierStatus status = DossierStatus.CONCEPT;
+
+    @Column(name = "behandelaar")
+    private String behandelaar;
+
+    @OneToMany(mappedBy = "dossier", cascade = CascadeType.ALL)
+    private List<DossierWorkflowHistorieEntity> workflowHistorie = new ArrayList<>();
+
+    public String getBehandelaar() {
+        return behandelaar;
+    }
+
+    public void legWorkflowVast(DossierStatus nieuweStatus, String nieuweBehandelaar, String actor,
+                                LocalDateTime tijdstip) {
+        status = nieuweStatus;
+        behandelaar = nieuweBehandelaar;
+        workflowHistorie.add(new DossierWorkflowHistorieEntity(this, nieuweStatus, actor, tijdstip,
+                nieuweStatus == DossierStatus.TOEGEWEZEN ? nieuweBehandelaar : null));
+    }
+
+    public void annuleerWorkflow(String actor, LocalDateTime tijdstip) {
+        if (status != DossierStatus.GEANNULEERD) {
+            legWorkflowVast(DossierStatus.GEANNULEERD, behandelaar, actor, tijdstip);
+        }
+    }
 
     @Column(name = "ingediend_op")
     private LocalDateTime ingediendOp;
@@ -351,10 +379,6 @@ public class HuwelijksDossierEntity {
 
     public DossierStatus getStatus() {
         return status;
-    }
-
-    public void setStatus(DossierStatus status) {
-        this.status = status;
     }
 
     public LocalDateTime getIngediendOp() {

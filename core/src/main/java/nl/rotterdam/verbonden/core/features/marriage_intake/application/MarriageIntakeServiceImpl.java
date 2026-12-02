@@ -1,5 +1,8 @@
 package nl.rotterdam.verbonden.core.features.marriage_intake.application;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
+
 import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
 import nl.rotterdam.verbonden.core.domain.Bedrag;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SaveExtrasDto;
@@ -33,6 +36,9 @@ import nl.rotterdam.verbonden.core.features.marriage_type_administration.reposit
 import nl.rotterdam.verbonden.core.features.trouwboekje_administration.repository.TrouwboekjeRepository;
 import nl.rotterdam.verbonden.core.identity.PersonInfo;
 import nl.rotterdam.verbonden.core.identity.PersonLookupService;
+import nl.rotterdam.verbonden.core.identity.AuthenticatedUser;
+import nl.rotterdam.verbonden.core.identity.CurrentUserProvider;
+import nl.rotterdam.verbonden.core.identity.Roles;
 import nl.rotterdam.verbonden.core.persistence.GetuigeEntity;
 import nl.rotterdam.verbonden.core.persistence.HuwelijksDossierEntity;
 import nl.rotterdam.verbonden.core.persistence.HuwelijksDossiersPartnerEntity;
@@ -65,6 +71,8 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
     private final PersonLookupService personLookupService;
     private final Clock clock;
     private final ApplicationEventPublisher eventPublisher;
+    private final EntityManager entityManager;
+    private final CurrentUserProvider currentUserProvider;
 
     MarriageIntakeServiceImpl(DossierRepository dossierRepository,
                               LocatieRepository locatieRepository,
@@ -76,7 +84,9 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
                               TrouwboekjeRepository trouwboekjeRepository,
                               PersonLookupService personLookupService,
                               Clock clock,
-                              ApplicationEventPublisher eventPublisher) {
+                              ApplicationEventPublisher eventPublisher,
+                              EntityManager entityManager,
+                              CurrentUserProvider currentUserProvider) {
         this.dossierRepository = dossierRepository;
         this.locatieRepository = locatieRepository;
         this.marriageTypeLocationRepository = marriageTypeLocationRepository;
@@ -88,6 +98,8 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
         this.personLookupService = personLookupService;
         this.clock = clock;
         this.eventPublisher = eventPublisher;
+        this.entityManager = entityManager;
+        this.currentUserProvider = currentUserProvider;
     }
 
     @Override
@@ -155,6 +167,7 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
     @Transactional
     public UUID create(CreateDossierDto dto) {
         HuwelijksDossierEntity entity = new HuwelijksDossierEntity(AanmaakKanaal.ONLINE, null);
+        entity.legWorkflowVast(DossierStatus.CONCEPT, null, "burger", LocalDateTime.now(clock));
         entity.wijzigCeremonie(dto.registratieType(), dto.ceremonieSoort(), dto.locatieId() != null
                 ? locatieRepository.findById(dto.locatieId()).orElse(null)
                 : null);
@@ -219,11 +232,12 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
     }
 
     /**
-     * Alleen een concept waarin de burger nog alleen staat, mag vervallen wanneer hij een uitnodiging accepteert:
-     * een ingediend dossier of een dossier met een partner kan alleen de backoffice annuleren.
+     * Alleen een concept waarin de burger nog alleen staat en de workflow annulering toestaat,
+     * mag vervallen wanneer hij een uitnodiging accepteert.
      */
     private static boolean vervaltBijAccepteren(HuwelijksDossierEntity eigenDossier) {
-        return eigenDossier.getStatus() == DossierStatus.CONCEPT && eigenDossier.getPartners().size() == 1;
+        return eigenDossier.getStatus() == DossierStatus.CONCEPT && eigenDossier.getPartners().size() == 1
+                && eigenDossier.getStatus().kanOvergaanNaar(DossierStatus.GEANNULEERD);
     }
 
     private Optional<HuwelijksDossierEntity> findActiefDossier(BurgerServiceNummer bsn) {
@@ -236,7 +250,14 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
         if (resolveAccess(dossierId, bsn).scenario() != DossierAccessOutcome.Scenario.INVITED) {
             throw new IllegalStateException("Toegang geweigerd: BSN is niet uitgenodigd voor dit dossier");
         }
-        findActiefDossier(bsn).ifPresent(eigenConcept -> eigenConcept.setStatus(DossierStatus.GEANNULEERD));
+        findActiefDossier(bsn).ifPresent(eigenConcept -> {
+            entityManager.flush();
+            entityManager.refresh(eigenConcept, LockModeType.PESSIMISTIC_WRITE);
+            if (!vervaltBijAccepteren(eigenConcept)) {
+                throw new IllegalStateException("Het eigen dossier kan niet meer vervallen");
+            }
+            eigenConcept.annuleerWorkflow("burger", LocalDateTime.now(clock));
+        });
         getDossier(dossierId).voegPartnerToe(bsn);
     }
 
@@ -319,7 +340,12 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
             throw new DossierNietCompleetException(dossierId);
         }
         LocalDateTime ingediendOp = LocalDateTime.now(clock);
-        dossier.setStatus(DossierStatus.INGEDIEND);
+        AuthenticatedUser user = currentUserProvider.getCurrentUser();
+        String actor = user != null && user.getRoles().stream().anyMatch(Roles.ALLE::contains)
+                && user.getUserId() != null && !user.getUserId().isBlank() && user.getUserId().length() <= 255
+                && !"onbekend".equals(user.getUserId())
+                ? user.getUserId() : user != null && user.hasRole("BURGER") ? "burger" : "systeem";
+        dossier.legWorkflowVast(DossierStatus.INGEDIEND, dossier.getBehandelaar(), actor, ingediendOp);
         dossier.setIngediendOp(ingediendOp);
         dossier.setInternationaleAktePrijs(dossier.isInternationaleAkte()
                 ? InternationaleAkteTarief.prijsOp(ingediendOp.toLocalDate())

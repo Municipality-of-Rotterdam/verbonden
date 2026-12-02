@@ -5,7 +5,7 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus
 import nl.rotterdam.verbonden.core.identity.Roles;
 import nl.rotterdam.verbonden.core.integration_test.BaseWicketTest;
 import nl.rotterdam.verbonden.core.integration_test.CompleetDossierTestData;
-import org.apache.wicket.Component;
+import org.apache.wicket.markup.html.form.CheckBox;
 import org.apache.wicket.markup.html.form.TextField;
 import org.apache.wicket.util.visit.IVisit;
 import org.junit.jupiter.api.Test;
@@ -28,29 +28,15 @@ class DossierAdministrationPageTest extends BaseWicketTest {
     private MarriageIntakeService marriageIntakeService;
 
     @Test
-    void ingediendDossier_kanWordenGeaccepteerd() {
+    void ingediendDossier_toontEenStatusEnGeenBeoordelingsacties() {
         UUID dossierId = testData.maakCompleetDossier();
         marriageIntakeService.dienIn(dossierId);
 
         startPageGefilterdOp(dossierId);
-        tester.assertContains("Ingediend");
-
-        tester.executeAjaxEvent(vindActieButton("accepteerButton"), "click");
-
-        assertThat(marriageIntakeService.findStatus(dossierId)).isEqualTo(DossierStatus.GEACCEPTEERD);
-        tester.assertContains("Geaccepteerd");
-    }
-
-    @Test
-    void ingediendDossier_kanWordenAfgewezen() {
-        UUID dossierId = testData.maakCompleetDossier();
-        marriageIntakeService.dienIn(dossierId);
-
-        startPageGefilterdOp(dossierId);
-        tester.executeAjaxEvent(vindActieButton("wijsAfButton"), "click");
-
-        assertThat(marriageIntakeService.findStatus(dossierId)).isEqualTo(DossierStatus.AFGEWEZEN);
-        tester.assertContains("Afgewezen");
+        assertThat(tester.getLastResponseAsString()).contains("Ingediend")
+                .doesNotContain("Werkstatus", "Accepteren", "Afwijzen");
+        assertThat(marriageIntakeService.findStatus(dossierId)).isEqualTo(DossierStatus.INGEDIEND);
+        assertThat(selectie().isEnabled()).isTrue();
     }
 
     @Test
@@ -59,8 +45,9 @@ class DossierAdministrationPageTest extends BaseWicketTest {
 
         startPageGefilterdOp(dossierId);
 
-        tester.assertContains("Concept");
-        assertThat(tester.getLastResponseAsString()).doesNotContain("Accepteren").doesNotContain("Afwijzen");
+        assertThat(tester.getLastResponseAsString()).contains("Concept")
+                .doesNotContain("Werkstatus", "Accepteren", "Afwijzen");
+        assertThat(selectie().isEnabled()).isFalse();
     }
 
     private void startPageGefilterdOp(UUID dossierId) {
@@ -72,10 +59,10 @@ class DossierAdministrationPageTest extends BaseWicketTest {
         tester.startPage(page);
     }
 
-    private String vindActieButton(String id) {
-        return tester.getLastRenderedPage().visitChildren((Component component, IVisit<String> visit) -> {
-            if (component.getId().equals(id) && component.isVisibleInHierarchy()) {
-                visit.stop(component.getPageRelativePath());
+    private CheckBox selectie() {
+        return tester.getLastRenderedPage().visitChildren(CheckBox.class, (CheckBox component, IVisit<CheckBox> visit) -> {
+            if (component.getId().equals("selecteer")) {
+                visit.stop(component);
             }
         });
     }

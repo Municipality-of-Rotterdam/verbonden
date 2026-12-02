@@ -2,7 +2,9 @@ package nl.rotterdam.verbonden.core.features.marriage_intake.ui;
 
 import nl.rotterdam.verbonden.core.domain.Bedrag;
 import nl.rotterdam.verbonden.core.features.dossier_administration.application.DossierAdministrationService;
+import nl.rotterdam.verbonden.core.features.dossier_administration.application.DossierWorkflowService;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateBetaalmutatieDto;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ToewijzingDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.OnlineBetalenService;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
@@ -17,10 +19,13 @@ import org.apache.wicket.ajax.AbstractAjaxTimerBehavior;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.UUID;
 
 import static nl.rotterdam.verbonden.core.features.marriage_intake.ui.DossierPageParameterUtil.makeDossierPageParameters;
@@ -49,6 +54,9 @@ class BetalingRetourPageTest extends BaseWicketTest {
 
     @Autowired
     private DossierAdministrationService dossierAdministrationService;
+
+    @Autowired
+    private DossierWorkflowService workflowService;
 
     @Autowired
     private OnlineBetalenService onlineBetalenService;
@@ -235,6 +243,76 @@ class BetalingRetourPageTest extends BaseWicketTest {
         tester.assertContains("17,80");
     }
 
+    @ParameterizedTest
+    @EnumSource(value = DossierStatus.class, names = {"CONCEPT", "GEANNULEERD"}, mode = EnumSource.Mode.EXCLUDE)
+    @WithMockUser(username = "999990020", roles = "BEHEER")
+    void betalingVanMutatie_terugkeerWerktBijAlleIngediendeStatussen(DossierStatus status) {
+        UUID dossierId = ingediendDossier();
+        long mutatieId = dossierAdministrationService.createBetaalmutatie(dossierId,
+                new CreateBetaalmutatieDto("Internationale akte", Bedrag.of("17.80")));
+        zetStatus(dossierId, status);
+        onlineBetalenService.startMutatieBetaling(dossierId, mutatieId,
+                CompleetDossierTestData.BSN_PARTNER_1, "https://verbonden.test/retour");
+        tester.startPage(BetalingRetourPage.class, makeDossierPageParameters(dossierId));
+        tester.assertRenderedPage(BetalingRetourPage.class);
+        verwerker.verwerkUitslag(new BetaalUitslagMelding(
+                betaalprovider.laatsteOpdracht().betalingskenmerk(), null, null, BetaalUitslag.MISLUKT));
+
+        tester.startPage(BetalingRetourPage.class, makeDossierPageParameters(dossierId));
+        tester.assertRenderedPage(AanvraagStatusPage.class);
+        tester.assertVisible(PAGE_BODY + ":betalingMislukt");
+        tester.assertVisible(PAGE_BODY + ":teBetalen");
+
+        tester.getRequest().setHeader("Origin", "http://localhost");
+        formTester("betalenForm").submit("betalen");
+        verwerker.verwerkUitslag(new BetaalUitslagMelding(
+                betaalprovider.laatsteOpdracht().betalingskenmerk(), null, null, BetaalUitslag.GELUKT));
+        tester.startPage(BetalingRetourPage.class, makeDossierPageParameters(dossierId));
+
+        tester.assertRenderedPage(AanvraagStatusPage.class);
+        tester.assertInvisible(PAGE_BODY + ":teBetalen");
+        assertThat(marriageIntakeService.findStatus(dossierId)).isEqualTo(status);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = DossierStatus.class, names = {"CONCEPT", "GEANNULEERD"}, mode = EnumSource.Mode.EXCLUDE)
+    @WithMockUser(username = "999990020", roles = "BEHEER")
+    void mislukteRegistratiebetaling_naIndienenToontMeldingOpStatuspagina(DossierStatus status) {
+        UUID dossierId = testData.maakCompleetBetaaldDossier();
+        klikBetalen(dossierId);
+        marriageIntakeService.dienIn(dossierId);
+        zetStatus(dossierId, status);
+        verwerker.verwerkUitslag(new BetaalUitslagMelding(
+                betaalprovider.laatsteOpdracht().betalingskenmerk(), null, null, BetaalUitslag.MISLUKT));
+
+        tester.startPage(BetalingRetourPage.class, makeDossierPageParameters(dossierId));
+
+        tester.assertRenderedPage(AanvraagStatusPage.class);
+        tester.assertVisible(PAGE_BODY + ":betalingMislukt");
+        tester.assertContains("De betaling van uw aanvraag is niet gelukt of afgebroken.");
+        tester.assertContains("Neem contact op met de gemeente Rotterdam.");
+        assertThat(marriageIntakeService.findStatus(dossierId)).isEqualTo(status);
+    }
+
+    @ParameterizedTest
+    @EnumSource(BetaalUitslag.class)
+    @WithMockUser(username = "999990020", roles = "BEHEER")
+    void retourNaAnnuleringGeeftGeenToegangTotHetDossier(BetaalUitslag uitslag) {
+        UUID dossierId = ingediendDossier();
+        long mutatieId = dossierAdministrationService.createBetaalmutatie(dossierId,
+                new CreateBetaalmutatieDto("Internationale akte", Bedrag.of("17.80")));
+        onlineBetalenService.startMutatieBetaling(dossierId, mutatieId,
+                CompleetDossierTestData.BSN_PARTNER_1, "https://verbonden.test/retour");
+        dossierAdministrationService.annuleer(dossierId);
+        verwerker.verwerkUitslag(new BetaalUitslagMelding(
+                betaalprovider.laatsteOpdracht().betalingskenmerk(), null, null, uitslag));
+
+        tester.startPage(BetalingRetourPage.class, makeDossierPageParameters(dossierId));
+
+        tester.assertRenderedPage(MarriageIntakePage.class);
+        assertThat(marriageIntakeService.findStatus(dossierId)).isEqualTo(DossierStatus.GEANNULEERD);
+    }
+
     @Test
     @WithMockUser(username = "999990020")
     void betaalproviderNietBereikbaarBijEenMutatie_statuspaginaMetMelding() {
@@ -337,6 +415,15 @@ class BetalingRetourPageTest extends BaseWicketTest {
         klikBetalen(dossierId);
         verwerker.verwerkUitslag(new BetaalUitslagMelding(betaalprovider.laatsteOpdracht().betalingskenmerk(), null, null, BetaalUitslag.GELUKT));
         return dossierId;
+    }
+
+    private void zetStatus(UUID dossierId, DossierStatus status) {
+        if (status != DossierStatus.INGEDIEND) {
+            workflowService.wijsToe(List.of(new ToewijzingDto(dossierId, "123", null)));
+            if (status != DossierStatus.TOEGEWEZEN) {
+                workflowService.wijzigStatus(dossierId, status);
+            }
+        }
     }
 
     /** "Bevestigen en betalen" op de controleerpagina. */

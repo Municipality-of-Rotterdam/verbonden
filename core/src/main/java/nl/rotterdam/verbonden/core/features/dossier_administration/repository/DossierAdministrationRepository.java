@@ -8,17 +8,27 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.Lock;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.Collection;
 import java.util.Optional;
+import java.util.List;
 import java.util.UUID;
 
 @Repository
 public interface DossierAdministrationRepository extends JpaRepository<HuwelijksDossierEntity, Long> {
 
     Optional<HuwelijksDossierEntity> findByUuid(UUID uuid);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT d FROM HuwelijksDossierEntity d WHERE d.uuid = :uuid")
+    Optional<HuwelijksDossierEntity> lockByUuid(@Param("uuid") UUID uuid);
+
+    @Query("SELECT DISTINCT d.behandelaar FROM HuwelijksDossierEntity d WHERE d.behandelaar IS NOT NULL ORDER BY d.behandelaar")
+    List<String> findBehandelaars();
 
     boolean existsByPartners_BsnAndStatusIn(BurgerServiceNummer bsn, Collection<DossierStatus> statussen);
 
@@ -33,37 +43,42 @@ public interface DossierAdministrationRepository extends JpaRepository<Huwelijks
                 d.kanaal,
                 d.aangemaaktOp,
                 d.status,
-                d.ingediendOp)
+                d.ingediendOp,
+                d.behandelaar)
             FROM HuwelijksDossierEntity d
-            WHERE :zoekterm IS NULL OR :zoekterm = ''
+            WHERE (:behandelaar IS NULL OR :behandelaar = '' OR d.behandelaar = :behandelaar)
+              AND (:zoekterm IS NULL OR :zoekterm = ''
                OR EXISTS (SELECT p FROM HuwelijksDossiersPartnerEntity p
                           WHERE p.dossier = d
                             AND (p.bsn LIKE CONCAT('%', :zoekterm, '%')
                                  OR p.buitenlandsPersoonsnummer LIKE CONCAT('%', :zoekterm, '%')
                                  OR LOWER(p.gekozenAchternaam) LIKE LOWER(CONCAT('%', :zoekterm, '%'))))
-               OR LOWER(CAST(d.uuid AS String)) LIKE LOWER(CONCAT('%', :zoekterm, '%'))
+               OR LOWER(CAST(d.uuid AS String)) LIKE LOWER(CONCAT('%', :zoekterm, '%')))
             """,
             countQuery = """
             SELECT COUNT(d) FROM HuwelijksDossierEntity d
-            WHERE :zoekterm IS NULL OR :zoekterm = ''
+            WHERE (:behandelaar IS NULL OR :behandelaar = '' OR d.behandelaar = :behandelaar)
+              AND (:zoekterm IS NULL OR :zoekterm = ''
                OR EXISTS (SELECT p FROM HuwelijksDossiersPartnerEntity p
                           WHERE p.dossier = d
                             AND (p.bsn LIKE CONCAT('%', :zoekterm, '%')
                                  OR p.buitenlandsPersoonsnummer LIKE CONCAT('%', :zoekterm, '%')
                                  OR LOWER(p.gekozenAchternaam) LIKE LOWER(CONCAT('%', :zoekterm, '%'))))
-               OR LOWER(CAST(d.uuid AS String)) LIKE LOWER(CONCAT('%', :zoekterm, '%'))
+               OR LOWER(CAST(d.uuid AS String)) LIKE LOWER(CONCAT('%', :zoekterm, '%')))
             """)
-    Page<ListDossierDto> search(@Param("zoekterm") String zoekterm, Pageable pageable);
+    Page<ListDossierDto> search(@Param("zoekterm") String zoekterm, @Param("behandelaar") String behandelaar,
+                                Pageable pageable);
 
     @Query("""
             SELECT COUNT(d) FROM HuwelijksDossierEntity d
-            WHERE :zoekterm IS NULL OR :zoekterm = ''
+            WHERE (:behandelaar IS NULL OR :behandelaar = '' OR d.behandelaar = :behandelaar)
+              AND (:zoekterm IS NULL OR :zoekterm = ''
                OR EXISTS (SELECT p FROM HuwelijksDossiersPartnerEntity p
                           WHERE p.dossier = d
                             AND (p.bsn LIKE CONCAT('%', :zoekterm, '%')
                                  OR p.buitenlandsPersoonsnummer LIKE CONCAT('%', :zoekterm, '%')
                                  OR LOWER(p.gekozenAchternaam) LIKE LOWER(CONCAT('%', :zoekterm, '%'))))
-               OR LOWER(CAST(d.uuid AS String)) LIKE LOWER(CONCAT('%', :zoekterm, '%'))
+               OR LOWER(CAST(d.uuid AS String)) LIKE LOWER(CONCAT('%', :zoekterm, '%')))
             """)
-    long countByZoekterm(@Param("zoekterm") String zoekterm);
+    long countByZoekterm(@Param("zoekterm") String zoekterm, @Param("behandelaar") String behandelaar);
 }

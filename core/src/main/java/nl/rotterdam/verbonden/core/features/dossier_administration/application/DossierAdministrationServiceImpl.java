@@ -95,6 +95,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
     private final CurrentUserProvider currentUserProvider;
     private final BetalingAdministrationService betalingAdministrationService;
     private final Clock clock;
+    private final DossierWorkflowService workflowService;
 
     DossierAdministrationServiceImpl(DossierAdministrationRepository dossierAdministrationRepository,
                                      DossierBestandRepository dossierBestandRepository,
@@ -109,7 +110,8 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
                                      PersonLookupService personLookupService,
                                      CurrentUserProvider currentUserProvider,
                                      BetalingAdministrationService betalingAdministrationService,
-                                     Clock clock) {
+                                     Clock clock,
+                                     DossierWorkflowService workflowService) {
         this.dossierAdministrationRepository = dossierAdministrationRepository;
         this.dossierBestandRepository = dossierBestandRepository;
         this.dossierInzageRepository = dossierInzageRepository;
@@ -124,18 +126,19 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
         this.currentUserProvider = currentUserProvider;
         this.betalingAdministrationService = betalingAdministrationService;
         this.clock = clock;
+        this.workflowService = workflowService;
     }
 
     @Override
     @Transactional(readOnly = true)
     public Page<ListDossierDto> search(String zoekterm, Pageable pageable) {
-        return dossierAdministrationRepository.search(zoekterm == null ? "" : zoekterm, pageable);
+        return dossierAdministrationRepository.search(zoekterm == null ? "" : zoekterm, null, pageable);
     }
 
     @Override
     @Transactional(readOnly = true)
     public long count(String zoekterm) {
-        return dossierAdministrationRepository.countByZoekterm(zoekterm == null ? "" : zoekterm);
+        return dossierAdministrationRepository.countByZoekterm(zoekterm == null ? "" : zoekterm, null);
     }
 
     @Override
@@ -236,7 +239,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
         HuwelijksDossierEntity dossier = getDossier(dossierId);
         if (!DossierStatus.BETAALMUTATIES_MOGELIJK.contains(dossier.getStatus())) {
             throw new BetaalmutatieNietMogelijkException(
-                    "Een betaalmutatie kan alleen bij een ingediend of geaccepteerd dossier.");
+                    "Een betaalmutatie kan alleen bij een ingediend, actief dossier.");
         }
         String omschrijving = dto.omschrijving() == null ? "" : dto.omschrijving().strip();
         if (omschrijving.isEmpty() || omschrijving.length() > CreateBetaalmutatieDto.MAX_LENGTE_OMSCHRIJVING) {
@@ -285,6 +288,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
 
         String medewerker = medewerker();
         HuwelijksDossierEntity dossier = new HuwelijksDossierEntity(dto.kanaal(), medewerker);
+        dossier.legWorkflowVast(DossierStatus.CONCEPT, null, medewerker, LocalDateTime.now(clock));
         dossier.wijzigCeremonie(dto.registratieType(), dto.ceremonieSoort(), locatieVoor(dto.ceremonieSoort()));
         dossier.voegPartnerToe(dto.bsnPartner1(), medewerker);
         if (partner2HeeftBsn) {
@@ -493,32 +497,13 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
 
     @Override
     @Transactional
-    public void accepteer(UUID dossierId) {
-        beoordeel(dossierId, DossierStatus.GEACCEPTEERD);
-    }
-
-    @Override
-    @Transactional
-    public void wijsAf(UUID dossierId) {
-        beoordeel(dossierId, DossierStatus.AFGEWEZEN);
-    }
-
-    @Override
-    @Transactional
     public void annuleer(UUID dossierId) {
-        HuwelijksDossierEntity dossier = getDossier(dossierId);
+        HuwelijksDossierEntity dossier = dossierAdministrationRepository.lockByUuid(dossierId)
+                .orElseThrow(() -> new IllegalArgumentException("Dossier niet gevonden: " + dossierId));
         if (!dossier.getStatus().isActief()) {
             throw new DossierNietWijzigbaarException(dossierId, dossier.getStatus(), DossierStatus.ACTIEF);
         }
-        dossier.setStatus(DossierStatus.GEANNULEERD);
-    }
-
-    private void beoordeel(UUID dossierId, DossierStatus nieuweStatus) {
-        HuwelijksDossierEntity dossier = getDossier(dossierId);
-        if (dossier.getStatus() != DossierStatus.INGEDIEND) {
-            throw new DossierNietWijzigbaarException(dossierId, dossier.getStatus(), DossierStatus.INGEDIEND);
-        }
-        dossier.setStatus(nieuweStatus);
+        workflowService.wijzigStatus(dossierId, DossierStatus.GEANNULEERD);
     }
 
     @Override
