@@ -223,6 +223,84 @@ body {
     margin-block-end: 2rem;
 }
 
+.rd-dossier-samenvatting {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    padding: 1rem;
+    background: #fff;
+    box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 12%);
+}
+
+.rd-dossier-tabs {
+    position: relative;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.rd-dossier-tabs > input[type="radio"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.rd-dossier-tabs__keuzes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    border-block-end: 1px solid #bdcbd0;
+}
+
+.rd-dossier-tabs__keuzes label {
+    margin: 0;
+    padding: 0.75rem 1rem;
+    border-block-end: 3px solid transparent;
+    cursor: pointer;
+}
+
+.rd-dossier-tabs #dossier-tab-ceremonie:focus-visible ~ .rd-dossier-tabs__keuzes label[for="dossier-tab-ceremonie"],
+.rd-dossier-tabs #dossier-tab-partners:focus-visible ~ .rd-dossier-tabs__keuzes label[for="dossier-tab-partners"],
+.rd-dossier-tabs #dossier-tab-getuigen:focus-visible ~ .rd-dossier-tabs__keuzes label[for="dossier-tab-getuigen"],
+.rd-dossier-tabs #dossier-tab-kosten:focus-visible ~ .rd-dossier-tabs__keuzes label[for="dossier-tab-kosten"],
+.rd-dossier-tabs #dossier-tab-bestanden:focus-visible ~ .rd-dossier-tabs__keuzes label[for="dossier-tab-bestanden"],
+.rd-dossier-tabs #dossier-tab-communicatie:focus-visible ~ .rd-dossier-tabs__keuzes label[for="dossier-tab-communicatie"],
+.rd-dossier-tabs #dossier-tab-notities:focus-visible ~ .rd-dossier-tabs__keuzes label[for="dossier-tab-notities"] {
+    outline: 3px solid #005a4c;
+    outline-offset: 2px;
+}
+
+.rd-dossier-tabs #dossier-tab-ceremonie:checked ~ .rd-dossier-tabs__keuzes label[for="dossier-tab-ceremonie"],
+.rd-dossier-tabs #dossier-tab-partners:checked ~ .rd-dossier-tabs__keuzes label[for="dossier-tab-partners"],
+.rd-dossier-tabs #dossier-tab-getuigen:checked ~ .rd-dossier-tabs__keuzes label[for="dossier-tab-getuigen"],
+.rd-dossier-tabs #dossier-tab-kosten:checked ~ .rd-dossier-tabs__keuzes label[for="dossier-tab-kosten"],
+.rd-dossier-tabs #dossier-tab-bestanden:checked ~ .rd-dossier-tabs__keuzes label[for="dossier-tab-bestanden"],
+.rd-dossier-tabs #dossier-tab-communicatie:checked ~ .rd-dossier-tabs__keuzes label[for="dossier-tab-communicatie"],
+.rd-dossier-tabs #dossier-tab-notities:checked ~ .rd-dossier-tabs__keuzes label[for="dossier-tab-notities"] {
+    border-block-end-color: #005a4c;
+    font-weight: bold;
+}
+
+.rd-dossier-tabpaneel {
+    display: none;
+    padding-block-start: 1.5rem;
+}
+
+.rd-dossier-tabs #dossier-tab-ceremonie:checked ~ .rd-dossier-tabs__panelen #dossier-panel-ceremonie,
+.rd-dossier-tabs #dossier-tab-partners:checked ~ .rd-dossier-tabs__panelen #dossier-panel-partners,
+.rd-dossier-tabs #dossier-tab-getuigen:checked ~ .rd-dossier-tabs__panelen #dossier-panel-getuigen,
+.rd-dossier-tabs #dossier-tab-kosten:checked ~ .rd-dossier-tabs__panelen #dossier-panel-kosten,
+.rd-dossier-tabs #dossier-tab-bestanden:checked ~ .rd-dossier-tabs__panelen #dossier-panel-bestanden,
+.rd-dossier-tabs #dossier-tab-communicatie:checked ~ .rd-dossier-tabs__panelen #dossier-panel-communicatie,
+.rd-dossier-tabs #dossier-tab-notities:checked ~ .rd-dossier-tabs__panelen #dossier-panel-notities {
+    display: block;
+}
+
 .rd-dossier-sectie .utrecht-table th,
 .rd-dossier-sectie .utrecht-table td {
     padding-inline: 1rem;

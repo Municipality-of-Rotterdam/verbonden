@@ -15,7 +15,7 @@
 
     <div wicket:id="feedback"></div>
 
-    <section class="rd-dossier-sectie">
+    <section class="rd-dossier-sectie rd-dossier-samenvatting">
         <h2>Algemeen</h2>
         <dl class="rd-dossier-gegevens">
             <dt>Status</dt>
@@ -36,6 +36,26 @@
         </form>
     </section>
 
+    <fieldset class="rd-dossier-tabs">
+        <legend class="visually-hidden">Dossieronderdelen</legend>
+        <input id="dossier-tab-ceremonie" name="dossier-tab" type="radio" checked/>
+        <input id="dossier-tab-partners" name="dossier-tab" type="radio"/>
+        <input id="dossier-tab-getuigen" name="dossier-tab" type="radio"/>
+        <input id="dossier-tab-kosten" name="dossier-tab" type="radio"/>
+        <input id="dossier-tab-bestanden" name="dossier-tab" type="radio"/>
+        <input id="dossier-tab-communicatie" name="dossier-tab" type="radio"/>
+        <input id="dossier-tab-notities" name="dossier-tab" type="radio"/>
+        <nav class="rd-dossier-tabs__keuzes" aria-label="Dossieronderdelen">
+            <label for="dossier-tab-ceremonie">Ceremonie en datum/tijd</label>
+            <label for="dossier-tab-partners">Partners</label>
+            <label for="dossier-tab-getuigen">Getuigen</label>
+            <label for="dossier-tab-kosten">Extra's en kosten</label>
+            <label for="dossier-tab-bestanden">Bestanden</label>
+            <label for="dossier-tab-communicatie">Communicatie</label>
+            <label for="dossier-tab-notities">Notities</label>
+        </nav>
+        <div class="rd-dossier-tabs__panelen">
+            <div id="dossier-panel-ceremonie" class="rd-dossier-tabpaneel">
     <section class="rd-dossier-sectie">
         <div class="d-flex gap-3 align-items-baseline">
             <h2>Ceremonie</h2>
@@ -64,7 +84,9 @@
         </div>
         <p wicket:id="datumTijdHuwelijk">Nog niet gekozen</p>
     </section>
+            </div>
 
+            <div id="dossier-panel-partners" class="rd-dossier-tabpaneel">
     <section class="rd-dossier-sectie">
         <h2>Partners</h2>
         <div class="d-flex flex-wrap gap-4">
@@ -103,7 +125,9 @@
         </div>
         <p wicket:id="partner2NietGekoppeld"></p>
     </section>
+            </div>
 
+            <div id="dossier-panel-getuigen" class="rd-dossier-tabpaneel">
     <section class="rd-dossier-sectie">
         <div class="d-flex gap-3 align-items-baseline">
             <h2>Getuigen</h2>
@@ -132,7 +156,9 @@
             </div>
         </div>
     </section>
+            </div>
 
+            <div id="dossier-panel-kosten" class="rd-dossier-tabpaneel">
     <section class="rd-dossier-sectie">
         <div class="d-flex gap-3 align-items-baseline">
             <h2>Extra's en kosten</h2>
@@ -211,7 +237,9 @@
         </table>
         <p wicket:id="geenBetaalmutaties"></p>
     </section>
+            </div>
 
+            <div id="dossier-panel-bestanden" class="rd-dossier-tabpaneel">
     <section class="rd-dossier-sectie">
         <h2>Bestanden</h2>
         <table class="utrecht-table">
@@ -262,7 +290,9 @@
             </dialog>
         </form>
     </section>
+            </div>
 
+            <div id="dossier-panel-communicatie" class="rd-dossier-tabpaneel">
     <section class="rd-dossier-sectie">
         <h2>E-mails</h2>
         <table class="utrecht-table">
@@ -291,7 +321,9 @@
         </table>
         <p wicket:id="geenMails"></p>
     </section>
+            </div>
 
+            <div id="dossier-panel-notities" class="rd-dossier-tabpaneel">
     <section class="rd-dossier-sectie">
         <h2>Notities</h2>
         <table class="utrecht-table rd-notities-tabel">
@@ -319,6 +351,9 @@
             </div>
         </form>
     </section>
+            </div>
+        </div>
+    </fieldset>
 </wicket:extend>
 </body>
 </html>
