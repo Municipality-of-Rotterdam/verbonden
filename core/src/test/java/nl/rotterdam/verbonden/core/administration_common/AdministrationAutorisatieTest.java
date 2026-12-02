@@ -21,13 +21,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.test.web.servlet.client.EntityExchangeResult;
+import org.springframework.test.web.servlet.client.ExchangeResult;
+import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -63,9 +63,6 @@ class AdministrationAutorisatieTest extends BaseWicketTest {
             TrouwboekjeAdministrationPage.class.getPackageName());
 
     private static final Pattern MENU_ITEM_TITLE = Pattern.compile("<a [^>]*title=\"([^\"]+)\"");
-
-    @Autowired
-    private TestRestTemplate restTemplate;
 
     @AfterEach
     void logUit() {
@@ -220,11 +217,15 @@ class AdministrationAutorisatieTest extends BaseWicketTest {
     /** Spring Security dwingt nog steeds inloggen af; de rollen controleert Wicket. */
     @Test
     void nietIngelogdGaatNaarInlogpagina() {
-        // TestRestTemplate volgt de redirect naar /login
-        ResponseEntity<String> response = restTemplate.getForEntity("/beheer", String.class);
+        RestTestClient client = restTestClient();
+        ExchangeResult redirect = client.get().uri("/beheer").exchange().returnResult();
+        assertThat(redirect.getStatus()).isEqualTo(HttpStatus.FOUND);
+        assertThat(redirect.getResponseHeaders().getLocation()).hasPath("/login");
 
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getBody()).contains("action=\"/login\"");
+        EntityExchangeResult<String> response = client.get().uri("/login").exchange().returnResult(String.class);
+
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getResponseBody()).contains("action=\"/login\"");
     }
 
     private boolean magOpenen(Class<?> pagina) {
