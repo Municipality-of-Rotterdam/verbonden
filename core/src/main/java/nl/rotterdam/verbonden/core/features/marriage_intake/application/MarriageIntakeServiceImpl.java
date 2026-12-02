@@ -168,6 +168,10 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
     @Transactional
     public void updateIntake(UUID dossierId, ChangeIntakeDto dto) {
         HuwelijksDossierEntity e = getWijzigbaarDossier(dossierId);
+        if (e.getCeremonieSoort() != dto.ceremonieSoort()) {
+            // Gekozen datum en tijd gelden mogelijk niet voor de nieuwe ceremonie.
+            afspraakRepository.deleteByDossier_Id(e.getId());
+        }
         e.wijzigCeremonie(dto.registratieType(), dto.ceremonieSoort(), dto.locatieId() != null
                 ? locatieRepository.findById(dto.locatieId()).orElse(null)
                 : null);
