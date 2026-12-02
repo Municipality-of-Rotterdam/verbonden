@@ -255,7 +255,9 @@ public class HuwelijksDossierEntity {
         if (ceremonieSoort != CeremonieSoort.GROOT) {
             this.muziek = false;
         }
-        if (aantalBezoekers != null && (aantalBezoekers < ceremonieSoort.getMinAantalBezoekers()
+        if (ceremonieSoort == CeremonieSoort.KLEIN) {
+            stelAantalBezoekersKleinIn();
+        } else if (aantalBezoekers != null && (aantalBezoekers < ceremonieSoort.getMinAantalBezoekers()
                 || aantalBezoekers > ceremonieSoort.getMaxAantalBezoekers())) {
             this.aantalBezoekers = null;
         }
@@ -267,6 +269,13 @@ public class HuwelijksDossierEntity {
 
     public void wijzigTaal(CeremonieTaal taal) {
         this.taal = taal;
+        if (ceremonieSoort == CeremonieSoort.KLEIN) {
+            stelAantalBezoekersKleinIn();
+        }
+    }
+
+    private void stelAantalBezoekersKleinIn() {
+        this.aantalBezoekers = taal == CeremonieTaal.ANDERS ? 5 : 4;
     }
 
     public Integer getAantalBezoekers() {

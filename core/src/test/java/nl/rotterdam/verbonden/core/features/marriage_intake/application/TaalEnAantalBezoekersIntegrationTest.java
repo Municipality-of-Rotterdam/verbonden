@@ -27,23 +27,25 @@ class TaalEnAantalBezoekersIntegrationTest {
     private MarriageIntakeService marriageIntakeService;
 
     @Test
-    void nieuwDossier_mistTaalEnAantalBezoekers() {
+    void nieuwKleinDossier_heeftStandaardVierBezoekersEnMistTaal() {
         UUID dossierId = maakDossier(CeremonieSoort.KLEIN);
 
         assertThat(marriageIntakeService.findByDossierId(dossierId).ontbrekendeOnderdelen())
-                .contains(OntbrekendOnderdeel.TAAL, OntbrekendOnderdeel.AANTAL_BEZOEKERS);
+                .contains(OntbrekendOnderdeel.TAAL)
+                .doesNotContain(OntbrekendOnderdeel.AANTAL_BEZOEKERS);
+        assertThat(marriageIntakeService.findByDossierId(dossierId).aantalBezoekers()).isEqualTo(4);
     }
 
     @Test
     void taalEnAantalBezoekers_wordenBijHetDossierOpgeslagen() {
-        UUID dossierId = maakDossier(CeremonieSoort.KLEIN);
+        UUID dossierId = maakDossier(CeremonieSoort.MIDDELGROOT);
 
         marriageIntakeService.slaTaalOp(dossierId, CeremonieTaal.FRANS);
-        marriageIntakeService.slaAantalBezoekersOp(dossierId, 5);
+        marriageIntakeService.slaAantalBezoekersOp(dossierId, 6);
 
         var dossier = marriageIntakeService.findByDossierId(dossierId);
         assertThat(dossier.taal()).isEqualTo(CeremonieTaal.FRANS);
-        assertThat(dossier.aantalBezoekers()).isEqualTo(5);
+        assertThat(dossier.aantalBezoekers()).isEqualTo(6);
         assertThat(dossier.ontbrekendeOnderdelen())
                 .doesNotContain(OntbrekendOnderdeel.TAAL, OntbrekendOnderdeel.AANTAL_BEZOEKERS);
     }
@@ -83,7 +85,23 @@ class TaalEnAantalBezoekersIntegrationTest {
         marriageIntakeService.updateIntake(dossierId,
                 new ChangeIntakeDto(RegistratieType.HUWELIJK, CeremonieSoort.KLEIN, null));
 
-        assertThat(marriageIntakeService.findByDossierId(dossierId).aantalBezoekers()).isNull();
+        assertThat(marriageIntakeService.findByDossierId(dossierId).aantalBezoekers()).isEqualTo(4);
+    }
+
+    @Test
+    void kleineCeremonie_volgtTolkkeuzeOokNaWisselenVanCeremonie() {
+        UUID dossierId = maakDossier(CeremonieSoort.MIDDELGROOT);
+        marriageIntakeService.slaTaalOp(dossierId, CeremonieTaal.ANDERS);
+        marriageIntakeService.slaAantalBezoekersOp(dossierId, 8);
+
+        marriageIntakeService.updateIntake(dossierId,
+                new ChangeIntakeDto(RegistratieType.HUWELIJK, CeremonieSoort.KLEIN, null));
+        assertThat(marriageIntakeService.findByDossierId(dossierId).aantalBezoekers()).isEqualTo(5);
+
+        marriageIntakeService.slaTaalOp(dossierId, CeremonieTaal.NEDERLANDS);
+        assertThat(marriageIntakeService.findByDossierId(dossierId).aantalBezoekers()).isEqualTo(4);
+        marriageIntakeService.slaTaalOp(dossierId, CeremonieTaal.ANDERS);
+        assertThat(marriageIntakeService.findByDossierId(dossierId).aantalBezoekers()).isEqualTo(5);
     }
 
     @Test

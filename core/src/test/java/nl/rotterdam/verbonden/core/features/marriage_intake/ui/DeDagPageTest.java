@@ -8,6 +8,8 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieTy
 import nl.rotterdam.verbonden.core.integration_test.BaseWicketTest;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.test.context.support.WithMockUser;
@@ -26,30 +28,20 @@ class DeDagPageTest extends BaseWicketTest {
     @Test
     @WithMockUser(username = "999990007", roles = "BURGER")
     void meldingIsVerborgenTotEenKaartWordtAangeklikt() {
-        startPage(maakDossier(CeremonieSoort.KLEIN));
+        startPage(maakDossier(CeremonieSoort.GROOT));
 
-        tester.assertInvisible(PAGE_BODY + "nietBeschikbaarAlert");
+        tester.assertInvisible(PAGE_BODY + "kaarten:nietBeschikbaarAlert");
     }
 
     @Test
     @WithMockUser(username = "999990007", roles = "BURGER")
-    void kleineCeremonie_klikOpLocatie_legtUitWaaromNietBeschikbaar() {
-        startPage(maakDossier(CeremonieSoort.KLEIN));
-
-        klikOp("locatieLink");
-
-        tester.assertVisible(PAGE_BODY + "nietBeschikbaarAlert");
-        tester.assertContains("Bij een kleine of middelgrote ceremonie kunt u geen trouwlocatie kiezen");
-    }
-
-    @Test
-    @WithMockUser(username = "999990007", roles = "BURGER")
-    void kleineCeremonie_klikOpTrouwambtenaar_legtUitWaaromNietBeschikbaar() {
-        startPage(maakDossier(CeremonieSoort.KLEIN));
+    void groteCeremonie_klikOpTrouwambtenaar_meldtDatKiezenNogNietMogelijkIs() {
+        startPage(maakDossier(CeremonieSoort.GROOT));
 
         klikOp("babsLink");
 
-        tester.assertContains("Bij een kleine of middelgrote ceremonie kunt u geen voorkeur voor een trouwambtenaar opgeven");
+        tester.assertVisible(PAGE_BODY + "kaarten:nietBeschikbaarAlert");
+        tester.assertContains("Het kiezen van een trouwambtenaar is op dit moment nog niet mogelijk");
     }
 
     @Test
@@ -64,16 +56,27 @@ class DeDagPageTest extends BaseWicketTest {
 
     @Test
     @WithMockUser(username = "999990007", roles = "BURGER")
-    void kleineCeremonie_introNoemtDeGratisCeremonieEnDeDagKaarten() {
+    void kleineCeremonie_introNoemtDeGratisCeremonieEnDatumkiezer() {
         startPage(maakDossier(CeremonieSoort.KLEIN));
 
         tester.assertContains("U hebt gekozen voor een gratis ceremonie.");
         tester.assertContains("Die is altijd op maandagochtend in de Felicitatiezaal van het stadhuis.");
         tester.assertContains("De gemeente kiest de trouwambtenaar.");
         tester.assertContains("Kies hieronder een datum en tijd voor de ceremonie. Vul daarna de gegevens in van u en uw partner.");
-        tester.assertContains("Kies uw datum en tijd");
-        tester.assertContains("Kies uw trouwambtenaar");
+        tester.assertContains("rods-date-picker");
+        tester.assertInvisible(PAGE_BODY + "kaarten");
         tester.assertContainsNot("kleine ceremonie");
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = CeremonieSoort.class, names = {"KLEIN", "MIDDELGROOT"})
+    @WithMockUser(username = "999990007", roles = "BURGER")
+    void kleineEnMiddelgroteCeremonieTonenDirectDeDatumkiezer(CeremonieSoort soort) {
+        startPage(maakDossier(soort));
+
+        tester.assertVisible(PAGE_BODY + "datumKiezenPanel");
+        tester.assertInvisible(PAGE_BODY + "kaarten");
+        tester.assertContains("rods-date-picker");
     }
 
     @Test
@@ -82,6 +85,10 @@ class DeDagPageTest extends BaseWicketTest {
         startPage(maakDossier(CeremonieSoort.GROOT));
 
         tester.assertContains("Begin bij het onderdeel dat u het belangrijkst vindt");
+        tester.assertVisible(PAGE_BODY + "kaarten");
+        tester.assertInvisible(PAGE_BODY + "datumKiezenPanel");
+        tester.assertContains("Kies uw datum en tijd");
+        tester.assertContains("Kies uw trouwambtenaar");
     }
 
     @Test
@@ -99,7 +106,8 @@ class DeDagPageTest extends BaseWicketTest {
         tester.assertContains("Kies allebei welke achternaam jullie willen gaan gebruiken.");
         tester.assertContains("Vul de gegevens van uw getuigen in.");
 
-        klikOp("bevestigForm:nogNietCompleetHint:specifiek:onderdelen:5:link");
+        zetNavigatieHeaders();
+        tester.clickLink(PAGE_BODY + "bevestigForm:nogNietCompleetHint:specifiek:onderdelen:5:link");
 
         tester.assertRenderedPage(DeGetuigenPage.class);
     }
@@ -114,7 +122,7 @@ class DeDagPageTest extends BaseWicketTest {
 
     private void klikOp(String linkId) {
         zetNavigatieHeaders();
-        tester.clickLink(PAGE_BODY + linkId);
+        tester.clickLink(PAGE_BODY + "kaarten:" + linkId);
     }
 
     /** Same-origin navigation headers, so the click passes the CSRF check. */
