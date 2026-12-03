@@ -1,11 +1,9 @@
 package nl.rotterdam.verbonden.core.features.dossier_administration.ui;
 
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
-import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import nl.rotterdam.verbonden.core.identity.Roles;
 import nl.rotterdam.verbonden.core.integration_test.BaseWicketTest;
 import nl.rotterdam.verbonden.core.integration_test.CompleetDossierTestData;
-import org.apache.wicket.Component;
 import org.apache.wicket.markup.html.form.TextField;
 import org.apache.wicket.util.visit.IVisit;
 import org.junit.jupiter.api.Test;
@@ -28,55 +26,42 @@ class DossierAdministrationPageTest extends BaseWicketTest {
     private MarriageIntakeService marriageIntakeService;
 
     @Test
-    void ingediendDossier_kanWordenGeaccepteerd() {
+    void ingediendDossier_actiesStaanOpDetailpagina() {
         UUID dossierId = testData.maakCompleetDossier();
         marriageIntakeService.dienIn(dossierId);
 
-        startPageGefilterdOp(dossierId);
+        tester.startPage(DossierDetailPage.class, DossierBeheerBasePage.parametersVoor(dossierId));
+
+        assertThat(tester.getLastResponseAsString())
+                .contains("Accepteren")
+                .contains("Afwijzen");
         tester.assertContains("Ingediend");
-
-        tester.executeAjaxEvent(vindActieButton("accepteerButton"), "click");
-
-        assertThat(marriageIntakeService.findStatus(dossierId)).isEqualTo(DossierStatus.GEACCEPTEERD);
-        tester.assertContains("Geaccepteerd");
     }
 
     @Test
-    void ingediendDossier_kanWordenAfgewezen() {
+    void overzichtToontPartnernamenEnZoektNogOpBsnZonderActiesTeTonen() {
         UUID dossierId = testData.maakCompleetDossier();
         marriageIntakeService.dienIn(dossierId);
 
-        startPageGefilterdOp(dossierId);
-        tester.executeAjaxEvent(vindActieButton("wijsAfButton"), "click");
+        startPageMetZoekterm("999990020");
 
-        assertThat(marriageIntakeService.findStatus(dossierId)).isEqualTo(DossierStatus.AFGEWEZEN);
-        tester.assertContains("Afgewezen");
+        String response = tester.getLastResponseAsString();
+        String tableRows = response.substring(response.indexOf("<tbody>"), response.indexOf("</tbody>"));
+        assertThat(response)
+                .contains("Pieter Jansen")
+                .contains("Chavéliën Dëhlano")
+                .contains("Ingediend")
+                .doesNotContain("Accepteren")
+                .doesNotContain("Afwijzen");
+        assertThat(tableRows).doesNotContain("999990020").doesNotContain("999990032");
     }
 
-    @Test
-    void conceptDossier_toontGeenActies() {
-        UUID dossierId = testData.maakConceptDossier();
-
-        startPageGefilterdOp(dossierId);
-
-        tester.assertContains("Concept");
-        assertThat(tester.getLastResponseAsString()).doesNotContain("Accepteren").doesNotContain("Afwijzen");
-    }
-
-    private void startPageGefilterdOp(UUID dossierId) {
+    private void startPageMetZoekterm(String zoekterm) {
         DossierAdministrationPage page = tester.startPage(DossierAdministrationPage.class);
         page.visitChildren(TextField.class, (TextField<?> veld, IVisit<Void> visit) -> {
-            veld.setDefaultModelObject(dossierId.toString());
+            veld.setDefaultModelObject(zoekterm);
             visit.stop();
         });
         tester.startPage(page);
-    }
-
-    private String vindActieButton(String id) {
-        return tester.getLastRenderedPage().visitChildren((Component component, IVisit<String> visit) -> {
-            if (component.getId().equals(id) && component.isVisibleInHierarchy()) {
-                visit.stop(component.getPageRelativePath());
-            }
-        });
     }
 }

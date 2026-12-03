@@ -130,7 +130,8 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                                 new Label("geboortedatum", datum(getuige.geboortedatum())),
                                 new Label("postcode", getuige.postcode() != null ? getuige.postcode().getValue() : "-"),
                                 new Label("woonplaats", tekst(getuige.woonplaats())),
-                                new Label("land", tekst(getuige.land())));
+                                new Label("land", tekst(getuige.land())),
+                                new Label("bsn", getuige.bsn() != null ? getuige.bsn().getValue() : "-"));
                     }
                 },
 
