@@ -1,6 +1,5 @@
 package nl.rotterdam.verbonden.core.features.marriage_intake.application;
 
-import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BeschikbareLocatiePlanningDto;
 
 import java.time.LocalDate;

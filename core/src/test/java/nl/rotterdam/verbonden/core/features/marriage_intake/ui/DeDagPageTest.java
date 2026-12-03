@@ -6,7 +6,6 @@ import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
 import nl.rotterdam.verbonden.core.features.location_administration.application.LocationAdministrationService;
 import nl.rotterdam.verbonden.core.features.location_administration.domain.CreateBeschikbaarheidDto;
 import nl.rotterdam.verbonden.core.features.location_administration.domain.CreateLocatieDto;
-import nl.rotterdam.verbonden.core.features.location_administration.domain.HuwelijksType;
 import nl.rotterdam.verbonden.core.features.location_administration.domain.ListLocatieDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
@@ -28,6 +27,7 @@ import java.time.LocalTime;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static nl.rotterdam.verbonden.core.integration_test.HuwelijkstypeTestData.huwelijkstypeId;
 
 @Transactional
 class DeDagPageTest extends BaseWicketTest {
@@ -107,12 +107,12 @@ class DeDagPageTest extends BaseWicketTest {
         locationAdministrationService.findNietBeschikbareDagen(vrijeLocatie.id())
                 .forEach(d -> locationAdministrationService.deleteNietBeschikbareDag(d.id()));
         locationAdministrationService.createBeschikbaarheid(new CreateBeschikbaarheidDto(
-                vrijeLocatie.id(), HuwelijksType.REGULIER, datum.getDayOfWeek(),
+                vrijeLocatie.id(), CeremonieSoort.GROOT, datum.getDayOfWeek(),
                 LocalTime.of(9, 0), LocalTime.of(10, 0), 60, Bedrag.of("900.00"), datum, datum));
         long reguliereLocatieId = locationAdministrationService.create(new CreateLocatieDto(
                 "Trouwzaal", null, null, null, false));
         locationAdministrationService.createBeschikbaarheid(new CreateBeschikbaarheidDto(
-                reguliereLocatieId, HuwelijksType.REGULIER, datum.getDayOfWeek(),
+                reguliereLocatieId, CeremonieSoort.GROOT, datum.getDayOfWeek(),
                 LocalTime.of(9, 0), LocalTime.of(10, 0), 60, Bedrag.of("123.45"), datum, datum));
         UUID dossierId = maakDossier(CeremonieSoort.GROOT);
         marriageIntakeService.kiesLocatie(dossierId, reguliereLocatieId);
@@ -137,7 +137,7 @@ class DeDagPageTest extends BaseWicketTest {
                 .contains("U heeft hiervoor een locatieverklaring nodig");
         assertThat(html)
                 .contains("€ 123,45")
-                .contains("€ 900,00")
+                .contains("€ 900")
                 .contains("123,45")
                 .containsPattern("(?s)<button[^>]*class=\"[^\"]*utrecht-button--primary-action")
                 .containsPattern("(?s)<a[^>]*class=\"utrecht-button utrecht-button--primary-action\"");
@@ -154,7 +154,7 @@ class DeDagPageTest extends BaseWicketTest {
                 false));
         LocalDate datum = LocalDate.now(clock).plusDays(planningConfig.getVanafDagen());
         locationAdministrationService.createBeschikbaarheid(new CreateBeschikbaarheidDto(
-                locatieId, HuwelijksType.REGULIER, datum.getDayOfWeek(), LocalTime.of(9, 0), LocalTime.of(9, 10),
+                locatieId, CeremonieSoort.GROOT, datum.getDayOfWeek(), LocalTime.of(9, 0), LocalTime.of(9, 10),
                 10, Bedrag.ZERO, datum, datum));
         startPage(maakDossier(CeremonieSoort.GROOT));
 

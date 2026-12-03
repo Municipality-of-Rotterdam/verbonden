@@ -35,17 +35,16 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.repository.Do
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.AfspraakPlanningService;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.AanmaakKanaal;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierNietWijzigbaarException;
 import nl.rotterdam.verbonden.core.domain.Bedrag;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierSamenvattingDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SidebarExtraItemDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.InternationaleAkteTarief;
-import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SaveGetuigenDto;
-import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SaveVrijeTrouwlocatieDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.TrouwboekjeKeuzeDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.repository.GetuigenRepository;
-import nl.rotterdam.verbonden.core.features.marriage_type_administration.repository.MarriageTypeLocationRepository;
+import nl.rotterdam.verbonden.core.features.marriage_type_administration.repository.MarriageTypeRepository;
 import nl.rotterdam.verbonden.core.features.location_administration.repository.LocatieRepository;
 import nl.rotterdam.verbonden.core.features.trouwboekje_administration.repository.TrouwboekjeRepository;
 import nl.rotterdam.verbonden.core.identity.AuthenticatedUser;
@@ -91,7 +90,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
     private final DossierMailRepository dossierMailRepository;
     private final DossierNotitieRepository dossierNotitieRepository;
     private final GetuigenRepository getuigenRepository;
-    private final MarriageTypeLocationRepository marriageTypeLocationRepository;
+    private final MarriageTypeRepository marriageTypeRepository;
     private final LocatieRepository locatieRepository;
     private final TrouwboekjeRepository trouwboekjeRepository;
     private final MarriageIntakeService marriageIntakeService;
@@ -107,7 +106,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
                                      DossierMailRepository dossierMailRepository,
                                      DossierNotitieRepository dossierNotitieRepository,
                                      GetuigenRepository getuigenRepository,
-                                     MarriageTypeLocationRepository marriageTypeLocationRepository,
+                                     MarriageTypeRepository marriageTypeRepository,
                                      LocatieRepository locatieRepository,
                                      TrouwboekjeRepository trouwboekjeRepository,
                                      MarriageIntakeService marriageIntakeService,
@@ -122,7 +121,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
         this.dossierMailRepository = dossierMailRepository;
         this.dossierNotitieRepository = dossierNotitieRepository;
         this.getuigenRepository = getuigenRepository;
-        this.marriageTypeLocationRepository = marriageTypeLocationRepository;
+        this.marriageTypeRepository = marriageTypeRepository;
         this.locatieRepository = locatieRepository;
         this.trouwboekjeRepository = trouwboekjeRepository;
         this.marriageIntakeService = marriageIntakeService;
@@ -324,26 +323,28 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
 
         String medewerker = medewerker();
         HuwelijksDossierEntity dossier = new HuwelijksDossierEntity(dto.kanaal(), medewerker);
-        if (dto.ceremonieSoort() == CeremonieSoort.GROOT && dto.locatieId() == null) {
+        MarriageTypeEntity type = huwelijkstype(dto.huwelijkstypeId());
+        boolean groot = type.getSoort() == CeremonieSoort.GROOT;
+        if (groot && dto.locatieId() == null) {
             throw new IllegalArgumentException("Kies een trouwlocatie voor een grote ceremonie");
         }
-        TrouwlocatieEntity locatie = dto.locatieId() == null
-                ? locatieVoor(dto.ceremonieSoort())
-                : locatieRepository.findById(dto.locatieId())
-                        .orElseThrow(() -> new IllegalArgumentException("Trouwlocatie niet gevonden: " + dto.locatieId()));
-        if (dto.ceremonieSoort() != CeremonieSoort.GROOT && dto.locatieId() != null) {
+        if (!groot && dto.locatieId() != null) {
             throw new IllegalArgumentException("Kies alleen een locatie bij een grote ceremonie");
         }
         if (dto.taal() == null) {
             throw new IllegalArgumentException("Kies de taal van de ceremonie");
         }
+        TrouwlocatieEntity locatie = dto.locatieId() == null
+                ? locatieVoor(type)
+                : locatieRepository.findById(dto.locatieId())
+                        .orElseThrow(() -> new IllegalArgumentException("Trouwlocatie niet gevonden: " + dto.locatieId()));
         boolean vrijeLocatie = locatie != null && locatie.isVrijeLocatie();
         if (vrijeLocatie != (dto.vrijeTrouwlocatie() != null)) {
             throw new IllegalArgumentException(vrijeLocatie
                     ? "Vul de verplichte gegevens van de vrije trouwlocatie in"
                     : "Vul alleen gegevens van een vrije trouwlocatie in bij de vrije locatie");
         }
-        dossier.wijzigCeremonie(dto.registratieType(), dto.ceremonieSoort(), locatie);
+        dossier.wijzigCeremonie(dto.registratieType(), type, locatie);
         dossier.wijzigTaal(dto.taal());
         dossier.wijzigAantalBezoekers(dto.aantalBezoekers());
         if (vrijeLocatie) {
@@ -408,17 +409,19 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
     public void updateCeremonie(UUID dossierId, ChangeCeremonieDto dto) {
         HuwelijksDossierEntity dossier = getDossier(dossierId);
         DossierSamenvattingDto voor = samenvattingVoorMeerprijs(dossier);
-        if (dto.ceremonieSoort() == CeremonieSoort.GROOT && dto.locatieId() == null) {
+        MarriageTypeEntity type = huwelijkstype(dto.huwelijkstypeId());
+        boolean groot = type.getSoort() == CeremonieSoort.GROOT;
+        if (groot && dto.locatieId() == null) {
             throw new IllegalArgumentException("Kies een trouwlocatie voor een grote ceremonie");
         }
-        if (dto.ceremonieSoort() != CeremonieSoort.GROOT && dto.locatieId() != null) {
+        if (!groot && dto.locatieId() != null) {
             throw new IllegalArgumentException("Kies alleen een locatie bij een grote ceremonie");
         }
         if (dto.taal() == null) {
             throw new IllegalArgumentException("Kies de taal van de ceremonie");
         }
         TrouwlocatieEntity locatie = dto.locatieId() == null
-                ? locatieVoor(dto.ceremonieSoort())
+                ? locatieVoor(type)
                 : locatieRepository.findById(dto.locatieId())
                         .orElseThrow(() -> new IllegalArgumentException("Trouwlocatie niet gevonden: " + dto.locatieId()));
         boolean vrijeLocatie = locatie != null && locatie.isVrijeLocatie();
@@ -427,7 +430,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
                     ? "Vul de verplichte gegevens van de vrije trouwlocatie in"
                     : "Vul alleen gegevens van een vrije trouwlocatie in bij de vrije locatie");
         }
-        dossier.wijzigCeremonie(dto.registratieType(), dto.ceremonieSoort(), locatie);
+        dossier.wijzigCeremonie(dto.registratieType(), type, locatie);
         dossier.wijzigTaal(dto.taal());
         dossier.wijzigAantalBezoekers(dto.aantalBezoekers());
         if (vrijeLocatie) {

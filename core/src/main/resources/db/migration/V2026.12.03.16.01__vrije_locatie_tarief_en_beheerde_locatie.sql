@@ -15,9 +15,9 @@ SELECT 'Vrije locatie',
 WHERE NOT EXISTS (SELECT 1 FROM trouwlocaties WHERE vrije_locatie);
 
 INSERT INTO trouwlocaties_beschikbaarheden
-    (locatie_id, huwelijkstype, dag_van_de_week, start_tijd, eind_tijd,
+    (locatie_id, ceremonie_soort, dag_van_de_week, start_tijd, eind_tijd,
      duur_in_minuten, prijs, ingangsdatum, einddatum)
-SELECT l.id, 'REGULIER', tijden.dag, tijden.van, tijden.tot, 60, tijden.prijs,
+SELECT l.id, 'GROOT', tijden.dag, tijden.van, tijden.tot, 60, tijden.prijs,
        DATE '2016-01-01', DATE '9999-12-31'
 FROM trouwlocaties l
 CROSS JOIN (VALUES

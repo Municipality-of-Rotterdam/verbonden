@@ -8,7 +8,6 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.application.D
 import nl.rotterdam.verbonden.core.features.location_administration.application.LocationAdministrationService;
 import nl.rotterdam.verbonden.core.features.location_administration.domain.CreateBeschikbaarheidDto;
 import nl.rotterdam.verbonden.core.features.location_administration.domain.CreateLocatieDto;
-import nl.rotterdam.verbonden.core.features.location_administration.domain.HuwelijksType;
 import nl.rotterdam.verbonden.core.features.location_administration.domain.ListLocatieDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BeschikbareLocatieDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
@@ -32,6 +31,7 @@ import java.time.LocalTime;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static nl.rotterdam.verbonden.core.integration_test.HuwelijkstypeTestData.huwelijkstypeId;
 
 /**
  * De vrije locatie bij een grote ceremonie: altijd te kiezen, op elk tijdstip binnen een tarief, nooit bezet door
@@ -200,7 +200,7 @@ class VrijeLocatieIntegrationTest {
 
     private UUID maakDossier() {
         return marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, CeremonieSoort.GROOT, null, null));
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.GROOT), null, null));
     }
 
     private long nieuweZaal(String naam) {
@@ -213,7 +213,7 @@ class VrijeLocatieIntegrationTest {
 
     private void maakBeschikbaarheid(long locatieId, LocalTime van, LocalTime tot, int duur, Bedrag prijs) {
         locationAdministrationService.createBeschikbaarheid(new CreateBeschikbaarheidDto(
-                locatieId, HuwelijksType.REGULIER, DayOfWeek.MONDAY, van, tot, duur, prijs, BEGIN, EINDE));
+                locatieId, CeremonieSoort.GROOT, DayOfWeek.MONDAY, van, tot, duur, prijs, BEGIN, EINDE));
     }
 
     private void koppelGroteCeremonieAan(long locatieId) {

@@ -33,8 +33,6 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierNietCo
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.PartnerGegevensDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SidebarExtraItemDto;
-import nl.rotterdam.nl_design_system.wicket.components.form_field_textarea.RdFormFieldTextArea;
-import nl.rotterdam.verbonden.core.domain.Bedrag;
 import nl.rotterdam.verbonden.core.domain.Telefoonnummer;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.VrijeTrouwlocatieDto;
 import org.apache.wicket.AttributeModifier;
@@ -44,7 +42,6 @@ import org.apache.wicket.ajax.AjaxRequestTarget;
 import org.apache.wicket.feedback.ContainerFeedbackMessageFilter;
 import org.apache.wicket.markup.html.WebMarkupContainer;
 import org.apache.wicket.markup.html.basic.Label;
-import org.apache.wicket.markup.html.WebMarkupContainer;
 import org.apache.wicket.markup.html.form.Form;
 import org.apache.wicket.markup.html.form.IFormSubmittingComponent;
 import org.apache.wicket.markup.html.form.LambdaChoiceRenderer;
@@ -107,48 +104,187 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                         .setVisible(dossier.status() == DossierStatus.CONCEPT && !dossier.compleet()),
                 new ActiesForm("actiesForm"),
 
-                new BookmarkablePageLink<>("ceremonieWijzigen", DossierCeremonieUpdatePage.class, dossierParams),
-                new Label("registratieType", dossier.registratieType().getLabel()),
-                new Label("ceremonieSoort", dossier.ceremonieSoort().getLabel()),
-                new Label("ceremoniePrijs", prijs(dossier.ceremoniePrijs())),
-                new Label("locatie", tekst(dossier.locatieNaam())),
-                vrijeLocatieDetails(),
-
-                new BookmarkablePageLink<>("afspraakWijzigen", DossierAfspraakUpdatePage.class, dossierParams),
-                new Label("datumTijdHuwelijk", dossier.datumTijdHuwelijk() != null
-                        ? datumTijd(dossier.datumTijdHuwelijk()) : "Nog niet gekozen"),
-
-                new PartnersListView("partners", dossier.partners()),
-                new Label("partner2NietGekoppeld", "Partner 2 is nog niet aan het dossier gekoppeld.")
-                        .setVisible(dossier.partners().size() < 2),
-
-                new BookmarkablePageLink<>("getuigenWijzigen", DossierGetuigenUpdatePage.class, dossierParams),
-                new Label("getuigenAantal", dossier.getuigen().stream().filter(g -> g.naam() != null).count()
-                        + " van " + dossier.ceremonieSoort().getAantalGetuigen() + " ingevuld"),
-                new ListView<>("getuigen", dossier.getuigen()) {
-                    @Override
-                    protected void populateItem(ListItem<GetuigeDto> item) {
-                        item.add(new Label("naam", tekst(item.getModelObject().naam())));
-                    }
-                },
-
-                new BookmarkablePageLink<>("extrasWijzigen", DossierExtrasUpdatePage.class, dossierParams),
-                new ListView<>("extras", dossier.extras()) {
-                    @Override
-                    protected void populateItem(ListItem<SidebarExtraItemDto> item) {
-                        item.add(new Label("naam", item.getModelObject().naam()),
-                                new Label("prijs", item.getModelObject().prijs() != null
-                                        ? prijs(item.getModelObject().prijs()) : ""));
-                    }
-                },
-                new Label("geenExtras", "Geen extra's gekozen").setVisible(dossier.extras().isEmpty()),
-                new Label("totaalPrijs", prijs(dossier.totaalPrijs())),
-
-                new BestandenListView("bestanden", dossier.bestanden()),
-                new Label("geenBestanden", "Er zijn nog geen bestanden toegevoegd.")
-                        .setVisible(dossier.bestanden().isEmpty()),
-                new BestandToevoegenForm("bestandToevoegenForm")
+                new DossierTabbedPanel("tabs", dossierId, tabs, gekozenTab)
         );
+    }
+
+    /** De inhoud van een tab, als fragment uit de markup van deze pagina. */
+    private class TabInhoud extends DossierTabbedPanel.Tab {
+
+        TabInhoud(DossierTab dossierTab) {
+            super(dossierTab);
+        }
+
+        @Override
+        public WebMarkupContainer getPanel(String panelId) {
+            return switch (getDossierTab()) {
+                case CEREMONIE -> new CeremonieFragment(panelId);
+                case PARTNERS -> new PartnersFragment(panelId);
+                case GETUIGEN -> new GetuigenFragment(panelId);
+                case KOSTEN -> new KostenFragment(panelId);
+                case BESTANDEN -> new BestandenFragment(panelId);
+                case COMMUNICATIE -> new CommunicatieFragment(panelId);
+                case NOTITIES -> new NotitiesFragment(panelId);
+            };
+        }
+    }
+
+    private class CeremonieFragment extends Fragment {
+
+        CeremonieFragment(String id) {
+            super(id, "ceremonieTab", DossierDetailPage.this);
+        }
+
+        @Override
+        protected void onInitialize() {
+            super.onInitialize();
+            PageParameters dossierParams = parametersVoor(dossierId);
+            add(
+                    new BookmarkablePageLink<>("ceremonieWijzigen", DossierCeremonieUpdatePage.class, dossierParams),
+                    new Label("registratieType", dossier.registratieType().getLabel()),
+                    new Label("ceremonieSoort", dossier.ceremonieSoort().getLabel()),
+                    new Label("taal", dossier.taal() != null ? dossier.taal().getLabel() : "Nog niet gekozen"),
+                    new Label("aantalBezoekers", dossier.aantalBezoekers() != null
+                            ? String.valueOf(dossier.aantalBezoekers()) : "Nog niet ingevuld"),
+                    new Label("ceremoniePrijs", prijs(dossier.ceremoniePrijs())),
+                    new Label("locatie", tekst(dossier.locatieNaam())),
+                    vrijeLocatieDetails(),
+
+                    new BookmarkablePageLink<>("afspraakWijzigen", DossierAfspraakUpdatePage.class, dossierParams),
+                    new Label("datumTijdHuwelijk", dossier.datumTijdHuwelijk() != null
+                            ? datumTijd(dossier.datumTijdHuwelijk()) : "Nog niet gekozen")
+            );
+        }
+    }
+
+    private class PartnersFragment extends Fragment {
+
+        PartnersFragment(String id) {
+            super(id, "partnersTab", DossierDetailPage.this);
+        }
+
+        @Override
+        protected void onInitialize() {
+            super.onInitialize();
+            add(
+                    new PartnersListView("partners", dossier.partners()),
+                    new Label("partner2NietGekoppeld", "Partner 2 is nog niet aan het dossier gekoppeld.")
+                            .setVisible(dossier.partners().size() < 2)
+            );
+        }
+    }
+
+    private class GetuigenFragment extends Fragment {
+
+        GetuigenFragment(String id) {
+            super(id, "getuigenTab", DossierDetailPage.this);
+        }
+
+        @Override
+        protected void onInitialize() {
+            super.onInitialize();
+            add(
+                    new BookmarkablePageLink<>("getuigenWijzigen", DossierGetuigenUpdatePage.class,
+                            parametersVoor(dossierId)),
+                    new Label("getuigenAantal", dossier.getuigen().stream().filter(g -> g.naam() != null).count()
+                            + " van " + dossier.ceremonieSoort().getAantalGetuigen() + " ingevuld"),
+                    new GetuigenListView("getuigen", dossier.getuigen())
+            );
+        }
+    }
+
+    private class KostenFragment extends Fragment {
+
+        KostenFragment(String id) {
+            super(id, "kostenTab", DossierDetailPage.this);
+        }
+
+        @Override
+        protected void onInitialize() {
+            super.onInitialize();
+            add(
+                    new BookmarkablePageLink<>("extrasWijzigen", DossierExtrasUpdatePage.class,
+                            parametersVoor(dossierId)),
+                    new ExtrasListView("extras", dossier.extras()),
+                    new Label("geenExtras", "Geen extra's gekozen").setVisible(dossier.extras().isEmpty()),
+                    new Label("totaalPrijs", prijs(dossier.totaalPrijs())),
+
+                    new RdAlert("teVeelBetaald", Model.of(dossier.teVeelBetaald() != null
+                            ? "Er is " + prijs(dossier.teVeelBetaald()) + " meer betaald of te betalen dan het dossier "
+                              + "nu kost. Terugbetalen gaat buiten Verbonden om."
+                            : ""), RdAlertType.WARNING).setVisible(dossier.teVeelBetaald() != null),
+                    new BetalingenListView("betalingen", dossier.betalingen()),
+                    new Label("geenBetalingen", "Er zijn nog geen online betalingen.")
+                            .setVisible(dossier.betalingen().isEmpty()),
+
+                    new BookmarkablePageLink<>("betaalmutatieToevoegen", BetaalmutatieCreatePage.class,
+                            parametersVoor(dossierId))
+                            .setVisible(DossierStatus.BETAALMUTATIES_MOGELIJK.contains(dossier.status())),
+                    new BetaalmutatiesListView("betaalmutaties", dossier.betaalmutaties()),
+                    new Label("geenBetaalmutaties", "Er zijn geen betaalmutaties.")
+                            .setVisible(dossier.betaalmutaties().isEmpty())
+            );
+        }
+    }
+
+    private class BestandenFragment extends Fragment {
+
+        BestandenFragment(String id) {
+            super(id, "bestandenTab", DossierDetailPage.this);
+        }
+
+        @Override
+        protected void onInitialize() {
+            super.onInitialize();
+            BestandToevoegenForm bestandToevoegenForm = new BestandToevoegenForm("bestandToevoegenForm");
+            add(
+                    new BestandenListView("bestanden", dossier.bestanden()),
+                    new Label("geenBestanden", "Er zijn nog geen bestanden toegevoegd.")
+                            .setVisible(dossier.bestanden().isEmpty()),
+                    new WebMarkupContainer("bijlageToevoegen").add(new AjaxEventBehavior("click") {
+                        @Override
+                        protected void onEvent(AjaxRequestTarget target) {
+                            bestandToevoegenForm.open(target);
+                        }
+                    }),
+                    bestandToevoegenForm
+            );
+        }
+    }
+
+    private class CommunicatieFragment extends Fragment {
+
+        CommunicatieFragment(String id) {
+            super(id, "communicatieTab", DossierDetailPage.this);
+        }
+
+        @Override
+        protected void onInitialize() {
+            super.onInitialize();
+            List<ListDossierMailDto> mails = dossierAdministrationService.findMails(dossierId);
+            add(
+                    new MailsListView("mails", mails),
+                    new Label("geenMails", "Er zijn nog geen e-mails verstuurd.").setVisible(mails.isEmpty())
+            );
+        }
+    }
+
+    private class NotitiesFragment extends Fragment {
+
+        NotitiesFragment(String id) {
+            super(id, "notitiesTab", DossierDetailPage.this);
+        }
+
+        @Override
+        protected void onInitialize() {
+            super.onInitialize();
+            List<ListDossierNotitieDto> notities = dossierAdministrationService.findNotities(dossierId);
+            add(
+                    new NotitiesListView("notities", notities),
+                    new Label("geenNotities", "Er zijn nog geen notities toegevoegd.").setVisible(notities.isEmpty()),
+                    new NotitieToevoegenForm("notitieToevoegenForm")
+            );
+        }
     }
 
     private WebMarkupContainer vrijeLocatieDetails() {
@@ -184,7 +320,121 @@ public class DossierDetailPage extends DossierBeheerBasePage {
         @Override
         protected void onSubmit() {
             dossierAdministrationService.keurVrijeTrouwlocatieGoed(dossierId);
-            naarDetailPagina();
+            naarDetailPagina(DossierTab.CEREMONIE);
+        }
+    }
+
+    private static class GetuigenListView extends ListView<DetailGetuigeDto> {
+
+        GetuigenListView(String id, List<DetailGetuigeDto> getuigen) {
+            super(id, getuigen);
+        }
+
+        @Override
+        protected void populateItem(ListItem<DetailGetuigeDto> item) {
+            DetailGetuigeDto getuige = item.getModelObject();
+            item.add(
+                    new Label("titel", "Getuige " + getuige.volgnummer()),
+                    new Label("naam", tekst(getuige.naam())),
+                    new Label("voornamen", tekst(getuige.voornamen())),
+                    new Label("achternaam", tekst(getuige.achternaam())),
+                    new Label("geboortedatum", datum(getuige.geboortedatum())),
+                    new Label("postcode", getuige.postcode() != null ? getuige.postcode().getValue() : "-"),
+                    new Label("woonplaats", tekst(getuige.woonplaats())),
+                    new Label("land", tekst(getuige.land())),
+                    new Label("bsn", getuige.bsn() != null ? getuige.bsn().getValue() : "-")
+            );
+        }
+    }
+
+    private static class ExtrasListView extends ListView<SidebarExtraItemDto> {
+
+        ExtrasListView(String id, List<SidebarExtraItemDto> extras) {
+            super(id, extras);
+        }
+
+        @Override
+        protected void populateItem(ListItem<SidebarExtraItemDto> item) {
+            SidebarExtraItemDto extra = item.getModelObject();
+            item.add(
+                    new Label("naam", extra.naam()),
+                    new Label("prijs", extra.prijs() != null ? prijs(extra.prijs()) : "")
+            );
+        }
+    }
+
+    private class NotitiesListView extends ListView<ListDossierNotitieDto> {
+
+        NotitiesListView(String id, List<ListDossierNotitieDto> notities) {
+            super(id, notities);
+        }
+
+        @Override
+        protected void populateItem(ListItem<ListDossierNotitieDto> item) {
+            ListDossierNotitieDto notitie = item.getModelObject();
+            item.add(
+                    new Label("auteur", notitie.gebruikersnaam()),
+                    new Label("aangemaakt", datumTijd(notitie.aangemaaktOp())),
+                    new Label("tekst", notitie.tekst())
+            );
+        }
+    }
+
+    private class NotitieToevoegenForm extends Form<DossierNotitieFormDto> {
+
+        NotitieToevoegenForm(String id) {
+            super(id, Model.of(new DossierNotitieFormDto()));
+        }
+
+        @Override
+        protected void onInitialize() {
+            super.onInitialize();
+            add(
+                    new RdFormFieldTextArea<>("notitie",
+                            LambdaModel.of(getModel(), DossierNotitieFormDto::getTekst,
+                                    DossierNotitieFormDto::setTekst),
+                            Model.of("Notitie"),
+                            Model.of("Maximaal 1000 tekens."))
+                            .setRequired(true)
+                            .withTextArea((textArea, formField) -> textArea.add(
+                                    AttributeModifier.replace("maxlength", CreateDossierNotitieDto.MAX_LENGTE),
+                                    AttributeModifier.replace("rows", 8))),
+                    new RdButton("toevoegen", Model.of("Notitie toevoegen"))
+            );
+        }
+
+        @Override
+        protected void onSubmit() {
+            try {
+                dossierAdministrationService.createNotitie(dossierId,
+                        new CreateDossierNotitieDto(getModelObject().getTekst()));
+                naarDetailPagina(DossierTab.NOTITIES);
+            } catch (IllegalArgumentException e) {
+                error(e.getMessage());
+            }
+        }
+    }
+
+    private class MailsListView extends ListView<ListDossierMailDto> {
+
+        MailsListView(String id, List<ListDossierMailDto> mails) {
+            super(id, mails);
+        }
+
+        @Override
+        protected void populateItem(ListItem<ListDossierMailDto> item) {
+            ListDossierMailDto mail = item.getModelObject();
+            item.add(
+                    new BookmarkablePageLink<>("bekijken", DossierMailDetailPage.class,
+                            DossierMailDetailPage.parametersVoor(dossierId, mail.id()))
+                            .add(new Label("onderwerp", mail.onderwerp())),
+                    new Label("ontvanger", mail.ontvanger() != null ? mail.ontvanger() : "-"),
+                    new Label("aangemaakt", datumTijd(mail.aangemaaktOp())),
+                    new Label("status", mail.status().getLabel()),
+                    new Label("pogingen", mail.aantalPogingen()),
+                    new Label("laatstePoging", mail.laatstePogingOp() != null ? datumTijd(mail.laatstePogingOp()) : "-"),
+                    new Label("volgendePoging", mail.volgendePogingOp() != null ? datumTijd(mail.volgendePogingOp()) : "-")
+            );
         }
     }
 

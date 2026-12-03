@@ -14,7 +14,11 @@ import java.util.UUID;
 @Repository
 public interface DossierRepository extends JpaRepository<HuwelijksDossierEntity, Long> {
 
-    @EntityGraph(attributePaths = "locatie")
+    /**
+     * Haalt ook de locatie, de vrije trouwlocatie en het huwelijkstype met zijn vaste locatie op: de planning heeft
+     * die allemaal nodig, en zo kost dat geen losse query per relatie.
+     */
+    @EntityGraph(attributePaths = {"locatie", "vrijeTrouwlocatie", "huwelijkstype.location.locatie"})
     Optional<HuwelijksDossierEntity> findByUuid(UUID uuid);
 
     boolean existsByHuwelijkstype_Id(long id);

@@ -71,7 +71,8 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
     private LocationAdministrationService locationAdministrationService;
 
     @Autowired
-    private DossierInzageRepository dossierInzageRepository;
+    private MarriageTypeAdministrationService marriageTypeAdministrationService;
+
 
     @Autowired
     private DossierInzageRepository dossierInzageRepository;
@@ -514,9 +515,9 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         FormTester form = formTester("dossierForm");
         form.select(veld("dossierForm", "kanaal"), 1);
         form.select(veld("dossierForm", "registratieType"), 0);
-        form.select(veld("dossierForm", "ceremonieSoort"), 0);
+        form.select(veld("dossierForm", "huwelijkstype"), 0);
         form.select(veld("dossierForm", "taal"), 0);
-        form.setValue(veld("dossierForm", "aantalBezoekers"), "4");
+        form.setValue(veld("dossierForm", "aantalBezoekers"), "6");
         form.setValue(veld("dossierForm", "bsnPartner1"), "999990007");
         form.setValue(veld("dossierForm", "identiteitPartner1Gecontroleerd"), true);
         form.setValue(veld("dossierForm", "persoonsnummer"), "123-45-6789");
@@ -533,8 +534,10 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         UUID dossierId = marriageIntakeService.findDossierIdByBsn(BSN_PARTNER_1).orElseThrow();
         DossierDetailDto detail = dossierAdministrationService.findDetail(dossierId);
         assertThat(detail.kanaal()).isEqualTo(AanmaakKanaal.VIDEO);
+        assertThat(detail.huwelijkstypeId()).isEqualTo(type.id());
+        assertThat(detail.ceremonieSoort()).isEqualTo(type.soort());
         assertThat(detail.taal()).isEqualTo(CeremonieTaal.NEDERLANDS);
-        assertThat(detail.aantalBezoekers()).isEqualTo(4);
+        assertThat(detail.aantalBezoekers()).isEqualTo(6);
         assertThat(detail.partners()).hasSize(2);
         assertThat(detail.partners().get(1).gegevens().buitenlandsPersoonsnummer())
                 .isEqualTo(new BuitenlandsPersoonsnummer("123-45-6789"));
@@ -561,9 +564,9 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         tester.startPage(DossierCreatePage.class);
         assertThat(tester.getLastResponseAsString()).doesNotContain("Vrije locatie</label>");
         FormTester form = formTester("dossierForm");
-        form.select(veld("dossierForm", "ceremonieSoort"), 2);
+        form.select(veld("dossierForm", "huwelijkstype"), grootHuwelijkstypeIndex());
         tester.addRequestHeader("sec-fetch-site", "same-origin");
-        RdFormFieldSelect<?> ceremonie = (RdFormFieldSelect<?>) tester.getComponentFromLastRenderedPage(pad("ceremonieSoort"));
+        RdFormFieldSelect<?> ceremonie = (RdFormFieldSelect<?>) tester.getComponentFromLastRenderedPage(pad("huwelijkstype"));
         tester.executeAjaxEvent(ceremonie.getInput(), "change");
 
         ListLocatieDto vrijeLocatie = locationAdministrationService.findAllLocaties().stream()
@@ -579,7 +582,7 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         form = formTester("dossierForm");
         form.select(veld("dossierForm", "kanaal"), 0);
         form.select(veld("dossierForm", "registratieType"), 0);
-        form.select(veld("dossierForm", "ceremonieSoort"), 2);
+        form.select(veld("dossierForm", "huwelijkstype"), grootHuwelijkstypeIndex());
         form.select(veld("dossierForm", "taal"), 0);
         form.setValue(veld("dossierForm", "aantalBezoekers"), "6");
         form.select(veld("dossierForm", "locatie"), vrijeLocatieIndex);
@@ -601,7 +604,7 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         form = formTester("dossierForm");
         form.select(veld("dossierForm", "kanaal"), 0);
         form.select(veld("dossierForm", "registratieType"), 0);
-        form.select(veld("dossierForm", "ceremonieSoort"), 2);
+        form.select(veld("dossierForm", "huwelijkstype"), grootHuwelijkstypeIndex());
         form.select(veld("dossierForm", "taal"), 0);
         form.setValue(veld("dossierForm", "aantalBezoekers"), "6");
         form.select(veld("dossierForm", "locatie"), vrijeLocatieIndex);
@@ -628,11 +631,11 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         tester.startPage(DossierCeremonieUpdatePage.class, DossierBeheerBasePage.parametersVoor(dossierId));
 
         FormTester form = formTester("ceremonieForm");
-        form.select(veld("ceremonieForm", "ceremonieSoort"), 2);
+        form.select(veld("ceremonieForm", "huwelijkstype"), grootHuwelijkstypeIndex());
         tester.addRequestHeader("sec-fetch-site", "same-origin");
-        RdFormFieldSelect<?> ceremonieSoort =
-                (RdFormFieldSelect<?>) tester.getComponentFromLastRenderedPage(pad("ceremonieSoort"));
-        tester.executeAjaxEvent(ceremonieSoort.getInput(), "change");
+        RdFormFieldSelect<?> huwelijkstype =
+                (RdFormFieldSelect<?>) tester.getComponentFromLastRenderedPage(pad("huwelijkstype"));
+        tester.executeAjaxEvent(huwelijkstype.getInput(), "change");
 
         ListLocatieDto vrijeLocatie = locationAdministrationService.findAllLocaties().stream()
                 .filter(ListLocatieDto::vrijeLocatie)
@@ -640,7 +643,7 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         int vrijeLocatieIndex = locationAdministrationService.findAllLocaties().indexOf(vrijeLocatie);
         form = formTester("ceremonieForm");
         form.select(veld("ceremonieForm", "registratieType"), 0);
-        form.select(veld("ceremonieForm", "ceremonieSoort"), 2);
+        form.select(veld("ceremonieForm", "huwelijkstype"), grootHuwelijkstypeIndex());
         form.select(veld("ceremonieForm", "taal"), 1);
         form.setValue(veld("ceremonieForm", "aantalBezoekers"), "8");
         form.select(veld("ceremonieForm", "locatie"), vrijeLocatieIndex);
@@ -650,7 +653,7 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
 
         form = formTester("ceremonieForm");
         form.select(veld("ceremonieForm", "registratieType"), 0);
-        form.select(veld("ceremonieForm", "ceremonieSoort"), 2);
+        form.select(veld("ceremonieForm", "huwelijkstype"), grootHuwelijkstypeIndex());
         form.select(veld("ceremonieForm", "taal"), 1);
         form.setValue(veld("ceremonieForm", "aantalBezoekers"), "8");
         form.select(veld("ceremonieForm", "locatie"), vrijeLocatieIndex);
@@ -681,7 +684,7 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         FormTester form = formTester("dossierForm");
         form.select(veld("dossierForm", "kanaal"), 0);
         form.select(veld("dossierForm", "registratieType"), 0);
-        form.select(veld("dossierForm", "ceremonieSoort"), 0);
+        form.select(veld("dossierForm", "huwelijkstype"), 0);
         form.select(veld("dossierForm", "taal"), 0);
         form.setValue(veld("dossierForm", "aantalBezoekers"), "4");
         form.setValue(veld("dossierForm", "bsnPartner1"), "999990007");
@@ -738,5 +741,11 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
                 new BuitenlandsPersoonsnummer("123-45-6789"),
                 new PersoonsgegevensDto("Smith", "John", LocalDate.of(1990, 4, 1), "Boston", "Amerikaanse", "Ongehuwd"),
                 null, null, CeremonieTaal.NEDERLANDS, 4));
+    }
+
+    /** De positie van een huwelijkstype met een grote ceremonie in de keuzelijst: alleen daarbij kies je een locatie. */
+    private int grootHuwelijkstypeIndex() {
+        List<ListMarriageTypeDto> typen = marriageTypeAdministrationService.findAll();
+        return typen.indexOf(typen.stream().filter(t -> t.soort() == CeremonieSoort.GROOT).findFirst().orElseThrow());
     }
 }

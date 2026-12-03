@@ -262,11 +262,12 @@ public class HuwelijksDossierEntity {
      */
     public void wijzigCeremonie(RegistratieType registratieType, MarriageTypeEntity huwelijkstype,
                                 TrouwlocatieEntity locatie) {
+        CeremonieSoort ceremonieSoort = huwelijkstype.getSoort();
         boolean zelfdeVrijeLocatie = ceremonieSoort == CeremonieSoort.GROOT
                 && this.locatie != null && locatie != null
                 && Objects.equals(this.locatie.getId(), locatie.getId());
         this.registratieType = registratieType;
-        this.huwelijkstype = java.util.Objects.requireNonNull(huwelijkstype);
+        this.huwelijkstype = Objects.requireNonNull(huwelijkstype);
         this.locatie = locatie;
         if (!zelfdeVrijeLocatie) {
             this.vrijeTrouwlocatie = null;
@@ -311,7 +312,7 @@ public class HuwelijksDossierEntity {
      * locatie, dan worden de gegevens bijgewerkt.
      */
     public void kiesVrijeTrouwlocatie(TrouwlocatieEntity locatie, SaveVrijeTrouwlocatieDto gegevens) {
-        if (ceremonieSoort != CeremonieSoort.GROOT) {
+        if (getCeremonieSoort() != CeremonieSoort.GROOT) {
             throw new IllegalStateException("Een vrije trouwlocatie is alleen mogelijk bij een grote ceremonie");
         }
         if (locatie == null || !locatie.isVrijeLocatie()) {

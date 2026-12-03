@@ -214,7 +214,7 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
         if (!afspraakPlanningService.findBeschikbareLocaties(dossierId).locatieIds().contains(locatieId)) {
             throw new IllegalStateException("De gekozen locatie is niet beschikbaar voor deze ceremonie");
         }
-        dossier.wijzigCeremonie(dossier.getRegistratieType(), dossier.getCeremonieSoort(), locatie);
+        dossier.wijzigCeremonie(dossier.getRegistratieType(), dossier.getHuwelijkstype(), locatie);
         afspraakPlanningService.verplaatsAfspraakNaarGekozenLocatie(dossierId);
     }
 

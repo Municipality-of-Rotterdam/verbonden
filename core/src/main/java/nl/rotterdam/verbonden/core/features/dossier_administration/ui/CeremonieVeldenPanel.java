@@ -4,9 +4,9 @@ import nl.rotterdam.nl_design_system.wicket.components.form_field_text_input.RdF
 import nl.rotterdam.verbonden.core.administration_common.RdFormFieldSelect;
 import nl.rotterdam.verbonden.core.domain.Telefoonnummer;
 import nl.rotterdam.verbonden.core.features.location_administration.domain.ListLocatieDto;
-import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieTaal;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieType;
+import nl.rotterdam.verbonden.core.features.marriage_type_administration.domain.ListMarriageTypeDto;
 import org.apache.wicket.ajax.AjaxRequestTarget;
 import org.apache.wicket.ajax.form.AjaxFormComponentUpdatingBehavior;
 import org.apache.wicket.markup.html.WebMarkupContainer;
@@ -22,11 +22,14 @@ import java.util.List;
 final class CeremonieVeldenPanel extends Panel {
 
     private final IModel<CeremonieFormDto> model;
+    private final List<ListMarriageTypeDto> huwelijkstypen;
     private final List<ListLocatieDto> alleLocaties;
 
-    CeremonieVeldenPanel(String id, IModel<CeremonieFormDto> model, List<ListLocatieDto> alleLocaties) {
+    CeremonieVeldenPanel(String id, IModel<CeremonieFormDto> model, List<ListMarriageTypeDto> huwelijkstypen,
+                         List<ListLocatieDto> alleLocaties) {
         super(id, model);
         this.model = model;
+        this.huwelijkstypen = huwelijkstypen;
         this.alleLocaties = alleLocaties;
     }
 
@@ -75,13 +78,13 @@ final class CeremonieVeldenPanel extends Panel {
             }
         });
 
-        RdFormFieldSelect<CeremonieSoort> ceremonieSoort = new RdFormFieldSelect<>("ceremonieSoort",
-                LambdaModel.of(model, CeremonieFormDto::getCeremonieSoort, CeremonieFormDto::setCeremonieSoort),
-                Model.of("Ceremonie"),
-                List.of(CeremonieSoort.values()),
-                new LambdaChoiceRenderer<>(CeremonieSoort::getLabel, CeremonieSoort::name))
+        RdFormFieldSelect<ListMarriageTypeDto> huwelijkstype = new RdFormFieldSelect<>("huwelijkstype",
+                LambdaModel.of(model, CeremonieFormDto::getHuwelijkstype, CeremonieFormDto::setHuwelijkstype),
+                Model.of("Huwelijkstype"),
+                huwelijkstypen,
+                new LambdaChoiceRenderer<>(ListMarriageTypeDto::titel, t -> Long.toString(t.id())))
                 .setRequired(true);
-        ceremonieSoort.getInput().add(new AjaxFormComponentUpdatingBehavior("change") {
+        huwelijkstype.getInput().add(new AjaxFormComponentUpdatingBehavior("change") {
             @Override
             protected void onUpdate(AjaxRequestTarget target) {
                 target.add(locatieKeuze);
@@ -92,7 +95,7 @@ final class CeremonieVeldenPanel extends Panel {
                 locatie,
                 vrijeLocatieVelden
         );
-        locatieKeuze.add(new VisibleModelBehavior(model.map(f -> f.getCeremonieSoort() == CeremonieSoort.GROOT)));
+        locatieKeuze.add(new VisibleModelBehavior(model.map(CeremonieFormDto::isGroot)));
 
         add(
                 new RdFormFieldSelect<>("registratieType",
@@ -101,7 +104,7 @@ final class CeremonieVeldenPanel extends Panel {
                         List.of(RegistratieType.values()),
                         new LambdaChoiceRenderer<>(RegistratieType::getLabel, RegistratieType::name))
                         .setRequired(true),
-                ceremonieSoort,
+                huwelijkstype,
                 new RdFormFieldSelect<>("taal",
                         LambdaModel.of(model, CeremonieFormDto::getTaal, CeremonieFormDto::setTaal),
                         Model.of("Taal van de ceremonie"),

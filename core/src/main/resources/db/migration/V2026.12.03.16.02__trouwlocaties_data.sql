@@ -1,4 +1,4 @@
--- Omschrijvingen en foto's van de trouwlocaties uit V19 en van de vrije locatie uit V2026.11.12.09.10.
+-- Omschrijvingen en foto's van de trouwlocaties uit V19 en van de vrije locatie uit V2026.12.03.16.01.
 -- Rijen worden op naam of op de vlag vrije_locatie gevonden: de id's verschillen per database.
 
 UPDATE trouwlocaties

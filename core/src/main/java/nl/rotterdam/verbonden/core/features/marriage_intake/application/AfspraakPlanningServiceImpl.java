@@ -2,7 +2,6 @@ package nl.rotterdam.verbonden.core.features.marriage_intake.application;
 
 import nl.rotterdam.verbonden.core.config.PlanningConfig;
 import nl.rotterdam.verbonden.core.domain.Bedrag;
-import nl.rotterdam.verbonden.core.features.location_administration.domain.HuwelijksType;
 import nl.rotterdam.verbonden.core.features.location_administration.repository.BeschikbaarheidRepository;
 import nl.rotterdam.verbonden.core.features.location_administration.repository.LocatieRepository;
 import nl.rotterdam.verbonden.core.features.location_administration.repository.NietBeschikbareDagRepository;
@@ -80,7 +79,9 @@ class AfspraakPlanningServiceImpl implements AfspraakPlanningService {
     public LocalDate findEersteGelegenheid(long huwelijkstypeId) {
         LocalDate van = vroegsteDatum();
         LocalDate tot = laatsteDatum();
-        Planning planning = laadPlanning(alleLocaties(ceremonieSoort), ceremonieSoort, van, tot, null);
+        MarriageTypeEntity type = marriageTypeRepository.findById(huwelijkstypeId)
+                .orElseThrow(() -> new IllegalArgumentException("Huwelijkstype niet gevonden: " + huwelijkstypeId));
+        Planning planning = laadPlanning(alleLocaties(type), type.getSoort(), van, tot, null);
         for (LocalDate datum = van; !datum.isAfter(tot); datum = datum.plusDays(1)) {
             if (!planning.vrijeTijden(datum).isEmpty()) {
                 return datum;
@@ -122,7 +123,7 @@ class AfspraakPlanningServiceImpl implements AfspraakPlanningService {
         AfspraakEntity afspraak = afspraakRepository.findFirstByDossier_Id(dossier.getId()).orElse(null);
         LocalDate van = afspraak == null ? vroegsteDatum() : afspraak.getDatum();
         LocalDate tot = afspraak == null ? laatsteDatum() : afspraak.getDatum();
-        Planning planning = laadPlanning(alleLocaties(dossier.getCeremonieSoort()), dossier.getCeremonieSoort(),
+        Planning planning = laadPlanning(alleLocaties(dossier.getHuwelijkstype()), dossier.getCeremonieSoort(),
                 van, tot, dossier);
         Set<Long> locatieIds = new HashSet<>();
         Map<Long, Bedrag> prijzen = new HashMap<>();
@@ -243,14 +244,14 @@ class AfspraakPlanningServiceImpl implements AfspraakPlanningService {
     }
 
     /**
-     * De locaties waar een ceremonie van deze soort kan plaatsvinden. Bij een grote ceremonie hoort de vrije locatie
-     * daar altijd bij, ook als de soort aan één vaste locatie is gekoppeld.
+     * De locaties waar een ceremonie van dit huwelijkstype kan plaatsvinden. Bij een grote ceremonie hoort de vrije
+     * locatie daar altijd bij, ook als het huwelijkstype aan één vaste locatie is gekoppeld.
      */
-    private List<TrouwlocatieEntity> alleLocaties(CeremonieSoort ceremonieSoort) {
-        List<TrouwlocatieEntity> locaties = marriageTypeLocationRepository.findByMarriageType_Soort(ceremonieSoort)
-                .map(mapping -> List.of(mapping.getLocatie()))
-                .orElseGet(locatieRepository::findAll);
-        if (ceremonieSoort != CeremonieSoort.GROOT || locaties.stream().anyMatch(TrouwlocatieEntity::isVrijeLocatie)) {
+    private List<TrouwlocatieEntity> alleLocaties(MarriageTypeEntity type) {
+        List<TrouwlocatieEntity> locaties = type.getLocation() != null
+                ? List.of(type.getLocation().getLocatie())
+                : locatieRepository.findAll();
+        if (type.getSoort() != CeremonieSoort.GROOT || locaties.stream().anyMatch(TrouwlocatieEntity::isVrijeLocatie)) {
             return locaties;
         }
         List<TrouwlocatieEntity> metVrijeLocatie = new ArrayList<>(locaties);
@@ -266,7 +267,7 @@ class AfspraakPlanningServiceImpl implements AfspraakPlanningService {
         if (dossier.getCeremonieSoort() == CeremonieSoort.GROOT && dossier.getLocatie() != null) {
             return List.of(dossier.getLocatie());
         }
-        return alleLocaties(dossier.getCeremonieSoort());
+        return alleLocaties(dossier.getHuwelijkstype());
     }
 
     /**
@@ -282,7 +283,7 @@ class AfspraakPlanningServiceImpl implements AfspraakPlanningService {
         List<Long> locatieIds = locaties.stream().map(TrouwlocatieEntity::getId).toList();
 
         Map<Long, List<LocatieBeschikbaarheidEntity>> beschikbaarhedenPerLocatie = beschikbaarheidRepository
-                .findGeldigTussen(locatieIds, type.getSoort(), van, tot).stream()
+                .findGeldigTussen(locatieIds, ceremonieSoort, van, tot).stream()
                 .collect(groupingBy(b -> b.getLocatie().getId(), toUnmodifiableList()));
         Set<LocatieDatum> nietBeschikbaar = nietBeschikbareDagRepository
                 .findByLocatie_IdInAndDatumBetween(locatieIds, van, tot).stream()

@@ -353,13 +353,13 @@ class BeschikbareSlotsIntegrationTest {
         long locatieAnderHuwelijkstype = nieuweZaal("Zaal voor eenvoudig");
         LocalDate maandag = volgendeWeekdag(DayOfWeek.MONDAY);
 
-        maakBeschikbaarheid(locatieOmNegenUur, HuwelijksType.REGULIER, DayOfWeek.MONDAY,
+        maakBeschikbaarheid(locatieOmNegenUur, CeremonieSoort.GROOT, DayOfWeek.MONDAY,
                 LocalTime.of(9, 0), LocalTime.of(9, 10), 10);
-        maakBeschikbaarheid(locatieOmTienUur, HuwelijksType.REGULIER, DayOfWeek.MONDAY,
+        maakBeschikbaarheid(locatieOmTienUur, CeremonieSoort.GROOT, DayOfWeek.MONDAY,
                 LocalTime.of(10, 0), LocalTime.of(10, 10), 10);
-        maakBeschikbaarheid(locatieNietBeschikbaar, HuwelijksType.REGULIER, DayOfWeek.MONDAY,
+        maakBeschikbaarheid(locatieNietBeschikbaar, CeremonieSoort.GROOT, DayOfWeek.MONDAY,
                 LocalTime.of(9, 0), LocalTime.of(9, 10), 10);
-        maakBeschikbaarheid(locatieAnderHuwelijkstype, HuwelijksType.EENVOUDIG, DayOfWeek.MONDAY,
+        maakBeschikbaarheid(locatieAnderHuwelijkstype, CeremonieSoort.MIDDELGROOT, DayOfWeek.MONDAY,
                 LocalTime.of(9, 0), LocalTime.of(9, 10), 10);
         maakNietBeschikbareDag(locatieNietBeschikbaar, maandag, "Gesloten");
 
@@ -590,7 +590,7 @@ class BeschikbareSlotsIntegrationTest {
     void verwijderAfspraak_maaktTijdslotVrijEnVerwijdertDatumUitDossier() {
         long locatieId = vindGekoppeldeLocatieId(CeremonieSoort.KLEIN);
         LocalDate volgendeMaandag = volgendeWeekdag(DayOfWeek.MONDAY);
-        maakBeschikbaarheid(locatieId, HuwelijksType.GRATIS, DayOfWeek.MONDAY,
+        maakBeschikbaarheid(locatieId, CeremonieSoort.KLEIN, DayOfWeek.MONDAY,
                 LocalTime.of(9, 0), LocalTime.of(9, 10), 10);
         UUID dossierId = maakDossier(CeremonieSoort.KLEIN);
         marriageIntakeService.slaAfspraakOp(dossierId, volgendeMaandag, LocalTime.of(9, 0));
@@ -644,7 +644,7 @@ class BeschikbareSlotsIntegrationTest {
         return locationAdministrationService.create(new CreateLocatieDto(naam, null, null, null, false));
     }
 
-    private void maakBeschikbaarheid(long locatieId, HuwelijksType type,
+    private void maakBeschikbaarheid(long locatieId, CeremonieSoort type,
                                      DayOfWeek dag, LocalTime start, LocalTime eind, int duur) {
         locationAdministrationService.createBeschikbaarheid(new CreateBeschikbaarheidDto(
                 locatieId, type, dag, start, eind, duur, Bedrag.ZERO,

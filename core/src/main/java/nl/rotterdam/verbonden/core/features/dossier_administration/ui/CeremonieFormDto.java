@@ -7,6 +7,7 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoor
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieTaal;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieType;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SaveVrijeTrouwlocatieDto;
+import nl.rotterdam.verbonden.core.features.marriage_type_administration.domain.ListMarriageTypeDto;
 
 import java.io.Serializable;
 import java.util.List;
@@ -29,7 +30,8 @@ public class CeremonieFormDto implements Serializable {
         return form;
     }
 
-    public static CeremonieFormDto vanDto(DossierDetailDto dto, List<ListLocatieDto> alleLocaties) {
+    public static CeremonieFormDto vanDto(DossierDetailDto dto, List<ListMarriageTypeDto> huwelijkstypen,
+                                          List<ListLocatieDto> alleLocaties) {
         CeremonieFormDto form = new CeremonieFormDto();
         form.setRegistratieType(dto.registratieType());
         form.setHuwelijkstype(huwelijkstypen.stream().filter(t -> t.id() == dto.huwelijkstypeId())
@@ -49,15 +51,20 @@ public class CeremonieFormDto implements Serializable {
     }
 
     SaveVrijeTrouwlocatieDto naarVrijeTrouwlocatieDto() {
-        if (ceremonieSoort != CeremonieSoort.GROOT || locatie == null || !locatie.vrijeLocatie()) {
+        if (!isGroot() || locatie == null || !locatie.vrijeLocatie()) {
             return null;
         }
         return new SaveVrijeTrouwlocatieDto(vrijeLocatieNaam, vrijeLocatieAdres, vrijeLocatieTelefoonnummer,
                 vrijeLocatieContactpersoon);
     }
 
+    /** Bij een grote ceremonie kiest de medewerker zelf een trouwlocatie. */
+    boolean isGroot() {
+        return huwelijkstype != null && huwelijkstype.soort() == CeremonieSoort.GROOT;
+    }
+
     Long getLocatieId() {
-        return ceremonieSoort == CeremonieSoort.GROOT && locatie != null ? locatie.id() : null;
+        return isGroot() && locatie != null ? locatie.id() : null;
     }
 
     public RegistratieType getRegistratieType() {

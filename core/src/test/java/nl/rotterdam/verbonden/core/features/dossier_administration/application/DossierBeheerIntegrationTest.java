@@ -85,8 +85,8 @@ class DossierBeheerIntegrationTest {
     @Test
     void create_metTweeBsns_koppeltBeidePartnersEnLegtIdentiteitscontroleVast() {
         UUID dossierId = dossierAdministrationService.create(new CreateBalieDossierDto(AanmaakKanaal.BALIE,
-                RegistratieType.HUWELIJK, CeremonieSoort.KLEIN, BSN_PARTNER_1, BSN_PARTNER_2, null, null, null, null,
-                CeremonieTaal.NEDERLANDS, 4));
+                RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), BSN_PARTNER_1, BSN_PARTNER_2,
+                null, null, null, null, CeremonieTaal.NEDERLANDS, 4));
 
         DossierDetailDto detail = dossierAdministrationService.findDetail(dossierId);
         assertThat(detail.kanaal()).isEqualTo(AanmaakKanaal.BALIE);
@@ -110,7 +110,7 @@ class DossierBeheerIntegrationTest {
     @Test
     void create_zonderCeremonietaalWordtGeweigerd() {
         assertThatThrownBy(() -> dossierAdministrationService.create(new CreateBalieDossierDto(AanmaakKanaal.BALIE,
-                RegistratieType.HUWELIJK, CeremonieSoort.KLEIN, BSN_PARTNER_1, BSN_PARTNER_2,
+                RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), BSN_PARTNER_1, BSN_PARTNER_2,
                 null, null, null, null, null, 4)))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("taal");
@@ -122,7 +122,7 @@ class DossierBeheerIntegrationTest {
                 .filter(ListLocatieDto::vrijeLocatie)
                 .findFirst().orElseThrow().id();
         UUID dossierId = dossierAdministrationService.create(new CreateBalieDossierDto(AanmaakKanaal.BALIE,
-                RegistratieType.HUWELIJK, CeremonieSoort.GROOT, BSN_PARTNER_1, BSN_PARTNER_2, null, null,
+                RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.GROOT), BSN_PARTNER_1, BSN_PARTNER_2, null, null,
                 vrijeLocatieId, new SaveVrijeTrouwlocatieDto("Tuinzaal", "Straat 1, Rotterdam",
                         new Telefoonnummer("0101234567"), "Medewerker"), CeremonieTaal.NEDERLANDS, 6));
 
@@ -142,13 +142,13 @@ class DossierBeheerIntegrationTest {
                 .filter(ListLocatieDto::vrijeLocatie)
                 .findFirst().orElseThrow().id();
         UUID dossierId = dossierAdministrationService.create(new CreateBalieDossierDto(AanmaakKanaal.BALIE,
-                RegistratieType.HUWELIJK, CeremonieSoort.GROOT, BSN_PARTNER_1, BSN_PARTNER_2, null, null,
+                RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.GROOT), BSN_PARTNER_1, BSN_PARTNER_2, null, null,
                 vrijeLocatieId, new SaveVrijeTrouwlocatieDto("Tuinzaal", "Straat 1, Rotterdam",
                         new Telefoonnummer("0101234567"), "Medewerker"), CeremonieTaal.NEDERLANDS, 6));
         dossierAdministrationService.keurVrijeTrouwlocatieGoed(dossierId);
 
         dossierAdministrationService.updateCeremonie(dossierId, new ChangeCeremonieDto(
-                RegistratieType.HUWELIJK, CeremonieSoort.GROOT, CeremonieTaal.ENGELS, 8, vrijeLocatieId,
+                RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.GROOT), CeremonieTaal.ENGELS, 8, vrijeLocatieId,
                 new SaveVrijeTrouwlocatieDto("Serre", "Straat 2, Rotterdam",
                         new Telefoonnummer("0107654321"), "Contactpersoon")));
 
@@ -184,7 +184,7 @@ class DossierBeheerIntegrationTest {
     @Test
     void create_bsnNietInBrp_wordtGeweigerd() {
         assertThatThrownBy(() -> dossierAdministrationService.create(new CreateBalieDossierDto(AanmaakKanaal.VIDEO,
-                RegistratieType.HUWELIJK, CeremonieSoort.KLEIN, BSN_NIET_IN_BRP, BSN_PARTNER_2,
+                RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), BSN_NIET_IN_BRP, BSN_PARTNER_2,
                 null, null, null, null, CeremonieTaal.NEDERLANDS, 4)))
                 .isInstanceOf(PartnerNietInBrpException.class);
     }
@@ -194,7 +194,7 @@ class DossierBeheerIntegrationTest {
         testData.maakConceptDossier();
 
         assertThatThrownBy(() -> dossierAdministrationService.create(new CreateBalieDossierDto(AanmaakKanaal.BALIE,
-                RegistratieType.HUWELIJK, CeremonieSoort.KLEIN, BSN_PARTNER_1, CompleetDossierTestData.BSN_PARTNER_1,
+                RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), BSN_PARTNER_1, CompleetDossierTestData.BSN_PARTNER_1,
                 null, null, null, null, CeremonieTaal.NEDERLANDS, 4)))
                 .isInstanceOf(PartnerHeeftAlDossierException.class);
     }
@@ -228,7 +228,7 @@ class DossierBeheerIntegrationTest {
         }
 
         dossierAdministrationService.updateCeremonie(dossierId,
-                new ChangeCeremonieDto(RegistratieType.HUWELIJK, CeremonieSoort.KLEIN,
+                new ChangeCeremonieDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN),
                         CeremonieTaal.NEDERLANDS, 4, null, null));
 
         dossierAdministrationService.dienIn(dossierId);
@@ -477,8 +477,8 @@ class DossierBeheerIntegrationTest {
         long huwelijkstypeId = huwelijkstypeId(marriageIntakeService, CeremonieSoort.MIDDELGROOT);
 
         dossierAdministrationService.updateCeremonie(dossierId,
-                new ChangeCeremonieDto(RegistratieType.HUWELIJK, CeremonieSoort.KLEIN,
-                        CeremonieTaal.ENGELS, 4, null, null));
+                new ChangeCeremonieDto(RegistratieType.HUWELIJK, huwelijkstypeId,
+                        CeremonieTaal.ENGELS, 6, null, null));
 
         DossierDetailDto detail = dossierAdministrationService.findDetail(dossierId);
         assertThat(detail.huwelijkstypeId()).isEqualTo(huwelijkstypeId);
@@ -492,14 +492,14 @@ class DossierBeheerIntegrationTest {
         UUID dossierId = maakDossierMetPartnerZonderBsn();
 
         assertThatThrownBy(() -> dossierAdministrationService.updateCeremonie(dossierId,
-                new ChangeCeremonieDto(RegistratieType.HUWELIJK, CeremonieSoort.KLEIN,
+                new ChangeCeremonieDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN),
                         CeremonieTaal.ENGELS, 9, null, null)))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
     private UUID maakDossierMetPartnerZonderBsn() {
         return dossierAdministrationService.create(new CreateBalieDossierDto(AanmaakKanaal.BALIE,
-                RegistratieType.HUWELIJK, CeremonieSoort.KLEIN, BSN_PARTNER_1, null, PERSOONSNUMMER,
+                RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), BSN_PARTNER_1, null, PERSOONSNUMMER,
                 PERSOONSGEGEVENS, null, null, CeremonieTaal.NEDERLANDS, 4));
     }
 

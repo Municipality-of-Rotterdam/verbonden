@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static nl.rotterdam.verbonden.core.integration_test.HuwelijkstypeTestData.huwelijkstypeId;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.groups.Tuple.tuple;
 
@@ -66,7 +67,7 @@ class DossierIndienenIntegrationTest {
     void vrijeTrouwlocatieVultDeLocatieAanEnVereistVerplichteGegevens() {
         UUID dossierId = marriageIntakeService.create(new CreateDossierDto(
                 RegistratieType.HUWELIJK,
-                CeremonieSoort.GROOT,
+                huwelijkstypeId(marriageIntakeService, CeremonieSoort.GROOT),
                 null,
                 new BurgerServiceNummer("999990019")));
 
