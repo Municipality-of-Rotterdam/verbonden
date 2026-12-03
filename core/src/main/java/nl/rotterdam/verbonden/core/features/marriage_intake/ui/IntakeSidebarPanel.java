@@ -1,6 +1,5 @@
 package nl.rotterdam.verbonden.core.features.marriage_intake.ui;
 
-import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierSamenvattingDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.GetuigeDto;
@@ -85,8 +84,8 @@ public class IntakeSidebarPanel extends GenericPanel<DossierSamenvattingDto> {
                 setVisible(d != null && d.id() != null);
             }
         };
-        IModel<String> ceremonieSoortModel = LambdaModel.of(
-                () -> dossierValue(DossierSamenvattingDto::ceremonieSoort, CeremonieSoort::getLabel));
+        IModel<String> huwelijkstypeModel = LambdaModel.of(
+                () -> dossierValue(DossierSamenvattingDto::huwelijkstypeTitel, Function.identity()));
         IModel<String> ceremoniePrijsModel = LambdaModel.of(() -> {
             DossierSamenvattingDto d = getDossierModelObject();
             if (d == null) {
@@ -98,7 +97,7 @@ public class IntakeSidebarPanel extends GenericPanel<DossierSamenvattingDto> {
             }
             return prijs.format();
         });
-        ceremonieDossierGegevens.add(new Label("ceremonieSoortLabel", ceremonieSoortModel));
+        ceremonieDossierGegevens.add(new Label("ceremonieSoortLabel", huwelijkstypeModel));
         ceremonieDossierGegevens.add(new Label("ceremoniePrijs", ceremoniePrijsModel));
         dossierGegevens.add(ceremonieDossierGegevens);
         dossierGegevens.add(progressIcon("datumStatusIcon", IntakeStep.DE_DAG));

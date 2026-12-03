@@ -13,6 +13,8 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.repository.Do
 import nl.rotterdam.verbonden.core.features.dossier_mail.domain.DossierMailPogingStatus;
 import nl.rotterdam.verbonden.core.features.dossier_mail.domain.DossierMailStatus;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.IntakeMarriageTypeDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.PartnerGegevensDto;
 import nl.rotterdam.verbonden.core.identity.Roles;
 import nl.rotterdam.verbonden.core.integration_test.CompleetDossierTestData;
@@ -93,9 +95,15 @@ class DossierMailIntegrationTest {
 
         DossierMailDto detail = dossierAdministrationService.findMail(dossierId, mails.getFirst().id());
         var partners = marriageIntakeService.findPartnerGegevens(dossierId);
+        CeremonieSoort soort = marriageIntakeService.findByDossierId(dossierId).ceremonieSoort();
+        String huwelijkstype = marriageIntakeService.findAllMarriageTypes().stream()
+                .filter(type -> type.soort() == soort)
+                .map(IntakeMarriageTypeDto::titel)
+                .findFirst().orElseThrow();
         assertThat(detail.afzender()).isEqualTo("Gemeente Rotterdam <noreply@rotterdam.nl>");
         assertThat(detail.inhoud())
-                .contains("Kwik van Willegenburgh", "Kwek van Willegenburgh", "Klein", "Wat gebeurt er nu?")
+                .contains("Kwik van Willegenburgh", "Kwek van Willegenburgh", "Wat gebeurt er nu?")
+                .contains("Ceremonie</td>\n                                <td>" + huwelijkstype + "</td>")
                 .contains("Beste " + eigenNaam(partners.get(0)) + " en " + eigenNaam(partners.get(1)) + ",")
                 .contains("<li>" + eigenNaam(partners.get(0)) + "<br>Gekozen naam: "
                                 + naamMetKeuze(dossierId, 1) + "</li>",

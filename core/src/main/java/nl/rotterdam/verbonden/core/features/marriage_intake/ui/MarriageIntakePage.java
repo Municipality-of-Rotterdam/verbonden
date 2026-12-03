@@ -100,12 +100,13 @@ public class MarriageIntakePage extends IntakeBasePage {
             return () -> {
                 DossierSamenvattingDto d = marriageIntakeService.findByDossierId(dossierId);
                 return new DossierSamenvattingDto(d.id(), registratieType, d.taal(), d.aantalBezoekers(), d.ceremonieSoort(),
+                        d.huwelijkstypeTitel(),
                         d.prijs(), d.datumTijdHuwelijk(), d.huwelijksLocatie(),
                         d.gegevensBevestigd(), d.getuigenBevestigd(), d.getuigenGedeeltelijkIngevuld(), d.extras(), d.extrasDoorlopen(),
                         d.aantalGekozenAchternamen(), d.partnerGekoppeld(), d.totalPrijs(), d.status(), d.ingediendOp(), d.ontbrekendeOnderdelen());
             };
         }
-        return () -> new DossierSamenvattingDto(null, registratieType, taal, null, CeremonieSoort.KLEIN, null, null, null, false, false, false, List.of(), false, 0, false, null,
+        return () -> new DossierSamenvattingDto(null, registratieType, taal, null, CeremonieSoort.KLEIN, null, null, null, null, false, false, false, List.of(), false, 0, false, null,
                 DossierStatus.CONCEPT, null, List.of());
     }
 

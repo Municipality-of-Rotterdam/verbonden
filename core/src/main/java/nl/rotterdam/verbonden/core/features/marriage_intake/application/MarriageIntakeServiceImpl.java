@@ -286,6 +286,7 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
                 e.getTaal(),
                 e.getAantalBezoekers(),
                 e.getCeremonieSoort(),
+                e.getHuwelijkstype().getTitel(),
                 prijs,
                 datumTijdHuwelijk,
                 locatieNaam,

@@ -92,7 +92,7 @@ class MailTemplateTest {
         Map<String, Object> waarden = new HashMap<>();
         waarden.put("aanhef", aanhef);
         waarden.put("registratieType", "Huwelijk");
-        waarden.put("ceremonieSoort", "Klein");
+        waarden.put("huwelijkstype", "Klein");
         waarden.put("taal", "Nederlands");
         waarden.put("aantalBezoekers", "0");
         waarden.put("ceremoniePrijs", "€ 100,00");
