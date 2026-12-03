@@ -16,6 +16,7 @@ import java.util.UUID;
 abstract class DossierBeheerBasePage extends AdministrationBasePage {
 
     static final String DOSSIER_ID = "dossierId";
+    static final String TAB = "tab";
 
     @SpringBean
     protected DossierAdministrationService dossierAdministrationService;
@@ -39,6 +40,11 @@ abstract class DossierBeheerBasePage extends AdministrationBasePage {
         return new PageParameters().set(DOSSIER_ID, dossierId.toString());
     }
 
+    /** De detailpagina van het dossier, met de gegeven tab gekozen. */
+    static PageParameters parametersVoor(UUID dossierId, DossierTab tab) {
+        return parametersVoor(dossierId).set(TAB, tab.getParameterwaarde());
+    }
+
     private static UUID parseDossierId(PageParameters params) {
         try {
             return UUID.fromString(params.get(DOSSIER_ID).toString(""));
@@ -48,9 +54,9 @@ abstract class DossierBeheerBasePage extends AdministrationBasePage {
     }
 
     /**
-     * Terug naar de detailpagina, die het dossier opnieuw laadt.
+     * Terug naar de detailpagina, die het dossier opnieuw laadt, op de tab waar de wijziging te zien is.
      */
-    protected void naarDetailPagina() {
-        setResponsePage(DossierDetailPage.class, parametersVoor(dossierId));
+    protected void naarDetailPagina(DossierTab tab) {
+        setResponsePage(DossierDetailPage.class, parametersVoor(dossierId, tab));
     }
 }

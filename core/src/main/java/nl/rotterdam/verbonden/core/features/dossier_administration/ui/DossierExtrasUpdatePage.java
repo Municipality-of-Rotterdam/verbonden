@@ -27,7 +27,7 @@ public class DossierExtrasUpdatePage extends DossierBeheerBasePage {
         super(params);
         pageBody.add(
                 new Label("titel", "Extra's wijzigen - dossier " + dossierId),
-                new BookmarkablePageLink<>("terugLink", DossierDetailPage.class, parametersVoor(dossierId)),
+                new BookmarkablePageLink<>("terugLink", DossierDetailPage.class, parametersVoor(dossierId, DossierTab.KOSTEN)),
                 new FeedbackPanel("feedback"),
                 new ChangeExtrasForm("extrasForm")
         );
@@ -59,7 +59,7 @@ public class DossierExtrasUpdatePage extends DossierBeheerBasePage {
                             LambdaModel.of(model, ExtrasFormDto::getTrouwboekjeId, ExtrasFormDto::setTrouwboekjeId),
                             Model.of("Trouwboekje"),
                             List.copyOf(trouwboekjes.keySet()),
-                            new LambdaChoiceRenderer<Long>(trouwboekjes::get, String::valueOf))
+                            new LambdaChoiceRenderer<>(trouwboekjes::get, String::valueOf))
                             .setNullValid(true),
                     new RdFormFieldCheckbox("internationaleAkte",
                             LambdaModel.of(model, ExtrasFormDto::isInternationaleAkte, ExtrasFormDto::setInternationaleAkte),
@@ -74,7 +74,7 @@ public class DossierExtrasUpdatePage extends DossierBeheerBasePage {
             ExtrasFormDto f = getModelObject();
             dossierAdministrationService.updateExtras(dossierId, new ChangeExtrasDto(
                     f.isRingenUitwisselen(), f.isMuziek(), f.getTrouwboekjeId(), f.isInternationaleAkte()));
-            naarDetailPagina();
+            naarDetailPagina(DossierTab.KOSTEN);
         }
     }
 }

@@ -29,7 +29,7 @@ public class DossierAfspraakUpdatePage extends DossierBeheerBasePage {
         super(params);
         pageBody.add(
                 new Label("titel", "Datum en tijd wijzigen - dossier " + dossierId),
-                new BookmarkablePageLink<>("terugLink", DossierDetailPage.class, parametersVoor(dossierId)),
+                new BookmarkablePageLink<>("terugLink", DossierDetailPage.class, parametersVoor(dossierId, DossierTab.CEREMONIE)),
                 new Label("huidig", dossier.datumTijdHuwelijk() != null
                         ? DossierDetailPage.datumTijd(dossier.datumTijdHuwelijk()) : "nog niet gekozen"),
                 new FeedbackPanel("feedback"),
@@ -85,7 +85,7 @@ public class DossierAfspraakUpdatePage extends DossierBeheerBasePage {
             AfspraakFormDto f = getModelObject();
             try {
                 dossierAdministrationService.updateAfspraak(dossierId, f.getDatum(), f.getStartTijd());
-                naarDetailPagina();
+                naarDetailPagina(DossierTab.CEREMONIE);
             } catch (IllegalStateException e) {
                 error("Dit tijdslot is intussen niet meer vrij. Kies een andere tijd.");
             }
