@@ -16,3 +16,5 @@ updates:
       # the plugin supports 3.10.
       - dependency-name: "org.apache.maven:apache-maven"
         versions: [">= 3.10.0"]
+      - dependency-name: "de.agilecoders.wicket.webjars:wicket-webjars"
+        versions: [">= 5.0.0"]
