@@ -6,6 +6,7 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoor
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieTaal;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieType;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.VrijeTrouwlocatieDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SidebarExtraItemDto;
 import nl.rotterdam.verbonden.core.domain.Bedrag;
 
@@ -38,7 +39,9 @@ public record DossierDetailDto(
         CeremonieSoort ceremonieSoort,
         CeremonieTaal taal,
         Integer aantalBezoekers,
+        Long locatieId,
         String locatieNaam,
+        VrijeTrouwlocatieDto vrijeTrouwlocatie,
         LocalDateTime datumTijdHuwelijk,
         Bedrag ceremoniePrijs,
         List<DetailPartnerDto> partners,

@@ -11,10 +11,9 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.application.D
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateBalieDossierDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.PartnerHeeftAlDossierException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.PartnerNietInBrpException;
+import nl.rotterdam.verbonden.core.features.location_administration.application.LocationAdministrationService;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.AanmaakKanaal;
-import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieType;
 import nl.rotterdam.verbonden.core.features.marriage_type_administration.application.MarriageTypeAdministrationService;
-import nl.rotterdam.verbonden.core.features.marriage_type_administration.domain.ListMarriageTypeDto;
 import org.apache.wicket.ajax.AjaxRequestTarget;
 import org.apache.wicket.ajax.form.AjaxFormComponentUpdatingBehavior;
 import org.apache.wicket.markup.html.WebMarkupContainer;
@@ -39,6 +38,9 @@ public class DossierCreatePage extends AdministrationBasePage {
 
     @SpringBean
     private DossierAdministrationService dossierAdministrationService;
+
+    @SpringBean
+    private LocationAdministrationService locationAdministrationService;
 
     @SpringBean
     private MarriageTypeAdministrationService marriageTypeAdministrationService;
@@ -103,18 +105,8 @@ public class DossierCreatePage extends AdministrationBasePage {
                             List.of(AanmaakKanaal.BALIE, AanmaakKanaal.VIDEO),
                             new LambdaChoiceRenderer<>(AanmaakKanaal::getLabel, AanmaakKanaal::name))
                             .setRequired(true),
-                    new RdFormFieldSelect<>("registratieType",
-                            LambdaModel.of(model, BalieDossierFormDto::getRegistratieType, BalieDossierFormDto::setRegistratieType),
-                            Model.of("Soort registratie"),
-                            List.of(RegistratieType.values()),
-                            new LambdaChoiceRenderer<>(RegistratieType::getLabel, RegistratieType::name))
-                            .setRequired(true),
-                    new RdFormFieldSelect<>("huwelijkstype",
-                            LambdaModel.of(model, BalieDossierFormDto::getHuwelijkstype, BalieDossierFormDto::setHuwelijkstype),
-                            Model.of("Huwelijkstype"),
-                            marriageTypeAdministrationService.findAll(),
-                            new LambdaChoiceRenderer<>(ListMarriageTypeDto::titel, dto -> Long.toString(dto.id())))
-                            .setRequired(true),
+                    new CeremonieVeldenPanel("ceremonie", model.map(BalieDossierFormDto::getCeremonie),
+                            marriageTypeAdministrationService.findAll(), locationAdministrationService.findAllLocaties()),
                     new RdFormFieldTextInput<>("bsnPartner1",
                             LambdaModel.of(model, BalieDossierFormDto::getBsnPartner1, BalieDossierFormDto::setBsnPartner1),
                             Model.of("BSN"))
@@ -139,12 +131,16 @@ public class DossierCreatePage extends AdministrationBasePage {
             try {
                 UUID dossierId = dossierAdministrationService.create(new CreateBalieDossierDto(
                         f.getKanaal(),
-                        f.getRegistratieType(),
-                        f.getHuwelijkstype().id(),
+                        f.getCeremonie().getRegistratieType(),
+                        f.getCeremonie().getHuwelijkstype().id(),
                         f.getBsnPartner1(),
                         f.isPartner2ZonderBsn() ? null : f.getBsnPartner2(),
                         f.isPartner2ZonderBsn() ? f.getPartner2().getPersoonsnummer() : null,
-                        f.isPartner2ZonderBsn() ? f.getPartner2().naarDto() : null));
+                        f.isPartner2ZonderBsn() ? f.getPartner2().naarDto() : null,
+                        f.getCeremonie().getLocatieId(),
+                        f.getCeremonie().naarVrijeTrouwlocatieDto(),
+                        f.getCeremonie().getTaal(),
+                        f.getCeremonie().getAantalBezoekers()));
                 setResponsePage(DossierDetailPage.class, DossierBeheerBasePage.parametersVoor(dossierId));
             } catch (PartnerNietInBrpException | PartnerHeeftAlDossierException e) {
                 error(e.getMessage());

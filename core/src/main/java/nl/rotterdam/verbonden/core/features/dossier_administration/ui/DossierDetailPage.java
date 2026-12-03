@@ -33,6 +33,8 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierNietCo
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.PartnerGegevensDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SidebarExtraItemDto;
+import nl.rotterdam.verbonden.core.domain.Telefoonnummer;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.VrijeTrouwlocatieDto;
 import org.apache.wicket.AttributeModifier;
 import org.apache.wicket.Component;
 import org.apache.wicket.ajax.AjaxEventBehavior;
@@ -146,6 +148,7 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                             ? String.valueOf(dossier.aantalBezoekers()) : "Nog niet ingevuld"),
                     new Label("ceremoniePrijs", prijs(dossier.ceremoniePrijs())),
                     new Label("locatie", tekst(dossier.locatieNaam())),
+                    vrijeLocatieDetails(),
 
                     new BookmarkablePageLink<>("afspraakWijzigen", DossierAfspraakUpdatePage.class, dossierParams),
                     new Label("datumTijdHuwelijk", dossier.datumTijdHuwelijk() != null
@@ -281,6 +284,43 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                     new Label("geenNotities", "Er zijn nog geen notities toegevoegd.").setVisible(notities.isEmpty()),
                     new NotitieToevoegenForm("notitieToevoegenForm")
             );
+        }
+    }
+
+    private WebMarkupContainer vrijeLocatieDetails() {
+        IModel<VrijeTrouwlocatieDto> vrijeLocatie = Model.of(dossier.vrijeTrouwlocatie());
+        WebMarkupContainer details = new WebMarkupContainer("vrijeLocatieDetails");
+        details.setVisible(vrijeLocatie.getObject() != null);
+        details.add(
+                new Label("vrijeLocatieAdres", vrijeLocatie.map(VrijeTrouwlocatieDto::adres)),
+                new Label("vrijeLocatieTelefoonnummer",
+                        vrijeLocatie.map(VrijeTrouwlocatieDto::telefoonnummer).map(Telefoonnummer::getValue)),
+                new Label("vrijeLocatieContactpersoon",
+                        vrijeLocatie.map(v -> tekst(v.contactpersoon()))),
+                new Label("vrijeLocatieStatus",
+                        vrijeLocatie.map(v -> v.goedgekeurd() ? "Goedgekeurd" : "Nog niet goedgekeurd")),
+                new VrijeLocatieGoedkeurenForm("vrijeLocatieGoedkeurenForm")
+                        .setVisible(vrijeLocatie.getObject() != null && !vrijeLocatie.getObject().goedgekeurd())
+        );
+        return details;
+    }
+
+    private class VrijeLocatieGoedkeurenForm extends Form<Void> {
+
+        VrijeLocatieGoedkeurenForm(String id) {
+            super(id);
+        }
+
+        @Override
+        protected void onInitialize() {
+            super.onInitialize();
+            add(new RdButton("goedkeuren", Model.of("Vrije locatie goedkeuren")));
+        }
+
+        @Override
+        protected void onSubmit() {
+            dossierAdministrationService.keurVrijeTrouwlocatieGoed(dossierId);
+            naarDetailPagina(DossierTab.CEREMONIE);
         }
     }
 

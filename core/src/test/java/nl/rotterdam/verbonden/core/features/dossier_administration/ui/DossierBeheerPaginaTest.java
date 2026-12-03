@@ -5,6 +5,7 @@ import nl.rotterdam.verbonden.core.domain.BijlageOpmerking;
 import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
 import nl.rotterdam.verbonden.core.administration_common.RdFormFieldSelect;
 import nl.rotterdam.verbonden.core.domain.Postcode;
+import nl.rotterdam.verbonden.core.domain.Telefoonnummer;
 import nl.rotterdam.verbonden.core.features.dossier_administration.application.DossierAdministrationService;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ChangeGetuigeDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateBalieDossierDto;
@@ -16,9 +17,12 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.domain.Inzage
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierNotitieDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.PersoonsgegevensDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.repository.DossierInzageRepository;
+import nl.rotterdam.verbonden.core.features.location_administration.domain.ListLocatieDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
+import nl.rotterdam.verbonden.core.features.location_administration.application.LocationAdministrationService;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.AanmaakKanaal;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieTaal;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieType;
 import nl.rotterdam.verbonden.core.features.marriage_type_administration.application.MarriageTypeAdministrationService;
 import nl.rotterdam.verbonden.core.features.marriage_type_administration.domain.ChangeMarriageTypeDto;
@@ -27,6 +31,9 @@ import nl.rotterdam.verbonden.core.features.marriage_type_administration.ui.Marr
 import nl.rotterdam.verbonden.core.identity.Roles;
 import nl.rotterdam.verbonden.core.integration_test.BaseWicketTest;
 import nl.rotterdam.verbonden.core.integration_test.CompleetDossierTestData;
+import nl.rotterdam.nl_design_system.wicket.components.form_field_text_input.RdFormFieldTextInput;
+import org.apache.wicket.Component;
+import org.apache.wicket.feedback.FeedbackMessage;
 import org.apache.wicket.util.file.File;
 import org.apache.wicket.util.tester.FormTester;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
@@ -44,6 +51,7 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -62,7 +70,11 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
     private MarriageIntakeService marriageIntakeService;
 
     @Autowired
+    private LocationAdministrationService locationAdministrationService;
+
+    @Autowired
     private MarriageTypeAdministrationService marriageTypeAdministrationService;
+
 
     @Autowired
     private DossierInzageRepository dossierInzageRepository;
@@ -506,6 +518,8 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         form.select(veld("dossierForm", "kanaal"), 1);
         form.select(veld("dossierForm", "registratieType"), 0);
         form.select(veld("dossierForm", "huwelijkstype"), 0);
+        form.select(veld("dossierForm", "taal"), 0);
+        form.setValue(veld("dossierForm", "aantalBezoekers"), "6");
         form.setValue(veld("dossierForm", "bsnPartner1"), "999990007");
         form.setValue(veld("dossierForm", "identiteitPartner1Gecontroleerd"), true);
         form.setValue(veld("dossierForm", "persoonsnummer"), "123-45-6789");
@@ -524,9 +538,177 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         assertThat(detail.kanaal()).isEqualTo(AanmaakKanaal.VIDEO);
         assertThat(detail.huwelijkstypeId()).isEqualTo(type.id());
         assertThat(detail.ceremonieSoort()).isEqualTo(type.soort());
+        assertThat(detail.taal()).isEqualTo(CeremonieTaal.NEDERLANDS);
+        assertThat(detail.aantalBezoekers()).isEqualTo(6);
         assertThat(detail.partners()).hasSize(2);
         assertThat(detail.partners().get(1).gegevens().buitenlandsPersoonsnummer())
                 .isEqualTo(new BuitenlandsPersoonsnummer("123-45-6789"));
+    }
+
+    @Test
+    void beheerpagina_isNederlandsOokAlsDeSessieEenAndereTaalHeeft() {
+        tester.getSession().setLocale(Locale.ENGLISH);
+        tester.startPage(DossierCreatePage.class);
+
+        FormTester form = formTester("dossierForm");
+        tester.addRequestHeader("sec-fetch-site", "same-origin");
+        form.submit(veld("dossierForm", "aanmaken"));
+
+        assertThat(tester.getMessages(FeedbackMessage.ERROR))
+                .extracting(String::valueOf)
+                .isNotEmpty()
+                .allSatisfy(m -> assertThat(m).doesNotContain("required"))
+                .anySatisfy(m -> assertThat(m).contains("verplicht"));
+    }
+
+    @Test
+    void aanmaakPagina_maaktDossierMetVrijeLocatie() {
+        tester.startPage(DossierCreatePage.class);
+        assertThat(tester.getLastResponseAsString()).doesNotContain("Vrije locatie</label>");
+        FormTester form = formTester("dossierForm");
+        form.select(veld("dossierForm", "huwelijkstype"), grootHuwelijkstypeIndex());
+        tester.addRequestHeader("sec-fetch-site", "same-origin");
+        RdFormFieldSelect<?> ceremonie = (RdFormFieldSelect<?>) tester.getComponentFromLastRenderedPage(pad("huwelijkstype"));
+        tester.executeAjaxEvent(ceremonie.getInput(), "change");
+
+        ListLocatieDto vrijeLocatie = locationAdministrationService.findAllLocaties().stream()
+                .filter(ListLocatieDto::vrijeLocatie)
+                .findFirst().orElseThrow();
+        int vrijeLocatieIndex = locationAdministrationService.findAllLocaties().indexOf(vrijeLocatie);
+        form = formTester("dossierForm");
+        form.select(veld("dossierForm", "locatie"), vrijeLocatieIndex);
+        RdFormFieldSelect<?> locatie = (RdFormFieldSelect<?>) tester.getComponentFromLastRenderedPage(pad("locatie"));
+        tester.executeAjaxEvent(locatie.getInput(), "change");
+        assertThat(tester.getLastResponseAsString()).contains("Naam van de locatie");
+
+        form = formTester("dossierForm");
+        form.select(veld("dossierForm", "kanaal"), 0);
+        form.select(veld("dossierForm", "registratieType"), 0);
+        form.select(veld("dossierForm", "huwelijkstype"), grootHuwelijkstypeIndex());
+        form.select(veld("dossierForm", "taal"), 0);
+        form.setValue(veld("dossierForm", "aantalBezoekers"), "6");
+        form.select(veld("dossierForm", "locatie"), vrijeLocatieIndex);
+        form.setValue(veld("dossierForm", "bsnPartner1"), "999990007");
+        form.setValue(veld("dossierForm", "bsnPartner2"), "999990019");
+        form.setValue(veld("dossierForm", "identiteitPartner1Gecontroleerd"), true);
+        form.setValue(veld("dossierForm", "identiteitPartner2Gecontroleerd"), true);
+        tester.addRequestHeader("sec-fetch-site", "same-origin");
+        form.submit(veld("dossierForm", "aanmaken"));
+
+        tester.assertRenderedPage(DossierCreatePage.class);
+        assertThat(tester.getMessages(FeedbackMessage.ERROR))
+                .extracting(String::valueOf)
+                .anySatisfy(m -> assertThat(m).contains("Naam van de locatie", "verplicht"))
+                .anySatisfy(m -> assertThat(m).contains("Adres van de locatie", "verplicht"))
+                .anySatisfy(m -> assertThat(m).contains("Telefoonnummer van de locatie", "verplicht"));
+        assertThat(marriageIntakeService.findDossierIdByBsn(BSN_PARTNER_1)).isEmpty();
+
+        form = formTester("dossierForm");
+        form.select(veld("dossierForm", "kanaal"), 0);
+        form.select(veld("dossierForm", "registratieType"), 0);
+        form.select(veld("dossierForm", "huwelijkstype"), grootHuwelijkstypeIndex());
+        form.select(veld("dossierForm", "taal"), 0);
+        form.setValue(veld("dossierForm", "aantalBezoekers"), "6");
+        form.select(veld("dossierForm", "locatie"), vrijeLocatieIndex);
+        form.setValue(veld("dossierForm", "bsnPartner1"), "999990007");
+        form.setValue(veld("dossierForm", "bsnPartner2"), "999990019");
+        form.setValue(veld("dossierForm", "identiteitPartner1Gecontroleerd"), true);
+        form.setValue(veld("dossierForm", "identiteitPartner2Gecontroleerd"), true);
+        form.setValue(veld("dossierForm", "vrijeLocatieNaam"), "Tuinzaal");
+        form.setValue(veld("dossierForm", "vrijeLocatieAdres"), "Straat 1, Rotterdam");
+        form.setValue(veld("dossierForm", "vrijeLocatieTelefoonnummer"), "0101234567");
+        tester.addRequestHeader("sec-fetch-site", "same-origin");
+        form.submit(veld("dossierForm", "aanmaken"));
+
+        tester.assertNoErrorMessage();
+        tester.assertRenderedPage(DossierDetailPage.class);
+        UUID dossierId = marriageIntakeService.findDossierIdByBsn(BSN_PARTNER_1).orElseThrow();
+        assertThat(dossierAdministrationService.findDetail(dossierId).vrijeTrouwlocatie().naam())
+                .isEqualTo("Tuinzaal");
+    }
+
+    @Test
+    void aanmaakPagina_ongeldigTelefoonnummerVrijeLocatie_toontFoutBijVerlatenVanHetVeld() {
+        tester.startPage(DossierCreatePage.class);
+        FormTester form = formTester("dossierForm");
+        form.select(veld("dossierForm", "huwelijkstype"), grootHuwelijkstypeIndex());
+        tester.addRequestHeader("sec-fetch-site", "same-origin");
+        RdFormFieldSelect<?> huwelijkstype = (RdFormFieldSelect<?>) tester.getComponentFromLastRenderedPage(pad("huwelijkstype"));
+        tester.executeAjaxEvent(huwelijkstype.getInput(), "change");
+
+        List<ListLocatieDto> locaties = locationAdministrationService.findAllLocaties();
+        int vrijeLocatieIndex = locaties.indexOf(locaties.stream()
+                .filter(ListLocatieDto::vrijeLocatie)
+                .findFirst().orElseThrow());
+        form = formTester("dossierForm");
+        form.select(veld("dossierForm", "locatie"), vrijeLocatieIndex);
+        tester.addRequestHeader("sec-fetch-site", "same-origin");
+        RdFormFieldSelect<?> locatie = (RdFormFieldSelect<?>) tester.getComponentFromLastRenderedPage(pad("locatie"));
+        tester.executeAjaxEvent(locatie.getInput(), "change");
+
+        form = formTester("dossierForm");
+        form.setValue(veld("dossierForm", "vrijeLocatieTelefoonnummer"), "geen nummer");
+        tester.addRequestHeader("sec-fetch-site", "same-origin");
+        tester.executeAjaxEvent(telefoonnummerVrijeLocatie(), "change");
+        assertThat(tester.getLastResponseAsString()).contains("Geef een geldig telefoonnummer op");
+
+        form = formTester("dossierForm");
+        form.setValue(veld("dossierForm", "vrijeLocatieTelefoonnummer"), "0101234567");
+        tester.addRequestHeader("sec-fetch-site", "same-origin");
+        tester.executeAjaxEvent(telefoonnummerVrijeLocatie(), "change");
+        assertThat(tester.getLastResponseAsString()).doesNotContain("Geef een geldig telefoonnummer op");
+    }
+
+    @Test
+    void ceremonieWijzigenPaginaKanAlleCeremoniegegevensAanpassen() {
+        UUID dossierId = maakDossierMetPartnerZonderBsn();
+        tester.startPage(DossierCeremonieUpdatePage.class, DossierBeheerBasePage.parametersVoor(dossierId));
+
+        FormTester form = formTester("ceremonieForm");
+        form.select(veld("ceremonieForm", "huwelijkstype"), grootHuwelijkstypeIndex());
+        tester.addRequestHeader("sec-fetch-site", "same-origin");
+        RdFormFieldSelect<?> huwelijkstype =
+                (RdFormFieldSelect<?>) tester.getComponentFromLastRenderedPage(pad("huwelijkstype"));
+        tester.executeAjaxEvent(huwelijkstype.getInput(), "change");
+
+        ListLocatieDto vrijeLocatie = locationAdministrationService.findAllLocaties().stream()
+                .filter(ListLocatieDto::vrijeLocatie)
+                .findFirst().orElseThrow();
+        int vrijeLocatieIndex = locationAdministrationService.findAllLocaties().indexOf(vrijeLocatie);
+        form = formTester("ceremonieForm");
+        form.select(veld("ceremonieForm", "registratieType"), 0);
+        form.select(veld("ceremonieForm", "huwelijkstype"), grootHuwelijkstypeIndex());
+        form.select(veld("ceremonieForm", "taal"), 1);
+        form.setValue(veld("ceremonieForm", "aantalBezoekers"), "8");
+        form.select(veld("ceremonieForm", "locatie"), vrijeLocatieIndex);
+        RdFormFieldSelect<?> locatie =
+                (RdFormFieldSelect<?>) tester.getComponentFromLastRenderedPage(pad("locatie"));
+        tester.executeAjaxEvent(locatie.getInput(), "change");
+
+        form = formTester("ceremonieForm");
+        form.select(veld("ceremonieForm", "registratieType"), 0);
+        form.select(veld("ceremonieForm", "huwelijkstype"), grootHuwelijkstypeIndex());
+        form.select(veld("ceremonieForm", "taal"), 1);
+        form.setValue(veld("ceremonieForm", "aantalBezoekers"), "8");
+        form.select(veld("ceremonieForm", "locatie"), vrijeLocatieIndex);
+        form.setValue(veld("ceremonieForm", "vrijeLocatieNaam"), "Serre");
+        form.setValue(veld("ceremonieForm", "vrijeLocatieAdres"), "Straat 2, Rotterdam");
+        form.setValue(veld("ceremonieForm", "vrijeLocatieTelefoonnummer"), "0107654321");
+        form.setValue(veld("ceremonieForm", "vrijeLocatieContactpersoon"), "Contactpersoon");
+        tester.addRequestHeader("sec-fetch-site", "same-origin");
+        form.submit(veld("ceremonieForm", "opslaan"));
+
+        tester.assertNoErrorMessage();
+        tester.assertRenderedPage(DossierDetailPage.class);
+        DossierDetailDto detail = dossierAdministrationService.findDetail(dossierId);
+        assertThat(detail.registratieType()).isEqualTo(RegistratieType.HUWELIJK);
+        assertThat(detail.ceremonieSoort()).isEqualTo(CeremonieSoort.GROOT);
+        assertThat(detail.taal()).isEqualTo(CeremonieTaal.ENGELS);
+        assertThat(detail.aantalBezoekers()).isEqualTo(8);
+        assertThat(detail.vrijeTrouwlocatie().naam()).isEqualTo("Serre");
+        assertThat(detail.vrijeTrouwlocatie().adres()).isEqualTo("Straat 2, Rotterdam");
+        assertThat(detail.vrijeTrouwlocatie().telefoonnummer()).isEqualTo(new Telefoonnummer("0107654321"));
+        assertThat(detail.vrijeTrouwlocatie().contactpersoon()).isEqualTo("Contactpersoon");
     }
 
     @Test
@@ -537,6 +719,8 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         form.select(veld("dossierForm", "kanaal"), 0);
         form.select(veld("dossierForm", "registratieType"), 0);
         form.select(veld("dossierForm", "huwelijkstype"), 0);
+        form.select(veld("dossierForm", "taal"), 0);
+        form.setValue(veld("dossierForm", "aantalBezoekers"), "4");
         form.setValue(veld("dossierForm", "bsnPartner1"), "999990007");
         form.setValue(veld("dossierForm", "bsnPartner2"), "999990019");
         tester.addRequestHeader("sec-fetch-site", "same-origin");
@@ -589,6 +773,18 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         return dossierAdministrationService.create(new CreateBalieDossierDto(AanmaakKanaal.BALIE,
                 RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), BSN_PARTNER_1, null,
                 new BuitenlandsPersoonsnummer("123-45-6789"),
-                new PersoonsgegevensDto("Smith", "John", LocalDate.of(1990, 4, 1), "Boston", "Amerikaanse", "Ongehuwd")));
+                new PersoonsgegevensDto("Smith", "John", LocalDate.of(1990, 4, 1), "Boston", "Amerikaanse", "Ongehuwd"),
+                null, null, CeremonieTaal.NEDERLANDS, 4));
+    }
+
+    /** De positie van een huwelijkstype met een grote ceremonie in de keuzelijst: alleen daarbij kies je een locatie. */
+    private Component telefoonnummerVrijeLocatie() {
+        return ((RdFormFieldTextInput<?>) tester.getComponentFromLastRenderedPage(pad("vrijeLocatieTelefoonnummer")))
+                .getTextField();
+    }
+
+    private int grootHuwelijkstypeIndex() {
+        List<ListMarriageTypeDto> typen = marriageTypeAdministrationService.findAll();
+        return typen.indexOf(typen.stream().filter(t -> t.soort() == CeremonieSoort.GROOT).findFirst().orElseThrow());
     }
 }

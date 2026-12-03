@@ -1,5 +1,7 @@
 package nl.rotterdam.verbonden.core.features.marriage_intake.application;
 
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BeschikbareLocatiePlanningDto;
+
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -33,6 +35,10 @@ public interface AfspraakPlanningService {
      */
     List<LocalDateTime> findAllBeschikbareSlots(UUID dossierId);
 
+    BeschikbareLocatiePlanningDto findBeschikbareLocaties(UUID dossierId);
+
+    void verplaatsAfspraakNaarGekozenLocatie(UUID dossierId);
+
     List<LocalTime> findBeschikbareTijden(UUID dossierId, LocalDate datum);
 
     /**
@@ -41,4 +47,6 @@ public interface AfspraakPlanningService {
      * @throws IllegalStateException wanneer er op dat moment geen vrij tijdslot is
      */
     void boekAfspraak(UUID dossierId, LocalDate datum, LocalTime startTijd);
+
+    void verwijderAfspraak(UUID dossierId);
 }
