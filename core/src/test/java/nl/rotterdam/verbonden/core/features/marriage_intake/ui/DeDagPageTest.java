@@ -1,5 +1,6 @@
 package nl.rotterdam.verbonden.core.features.marriage_intake.ui;
 
+import nl.rotterdam.nl_design_system.wicket.components.form_field_text_input.RdFormFieldTextInput;
 import nl.rotterdam.verbonden.core.config.PlanningConfig;
 import nl.rotterdam.verbonden.core.domain.Bedrag;
 import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
@@ -12,6 +13,7 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoor
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CreateDossierDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieType;
 import nl.rotterdam.verbonden.core.integration_test.BaseWicketTest;
+import org.apache.wicket.Component;
 import org.apache.wicket.util.tester.FormTester;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
 import org.jsoup.Jsoup;
@@ -198,6 +200,30 @@ class DeDagPageTest extends BaseWicketTest {
 
         tester.assertRenderedPage(DeDagPage.class);
         assertThat(marriageIntakeService.findByDossierId(dossierId).huwelijksLocatie()).isEqualTo("Tuinzaal");
+    }
+
+    @Test
+    @WithMockUser(username = "999990007", roles = "BURGER")
+    void vrijeLocatie_ongeldigTelefoonnummer_toontFoutBijVerlatenVanHetVeld() {
+        startPage(maakDossier(CeremonieSoort.GROOT));
+        klikOp("locatieLink");
+
+        FormTester form = formTester("vrijeTrouwlocatieForm");
+        form.setValue(veld("vrijeTrouwlocatieForm", "telefoonnummer"), "+316304138411a");
+        tester.addRequestHeader("sec-fetch-site", "same-origin");
+        tester.executeAjaxEvent(telefoonnummerVrijeLocatie(), "change");
+        assertThat(tester.getLastResponseAsString()).contains("Geef een geldig telefoonnummer op");
+
+        form = formTester("vrijeTrouwlocatieForm");
+        form.setValue(veld("vrijeTrouwlocatieForm", "telefoonnummer"), "0101234567");
+        tester.addRequestHeader("sec-fetch-site", "same-origin");
+        tester.executeAjaxEvent(telefoonnummerVrijeLocatie(), "change");
+        assertThat(tester.getLastResponseAsString()).doesNotContain("Geef een geldig telefoonnummer op");
+    }
+
+    private Component telefoonnummerVrijeLocatie() {
+        return ((RdFormFieldTextInput<?>) tester.getComponentFromLastRenderedPage(pad("telefoonnummer")))
+                .getTextField();
     }
 
     @Test

@@ -8,6 +8,7 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.application.Marriage
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BeschikbareLocatieDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierSamenvattingDto;
+import nl.rotterdam.verbonden.core.ui.ToonValidatieBijWijziging;
 import org.apache.wicket.AttributeModifier;
 import org.apache.wicket.RestartResponseException;
 import org.apache.wicket.markup.html.basic.Label;
@@ -190,18 +191,21 @@ public class LocatieKiezenPage extends IntakeBasePage {
             kiesVrijeLocatie.setAppearance(RdButtonAppearance.PRIMARY_ACTION);
             RdFormFieldTextInput<String> naam = new RdFormFieldTextInput<>("naam",
                     LambdaModel.of(model, VrijeTrouwlocatieFormDto::getNaam, VrijeTrouwlocatieFormDto::setNaam),
-                    new ResourceModel("locatie.kiezen.vrije.naam")).setRequired(true);
+                    new ResourceModel("locatie.kiezen.vrije.naam")).setRequired(true)
+                    .withTextInput(ToonValidatieBijWijziging::opTekstveld);
             naam.getTextField().add(AttributeModifier.replace("required", "required"));
             RdFormFieldTextInput<String> adres = new RdFormFieldTextInput<>("adres",
                     LambdaModel.of(model, VrijeTrouwlocatieFormDto::getAdres, VrijeTrouwlocatieFormDto::setAdres),
-                    new ResourceModel("locatie.kiezen.vrije.adres")).setRequired(true);
+                    new ResourceModel("locatie.kiezen.vrije.adres")).setRequired(true)
+                    .withTextInput(ToonValidatieBijWijziging::opTekstveld);
             adres.getTextField().add(AttributeModifier.replace("required", "required"));
             RdFormFieldTextInput<Telefoonnummer> telefoonnummer = new RdFormFieldTextInput<>("telefoonnummer",
                     LambdaModel.of(model, VrijeTrouwlocatieFormDto::getTelefoonnummer,
                             VrijeTrouwlocatieFormDto::setTelefoonnummer),
                     new ResourceModel("locatie.kiezen.vrije.telefoonnummer"))
                     .setModelType(Telefoonnummer.class)
-                    .setRequired(true);
+                    .setRequired(true)
+                    .withTextInput(ToonValidatieBijWijziging::opTekstveld);
             telefoonnummer.getTextField().add(AttributeModifier.replace("required", "required"));
             add(
                     naam,
@@ -210,7 +214,8 @@ public class LocatieKiezenPage extends IntakeBasePage {
                     new RdFormFieldTextInput<>("contactpersoon",
                             LambdaModel.of(model, VrijeTrouwlocatieFormDto::getContactpersoon,
                                     VrijeTrouwlocatieFormDto::setContactpersoon),
-                            new ResourceModel("locatie.kiezen.vrije.contactpersoon")),
+                            new ResourceModel("locatie.kiezen.vrije.contactpersoon"))
+                            .withTextInput(ToonValidatieBijWijziging::opTekstveld),
                     kiesVrijeLocatie
             );
         }

@@ -7,8 +7,7 @@ import nl.rotterdam.verbonden.core.features.location_administration.domain.ListL
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieTaal;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieType;
 import nl.rotterdam.verbonden.core.features.marriage_type_administration.domain.ListMarriageTypeDto;
-import org.apache.wicket.ajax.AjaxRequestTarget;
-import org.apache.wicket.ajax.form.AjaxFormComponentUpdatingBehavior;
+import nl.rotterdam.verbonden.core.ui.ToonValidatieBijWijziging;
 import org.apache.wicket.markup.html.WebMarkupContainer;
 import org.apache.wicket.markup.html.form.LambdaChoiceRenderer;
 import org.apache.wicket.markup.html.panel.Panel;
@@ -45,22 +44,26 @@ final class CeremonieVeldenPanel extends Panel {
                         LambdaModel.of(model, CeremonieFormDto::getVrijeLocatieNaam,
                                 CeremonieFormDto::setVrijeLocatieNaam),
                         Model.of("Naam van de locatie"))
-                        .setRequired(true),
+                        .setRequired(true)
+                        .withTextInput(ToonValidatieBijWijziging::opTekstveld),
                 new RdFormFieldTextInput<>("vrijeLocatieAdres",
                         LambdaModel.of(model, CeremonieFormDto::getVrijeLocatieAdres,
                                 CeremonieFormDto::setVrijeLocatieAdres),
                         Model.of("Adres van de locatie"))
-                        .setRequired(true),
+                        .setRequired(true)
+                        .withTextInput(ToonValidatieBijWijziging::opTekstveld),
                 new RdFormFieldTextInput<>("vrijeLocatieTelefoonnummer",
                         LambdaModel.of(model, CeremonieFormDto::getVrijeLocatieTelefoonnummer,
                                 CeremonieFormDto::setVrijeLocatieTelefoonnummer),
                         Model.of("Telefoonnummer van de locatie"))
                         .setModelType(Telefoonnummer.class)
-                        .setRequired(true),
+                        .setRequired(true)
+                        .withTextInput(ToonValidatieBijWijziging::opTekstveld),
                 new RdFormFieldTextInput<>("vrijeLocatieContactpersoon",
                         LambdaModel.of(model, CeremonieFormDto::getVrijeLocatieContactpersoon,
                                 CeremonieFormDto::setVrijeLocatieContactpersoon),
                         Model.of("Contactpersoon (optioneel)"))
+                        .withTextInput(ToonValidatieBijWijziging::opTekstveld)
         );
         vrijeLocatieVelden.add(new VisibleModelBehavior(model.map(f ->
                 f.getLocatie() != null && f.getLocatie().vrijeLocatie())));
@@ -71,12 +74,7 @@ final class CeremonieVeldenPanel extends Panel {
                 alleLocaties,
                 new LambdaChoiceRenderer<>(ListLocatieDto::naam, ListLocatieDto::id))
                 .setRequired(true);
-        locatie.getInput().add(new AjaxFormComponentUpdatingBehavior("change") {
-            @Override
-            protected void onUpdate(AjaxRequestTarget target) {
-                target.add(locatieKeuze);
-            }
-        });
+        locatie.getInput().add(new ToonValidatieBijWijziging(locatie, locatieKeuze));
 
         RdFormFieldSelect<ListMarriageTypeDto> huwelijkstype = new RdFormFieldSelect<>("huwelijkstype",
                 LambdaModel.of(model, CeremonieFormDto::getHuwelijkstype, CeremonieFormDto::setHuwelijkstype),
@@ -84,12 +82,7 @@ final class CeremonieVeldenPanel extends Panel {
                 huwelijkstypen,
                 new LambdaChoiceRenderer<>(ListMarriageTypeDto::titel, t -> Long.toString(t.id())))
                 .setRequired(true);
-        huwelijkstype.getInput().add(new AjaxFormComponentUpdatingBehavior("change") {
-            @Override
-            protected void onUpdate(AjaxRequestTarget target) {
-                target.add(locatieKeuze);
-            }
-        });
+        huwelijkstype.getInput().add(new ToonValidatieBijWijziging(huwelijkstype, locatieKeuze));
 
         locatieKeuze.add(
                 locatie,
@@ -98,19 +91,19 @@ final class CeremonieVeldenPanel extends Panel {
         locatieKeuze.add(new VisibleModelBehavior(model.map(CeremonieFormDto::isGroot)));
 
         add(
-                new RdFormFieldSelect<>("registratieType",
+                metValidatieBijWijziging(new RdFormFieldSelect<>("registratieType",
                         LambdaModel.of(model, CeremonieFormDto::getRegistratieType, CeremonieFormDto::setRegistratieType),
                         Model.of("Soort registratie"),
                         List.of(RegistratieType.values()),
                         new LambdaChoiceRenderer<>(RegistratieType::getLabel, RegistratieType::name))
-                        .setRequired(true),
+                        .setRequired(true)),
                 huwelijkstype,
-                new RdFormFieldSelect<>("taal",
+                metValidatieBijWijziging(new RdFormFieldSelect<>("taal",
                         LambdaModel.of(model, CeremonieFormDto::getTaal, CeremonieFormDto::setTaal),
                         Model.of("Taal van de ceremonie"),
                         List.of(CeremonieTaal.values()),
                         new LambdaChoiceRenderer<>(CeremonieTaal::getLabel, CeremonieTaal::name))
-                        .setRequired(true),
+                        .setRequired(true)),
                 new RdFormFieldTextInput<>("aantalBezoekers",
                         LambdaModel.of(model, CeremonieFormDto::getAantalBezoekers,
                                 CeremonieFormDto::setAantalBezoekers),
@@ -119,8 +112,14 @@ final class CeremonieVeldenPanel extends Panel {
                                 + "Maximaal 8 bij een klein, 16 bij een middelgroot en 100 bij een groot huwelijk"))
                         .setHtmlInputType("number")
                         .setModelType(Integer.class)
-                        .setRequired(true),
+                        .setRequired(true)
+                        .withTextInput(ToonValidatieBijWijziging::opTekstveld),
                 locatieKeuze
         );
+    }
+
+    private static <T> RdFormFieldSelect<T> metValidatieBijWijziging(RdFormFieldSelect<T> veld) {
+        veld.getInput().add(new ToonValidatieBijWijziging(veld));
+        return veld;
     }
 }
