@@ -65,6 +65,10 @@ public abstract class IntakeBasePage extends BurgerBasePage {
         return true;
     }
 
+    protected boolean toonVolgendeStap() {
+        return true;
+    }
+
     protected boolean hasIntakeStepLayout() {
         return hasStepNavigation();
     }
@@ -195,8 +199,14 @@ public abstract class IntakeBasePage extends BurgerBasePage {
     }
 
     private WebMarkupContainer createNavigationContainer(String id, AbstractLink link, IntakeStep targetStep, String labelKey) {
-        WebMarkupContainer container = new WebMarkupContainer(id);
-        container.setVisible(hasIntakeStepLayout() && hasStepNavigation() && targetStep != null);
+        WebMarkupContainer container = new WebMarkupContainer(id) {
+            @Override
+            protected void onConfigure() {
+                super.onConfigure();
+                setVisible(hasIntakeStepLayout() && hasStepNavigation() && targetStep != null
+                        && (!"volgendeStapContainer".equals(id) || toonVolgendeStap()));
+            }
+        };
         link.add(new Label("label", new ResourceModel(labelKey)));
         container.add(link);
         return container;

@@ -6,6 +6,7 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierSamenv
 import nl.rotterdam.nl_design_system.wicket.components.alert.RdAlert;
 import nl.rotterdam.nl_design_system.wicket.components.alert.RdAlertType;
 import org.apache.wicket.AttributeModifier;
+import org.apache.wicket.markup.html.WebMarkupContainer;
 import org.apache.wicket.markup.html.link.Link;
 import org.apache.wicket.model.IModel;
 import org.apache.wicket.model.LoadableDetachableModel;
@@ -52,14 +53,22 @@ public class DeDagPage extends IntakeBasePage {
     protected IModel<String> getStepIntroModel() {
         return LoadableDetachableModel.of(() -> {
             CeremonieSoort soort = marriageIntakeService.findByDossierId(dossierId).ceremonieSoort();
-            return getString(soort == CeremonieSoort.KLEIN
-                    ? "intake.intro.dedag.klein" : "intake.intro.dedag");
+            return getString(switch (soort) {
+                case KLEIN -> "intake.intro.dedag.klein";
+                case MIDDELGROOT -> "intake.intro.dedag.middel";
+                case GROOT -> "intake.intro.dedag";
+            });
         });
     }
 
     @Override
     protected IModel<DossierSamenvattingDto> getSidebarDossierModel() {
         return LoadableDetachableModel.of(() -> marriageIntakeService.findByDossierId(dossierId));
+    }
+
+    @Override
+    protected boolean toonVolgendeStap() {
+        return marriageIntakeService.findByDossierId(dossierId).ceremonieSoort() == CeremonieSoort.GROOT;
     }
 
     public static void respond(UUID dossierId) {
@@ -73,7 +82,24 @@ public class DeDagPage extends IntakeBasePage {
     protected void onInitialize() {
         super.onInitialize();
 
-        pageBody.add(new Link<Void>("datumLink") {
+        IModel<Boolean> isGroot = getSidebarDossierModel().map(dossier -> dossier.ceremonieSoort() == CeremonieSoort.GROOT);
+        WebMarkupContainer kaarten = new WebMarkupContainer("kaarten") {
+            @Override
+            protected void onConfigure() {
+                super.onConfigure();
+                setVisible(isGroot.getObject());
+            }
+        };
+        pageBody.add(kaarten);
+        pageBody.add(new DatumKiezenPanel("datumKiezenPanel", dossierId, true) {
+            @Override
+            protected void onConfigure() {
+                super.onConfigure();
+                setVisible(!isGroot.getObject());
+            }
+        });
+
+        kaarten.add(new Link<Void>("datumLink") {
             @Override
             public void onClick() {
                 DatumKiezenPage.respond(dossierId);
@@ -81,7 +107,7 @@ public class DeDagPage extends IntakeBasePage {
         });
 
         // Location and BABS cannot be chosen yet; clicking a card explains why instead of doing nothing
-        pageBody.add(
+        kaarten.add(
                 nietBeschikbaarAlert,
                 new NietBeschikbaarLink("locatieLink", "intake.card.locatie.niet.beschikbaar"),
                 new NietBeschikbaarLink("babsLink", "intake.card.babs.niet.beschikbaar")

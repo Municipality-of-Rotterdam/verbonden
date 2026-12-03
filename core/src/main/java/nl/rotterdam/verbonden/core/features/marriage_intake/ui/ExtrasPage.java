@@ -2,6 +2,7 @@ package nl.rotterdam.verbonden.core.features.marriage_intake.ui;
 
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieTaal;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierSamenvattingDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieType;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SaveExtrasDto;
@@ -122,10 +123,12 @@ public class ExtrasPage extends IntakeBasePage {
         private WebMarkupContainer trouwboekjeSection;
 
         private final CeremonieSoort ceremonieSoort;
+        private final CeremonieTaal taal;
 
         ExtrasForm(String id, SaveExtrasDto selecties, DossierSamenvattingDto dossier, boolean isGroot, boolean isHuwelijk) {
             super(id, Model.of(ExtrasFormDto.vanSelecties(selecties, dossier.aantalBezoekers())));
             this.ceremonieSoort = dossier.ceremonieSoort();
+            this.taal = dossier.taal();
             this.isGroot = isGroot;
             this.isHuwelijk = isHuwelijk;
         }
@@ -141,6 +144,7 @@ public class ExtrasPage extends IntakeBasePage {
                     LambdaModel.of(model, ExtrasFormDto::getAantalBezoekers, ExtrasFormDto::setAantalBezoekers),
                     new ResourceModel("extras.bezoekers.label"));
             aantalBezoekersVeld.setHtmlInputType("number").setModelType(Integer.class);
+            aantalBezoekersVeld.setVisible(ceremonieSoort != CeremonieSoort.KLEIN);
             aantalBezoekersVeld.setOutputMarkupId(true);
             aantalBezoekersVeld.withTextInput((rdTextInput, _) -> {
                 rdTextInput.setRequired(true);
@@ -160,7 +164,10 @@ public class ExtrasPage extends IntakeBasePage {
             });
             WebMarkupContainer bezoekersSection = new WebMarkupContainer("bezoekersSection");
             bezoekersSection.add(
-                    new Label("bezoekersMaximum", new StringResourceModel("extras.bezoekers.maximum").setParameters(ceremonieSoort.getMinAantalBezoekers(), ceremonieSoort.getMaxAantalBezoekers())), aantalBezoekersVeld);
+                    new Label("bezoekersMaximum", ceremonieSoort == CeremonieSoort.KLEIN
+                            ? new ResourceModel(taal == CeremonieTaal.ANDERS
+                                    ? "extras.bezoekers.klein.tolk" : "extras.bezoekers.klein")
+                            : new StringResourceModel("extras.bezoekers.maximum").setParameters(ceremonieSoort.getMinAantalBezoekers(), ceremonieSoort.getMaxAantalBezoekers())), aantalBezoekersVeld);
             add(bezoekersSection);
 
             // --- Ringen uitwisselen ---
@@ -291,7 +298,9 @@ public class ExtrasPage extends IntakeBasePage {
         @Override
         protected void onSubmit() {
             slaOp();
-            marriageIntakeService.slaAantalBezoekersOp(dossierId, getModelObject().getAantalBezoekers());
+            if (ceremonieSoort != CeremonieSoort.KLEIN) {
+                marriageIntakeService.slaAantalBezoekersOp(dossierId, getModelObject().getAantalBezoekers());
+            }
             setResponsePage(ExtrasPage.class, makeDossierPageParameters(dossierId));
         }
 
