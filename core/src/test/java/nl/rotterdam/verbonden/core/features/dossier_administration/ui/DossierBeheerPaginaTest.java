@@ -28,10 +28,8 @@ import org.apache.wicket.util.tester.FormTester;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.http.client.HttpRedirects;
-import org.springframework.boot.resttestclient.TestRestTemplate;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.web.servlet.client.ExchangeResult;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
@@ -59,9 +57,6 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
 
     @Autowired
     private DossierInzageRepository dossierInzageRepository;
-
-    @Autowired
-    private TestRestTemplate restTemplate;
 
     @Autowired
     private CompleetDossierTestData testData;
@@ -139,6 +134,18 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
     }
 
     @Test
+    void getuigenPagina_biedtVasteLijstMetNederlandseLandenAan() {
+        UUID dossierId = testData.maakCompleetDossier();
+
+        tester.startPage(DossierGetuigenUpdatePage.class, DossierBeheerBasePage.parametersVoor(dossierId));
+
+        assertThat(tester.getLastResponseAsString())
+                .contains(">Nederland</option>")
+                .contains(">Duitsland</option>")
+                .doesNotContain("wicket:id=\"land\" type=\"text\"");
+    }
+
+    @Test
     void json_bevatAlleGegevensEnLegtInzageVast() {
         UUID dossierId = maakDossierMetPartnerZonderBsn();
         tester.startPage(DossierDetailPage.class, DossierBeheerBasePage.parametersVoor(dossierId));
@@ -164,7 +171,8 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         UUID dossierId = testData.maakConceptDossier();
         dossierAdministrationService.updateGetuigen(dossierId, List.of(
                 new ChangeGetuigeDto(1, "Kwik van Willegenburgh", "Kwik Donald", "van Willegenburgh",
-                        LocalDate.of(1990, 4, 1), new Postcode("b-1000"), "Brussel", "België")));
+                        LocalDate.of(1990, 4, 1), new Postcode("b-1000"), "Brussel", "België",
+                        new BurgerServiceNummer("999990007"))));
 
         tester.executeUrl("beheer/dossiers/" + dossierId + "/json");
 
@@ -177,7 +185,8 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
                 // Value type als zijn waarde, niet als {"value": ...}
                 .contains("\"postcode\" : \"B-1000\"")
                 .contains("\"woonplaats\" : \"Brussel\"")
-                .contains("\"land\" : \"België\"");
+                .contains("\"land\" : \"België\"")
+                .contains("\"bsn\" : \"999990007\"");
     }
 
     @Test
@@ -190,11 +199,11 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
     /** WicketTester slaat de Spring Security filter chain over; dit gaat via een echt HTTP-request. */
     @Test
     void json_zonderInloggen_isNietBereikbaar() {
-        ResponseEntity<String> response = restTemplate.withRedirects(HttpRedirects.DONT_FOLLOW)
-                .getForEntity("/beheer/dossiers/" + UUID.randomUUID() + "/json", String.class);
+        ExchangeResult response = restTestClient().get().uri("/beheer/dossiers/" + UUID.randomUUID() + "/json")
+                .exchange().returnResult();
 
-        assertThat(response.getStatusCode().is3xxRedirection()).isTrue();
-        assertThat(response.getHeaders().getLocation()).hasPath("/login");
+        assertThat(response.getStatus().is3xxRedirection()).isTrue();
+        assertThat(response.getResponseHeaders().getLocation()).hasPath("/login");
     }
 
     @Test
@@ -313,6 +322,7 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         form.setValue(veld("getuigenForm", "geboortedatum"), "1990-04-01");
         form.setValue(veld("getuigenForm", "postcode"), "3011ad");
         form.setValue(veld("getuigenForm", "woonplaats"), "Rotterdam");
+        form.setValue(veld("getuigenForm", "bsn"), "999990056");
         tester.addRequestHeader("sec-fetch-site", "same-origin");
         form.submit(veld("getuigenForm", "opslaan"));
 
@@ -322,11 +332,13 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
                 .doesNotContain("jonger dan 18 jaar")
                 .contains("Kwik Donald")
                 .contains("01-04-1990")
-                .contains("3011 AD");
+                .contains("3011 AD")
+                .contains(">999990056</dd>");
         assertThat(dossierAdministrationService.findDetail(dossierId).getuigen())
                 .first()
                 .isEqualTo(new DetailGetuigeDto(1, "Kwik van Willegenburgh", "Kwik Donald", "van Willegenburgh",
-                        LocalDate.of(1990, 4, 1), new Postcode("3011 AD"), "Rotterdam", "Nederland"));
+                        LocalDate.of(1990, 4, 1), new Postcode("3011 AD"), "Rotterdam", "Nederland",
+                        new BurgerServiceNummer("999990056")));
     }
 
     @Test

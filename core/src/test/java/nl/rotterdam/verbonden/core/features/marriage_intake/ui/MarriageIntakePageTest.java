@@ -4,19 +4,13 @@ import nl.rotterdam.verbonden.core.integration_test.BaseWicketTest;
 import org.apache.wicket.markup.html.form.RadioGroup;
 import org.apache.wicket.util.visit.IVisit;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.http.client.HttpRedirects;
-import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.web.servlet.client.ExchangeResult;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class MarriageIntakePageTest extends BaseWicketTest {
-
-    @Autowired
-    private TestRestTemplate restTemplate;
 
     /**
      * WicketTester bypasses the Spring Security HTTP filter chain, so this test renders the
@@ -120,8 +114,8 @@ class MarriageIntakePageTest extends BaseWicketTest {
      */
     @Test
     void unauthenticatedRequestRedirectsToLogin() {
-        ResponseEntity<String> response = restTemplate.withRedirects(HttpRedirects.DONT_FOLLOW).getForEntity("/", String.class);
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FOUND);
-        assertThat(response.getHeaders().getLocation()).hasPath("/inloggen");
+        ExchangeResult response = restTestClient().get().uri("/").exchange().returnResult();
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.FOUND);
+        assertThat(response.getResponseHeaders().getLocation()).hasPath("/inloggen");
     }
 }

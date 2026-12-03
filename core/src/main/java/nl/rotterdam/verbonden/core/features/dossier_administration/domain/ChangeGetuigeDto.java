@@ -1,5 +1,6 @@
 package nl.rotterdam.verbonden.core.features.dossier_administration.domain;
 
+import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
 import nl.rotterdam.verbonden.core.domain.Postcode;
 
 import java.time.LocalDate;
@@ -16,7 +17,8 @@ public record ChangeGetuigeDto(
         LocalDate geboortedatum,
         Postcode postcode,
         String woonplaats,
-        String land
+        String land,
+        BurgerServiceNummer bsn
 ) {
 
     /** Het land dat de medewerker bij een nieuwe getuige voorgevuld ziet. */
@@ -46,7 +48,7 @@ public record ChangeGetuigeDto(
      */
     public boolean isLeeg() {
         return isLeeg(naam) && isLeeg(voornamen) && isLeeg(achternaam) && geboortedatum == null
-                && postcode == null && isLeeg(woonplaats);
+                && postcode == null && isLeeg(woonplaats) && bsn == null;
     }
 
     private static boolean isLeeg(String waarde) {

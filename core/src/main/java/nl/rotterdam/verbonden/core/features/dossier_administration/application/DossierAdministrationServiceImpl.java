@@ -23,6 +23,7 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.domain.Detail
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierDetailDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.InzageActie;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierDto;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierZoekResultaat;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierNotitieDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.PartnerHeeftAlDossierException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.PartnerNietInBrpException;
@@ -72,6 +73,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -129,7 +131,36 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
     @Override
     @Transactional(readOnly = true)
     public Page<ListDossierDto> search(String zoekterm, Pageable pageable) {
-        return dossierAdministrationRepository.search(zoekterm == null ? "" : zoekterm, pageable);
+        return dossierAdministrationRepository.search(zoekterm == null ? "" : zoekterm, pageable)
+                .map(resultaat -> new ListDossierDto(
+                        resultaat.dossierId(),
+                        naamPartner(resultaat.bsnPartner1(), resultaat.voornamenPartner1(),
+                                resultaat.achternaamPartner1()),
+                        naamPartner(resultaat.bsnPartner2(), resultaat.voornamenPartner2(),
+                                resultaat.achternaamPartner2()),
+                        resultaat.registratieType(),
+                        resultaat.ceremonieSoort(),
+                        resultaat.kanaal(),
+                        resultaat.aangemaaktOp(),
+                        resultaat.status(),
+                        resultaat.ingediendOp()));
+    }
+
+    private String naamPartner(BurgerServiceNummer bsn, String voornamen, String achternaam) {
+        if (bsn != null) {
+            return personLookupService.findByBsn(bsn)
+                    .map(persoon -> naam(persoon.voornamen(), persoon.achternaam()))
+                    .orElse("Onbekend");
+        }
+        return naam(voornamen, achternaam);
+    }
+
+    private static String naam(String voornamen, String achternaam) {
+        return java.util.stream.Stream.of(voornamen, achternaam)
+                .filter(Objects::nonNull)
+                .map(String::strip)
+                .filter(naamdeel -> !naamdeel.isEmpty())
+                .collect(java.util.stream.Collectors.joining(" "));
     }
 
     @Override
@@ -447,6 +478,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
             entity.setPostcode(dto.postcode());
             entity.setWoonplaats(dto.woonplaats());
             entity.setLand(dto.land());
+            entity.setBsn(dto.bsn());
             getuigenRepository.save(entity);
         }
     }
@@ -454,7 +486,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
     private List<DetailGetuigeDto> getuigen(HuwelijksDossierEntity dossier) {
         return getuigenRepository.findByDossier_IdOrderByVolgnummer(dossier.getId()).stream()
                 .map(g -> new DetailGetuigeDto(g.getVolgnummer(), g.getNaam(), g.getVoornamen(), g.getAchternaam(),
-                        g.getGeboortedatum(), g.getPostcode(), g.getWoonplaats(), g.getLand()))
+                        g.getGeboortedatum(), g.getPostcode(), g.getWoonplaats(), g.getLand(), g.getBsn()))
                 .toList();
     }
 
