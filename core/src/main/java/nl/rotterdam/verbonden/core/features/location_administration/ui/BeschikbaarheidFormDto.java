@@ -1,7 +1,7 @@
 package nl.rotterdam.verbonden.core.features.location_administration.ui;
 
 import nl.rotterdam.verbonden.core.features.location_administration.domain.ChangeBeschikbaarheidDto;
-import nl.rotterdam.verbonden.core.features.location_administration.domain.HuwelijksType;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
 import nl.rotterdam.verbonden.core.domain.Bedrag;
 
 import java.io.Serializable;
@@ -11,7 +11,7 @@ import java.time.LocalTime;
 
 public class BeschikbaarheidFormDto implements Serializable {
 
-    private HuwelijksType huwelijkstype = HuwelijksType.REGULIER;
+    private CeremonieSoort ceremonieSoort = CeremonieSoort.GROOT;
     private DayOfWeek dagVanDeWeek = DayOfWeek.MONDAY;
     private LocalTime startTijd = null;
     private LocalTime eindTijd = null;
@@ -20,12 +20,12 @@ public class BeschikbaarheidFormDto implements Serializable {
     private LocalDate ingangsdatum = LocalDate.of(2026, 1, 1);
     private LocalDate einddatum = LocalDate.of(2026, 12, 31);
 
-    public HuwelijksType getHuwelijkstype() {
-        return huwelijkstype;
+    public CeremonieSoort getCeremonieSoort() {
+        return ceremonieSoort;
     }
 
-    public void setHuwelijkstype(HuwelijksType huwelijkstype) {
-        this.huwelijkstype = huwelijkstype;
+    public void setCeremonieSoort(CeremonieSoort ceremonieSoort) {
+        this.ceremonieSoort = ceremonieSoort;
     }
 
     public DayOfWeek getDagVanDeWeek() {
@@ -90,7 +90,7 @@ public class BeschikbaarheidFormDto implements Serializable {
 
     public static BeschikbaarheidFormDto vanDto(ChangeBeschikbaarheidDto dto) {
         BeschikbaarheidFormDto form = new BeschikbaarheidFormDto();
-        form.setHuwelijkstype(dto.huwelijkstype());
+        form.setCeremonieSoort(dto.ceremonieSoort());
         form.setDagVanDeWeek(dto.dagVanDeWeek());
         form.setStartTijd(dto.startTijd());
         form.setEindTijd(dto.eindTijd());

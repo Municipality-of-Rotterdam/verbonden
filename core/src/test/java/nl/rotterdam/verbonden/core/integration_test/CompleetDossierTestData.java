@@ -5,7 +5,6 @@ import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
 import nl.rotterdam.verbonden.core.domain.Bedrag;
 import nl.rotterdam.verbonden.core.features.location_administration.application.LocationAdministrationService;
 import nl.rotterdam.verbonden.core.features.location_administration.domain.CreateBeschikbaarheidDto;
-import nl.rotterdam.verbonden.core.features.location_administration.domain.HuwelijksType;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieTaal;
@@ -101,7 +100,7 @@ public class CompleetDossierTestData {
 
         for (DayOfWeek dag : DayOfWeek.values()) {
             locationAdministrationService.createBeschikbaarheid(new CreateBeschikbaarheidDto(
-                    locatieId, HuwelijksType.GRATIS, dag, LocalTime.of(9, 0), LocalTime.of(10, 0), 10,
+                    locatieId, CeremonieSoort.KLEIN, dag, LocalTime.of(9, 0), LocalTime.of(10, 0), 10,
                     Bedrag.ZERO, LocalDate.now(clock).minusMonths(1), LocalDate.now(clock).plusYears(2)));
         }
     }

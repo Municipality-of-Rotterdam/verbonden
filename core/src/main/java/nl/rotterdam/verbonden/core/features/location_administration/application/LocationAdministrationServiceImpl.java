@@ -115,7 +115,7 @@ class LocationAdministrationServiceImpl implements LocationAdministrationService
                 .orElseThrow(() -> new IllegalArgumentException("Trouwlocatie niet gevonden: " + dto.locatieId()));
         LocatieBeschikbaarheidEntity entity = new LocatieBeschikbaarheidEntity();
         entity.setLocatie(locatie);
-        entity.setHuwelijkstype(dto.huwelijkstype());
+        entity.setCeremonieSoort(dto.ceremonieSoort());
         entity.setDagVanDeWeek(dto.dagVanDeWeek());
         entity.setStartTijd(dto.startTijd());
         entity.setEindTijd(dto.eindTijd());
@@ -131,7 +131,7 @@ class LocationAdministrationServiceImpl implements LocationAdministrationService
     public void updateBeschikbaarheid(ChangeBeschikbaarheidDto dto) {
         LocatieBeschikbaarheidEntity entity = beschikbaarheidRepository.findById(dto.id())
                 .orElseThrow(() -> new IllegalArgumentException("Beschikbaarheid niet gevonden: " + dto.id()));
-        entity.setHuwelijkstype(dto.huwelijkstype());
+        entity.setCeremonieSoort(dto.ceremonieSoort());
         entity.setDagVanDeWeek(dto.dagVanDeWeek());
         entity.setStartTijd(dto.startTijd());
         entity.setEindTijd(dto.eindTijd());
@@ -200,7 +200,7 @@ class LocationAdministrationServiceImpl implements LocationAdministrationService
     private ChangeBeschikbaarheidDto toChangeBeschikbaarheidDto(LocatieBeschikbaarheidEntity entity) {
         return new ChangeBeschikbaarheidDto(
                 entity.getId(),
-                entity.getHuwelijkstype(),
+                entity.getCeremonieSoort(),
                 entity.getDagVanDeWeek(),
                 entity.getStartTijd(),
                 entity.getEindTijd(),

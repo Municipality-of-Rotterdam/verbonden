@@ -1,12 +1,10 @@
 package nl.rotterdam.verbonden.core.features.marriage_intake.application;
 
 import nl.rotterdam.verbonden.core.config.PlanningConfig;
-import nl.rotterdam.verbonden.core.features.location_administration.domain.HuwelijksType;
 import nl.rotterdam.verbonden.core.features.location_administration.repository.BeschikbaarheidRepository;
 import nl.rotterdam.verbonden.core.features.location_administration.repository.LocatieRepository;
 import nl.rotterdam.verbonden.core.features.location_administration.repository.NietBeschikbareDagRepository;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BezetTijdslot;
-import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import nl.rotterdam.verbonden.core.features.marriage_intake.repository.AfspraakRepository;
 import nl.rotterdam.verbonden.core.features.marriage_intake.repository.DossierRepository;
@@ -192,7 +190,7 @@ class AfspraakPlanningServiceImpl implements AfspraakPlanningService {
         List<Long> locatieIds = locaties.stream().map(TrouwlocatieEntity::getId).toList();
 
         Map<Long, List<LocatieBeschikbaarheidEntity>> beschikbaarhedenPerLocatie = beschikbaarheidRepository
-                .findGeldigTussen(locatieIds, toHuwelijksType(type.getSoort()), van, tot).stream()
+                .findGeldigTussen(locatieIds, type.getSoort(), van, tot).stream()
                 .collect(groupingBy(b -> b.getLocatie().getId(), toUnmodifiableList()));
         Set<LocatieDatum> nietBeschikbaar = nietBeschikbareDagRepository
                 .findByLocatie_IdInAndDatumBetween(locatieIds, van, tot).stream()
@@ -269,13 +267,5 @@ class AfspraakPlanningServiceImpl implements AfspraakPlanningService {
             }
             return vrij;
         }
-    }
-
-    private static HuwelijksType toHuwelijksType(CeremonieSoort ceremonieSoort) {
-        return switch (ceremonieSoort) {
-            case KLEIN -> HuwelijksType.GRATIS;
-            case MIDDELGROOT -> HuwelijksType.EENVOUDIG;
-            case GROOT -> HuwelijksType.REGULIER;
-        };
     }
 }

@@ -3,7 +3,6 @@ package nl.rotterdam.verbonden.core.features.marriage_intake.ui;
 import nl.rotterdam.verbonden.core.domain.Bedrag;
 import nl.rotterdam.verbonden.core.features.location_administration.application.LocationAdministrationService;
 import nl.rotterdam.verbonden.core.features.location_administration.domain.CreateBeschikbaarheidDto;
-import nl.rotterdam.verbonden.core.features.location_administration.domain.HuwelijksType;
 import nl.rotterdam.verbonden.core.features.location_administration.domain.ListLocatieDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
@@ -57,7 +56,7 @@ class DatumKiezenPageTest extends BaseWicketTest {
     void paginaRendertMetDatePicker() {
         long locatieId = vindGekoppeldeLocatieId(CeremonieSoort.KLEIN);
 
-        maakBeschikbaarheid(locatieId, HuwelijksType.GRATIS, DayOfWeek.MONDAY,
+        maakBeschikbaarheid(locatieId, CeremonieSoort.KLEIN, DayOfWeek.MONDAY,
                 LocalTime.of(9, 0), LocalTime.of(10, 0), 10);
 
         UUID dossierId = maakDossier(CeremonieSoort.KLEIN);
@@ -85,7 +84,7 @@ class DatumKiezenPageTest extends BaseWicketTest {
     void datePickerBeschikbareSlots() {
         long locatieId = vindGekoppeldeLocatieId(CeremonieSoort.KLEIN);
 
-        maakBeschikbaarheid(locatieId, HuwelijksType.GRATIS, DayOfWeek.MONDAY,
+        maakBeschikbaarheid(locatieId, CeremonieSoort.KLEIN, DayOfWeek.MONDAY,
                 LocalTime.of(9, 0), LocalTime.of(10, 0), 10);
 
         UUID dossierId = maakDossier(CeremonieSoort.KLEIN);
@@ -135,7 +134,7 @@ class DatumKiezenPageTest extends BaseWicketTest {
     void eenvoudigDossierToontBeschikbareSlots() {
         long locatieId = vindGekoppeldeLocatieId(CeremonieSoort.MIDDELGROOT);
 
-        maakBeschikbaarheid(locatieId, HuwelijksType.EENVOUDIG, DayOfWeek.WEDNESDAY,
+        maakBeschikbaarheid(locatieId, CeremonieSoort.MIDDELGROOT, DayOfWeek.WEDNESDAY,
                 LocalTime.of(10, 0), LocalTime.of(11, 0), 15);
 
         UUID dossierId = maakDossier(CeremonieSoort.MIDDELGROOT);
@@ -155,7 +154,7 @@ class DatumKiezenPageTest extends BaseWicketTest {
     void volledigeDossierFlow_vanIntakeNaarDatumKiezen() {
         long locatieId = vindGekoppeldeLocatieId(CeremonieSoort.KLEIN);
 
-        maakBeschikbaarheid(locatieId, HuwelijksType.GRATIS, DayOfWeek.MONDAY,
+        maakBeschikbaarheid(locatieId, CeremonieSoort.KLEIN, DayOfWeek.MONDAY,
                 LocalTime.of(9, 0), LocalTime.of(10, 0), 10);
 
         tester.startPage(MarriageIntakePage.class);
@@ -182,7 +181,7 @@ class DatumKiezenPageTest extends BaseWicketTest {
     @WithMockUser(username = "999990007", roles = "BURGER")
     void geboektTijdslotIsGeselecteerdEnKiesbaar() {
         long locatieId = vindGekoppeldeLocatieId(CeremonieSoort.KLEIN);
-        maakBeschikbaarheid(locatieId, HuwelijksType.GRATIS, DayOfWeek.MONDAY,
+        maakBeschikbaarheid(locatieId, CeremonieSoort.KLEIN, DayOfWeek.MONDAY,
                 LocalTime.of(9, 0), LocalTime.of(10, 0), 10);
         UUID dossierId = maakDossier(CeremonieSoort.KLEIN);
         LocalDateTime geboekt = marriageIntakeService.findAllBeschikbareSlots(dossierId).iterator().next();
@@ -201,7 +200,7 @@ class DatumKiezenPageTest extends BaseWicketTest {
     @WithMockUser(username = "999990007", roles = "BURGER")
     void geboektTijdslotOpnieuwBevestigen_behoudtAfspraak() {
         long locatieId = vindGekoppeldeLocatieId(CeremonieSoort.KLEIN);
-        maakBeschikbaarheid(locatieId, HuwelijksType.GRATIS, DayOfWeek.MONDAY,
+        maakBeschikbaarheid(locatieId, CeremonieSoort.KLEIN, DayOfWeek.MONDAY,
                 LocalTime.of(9, 0), LocalTime.of(10, 0), 10);
         UUID dossierId = maakDossier(CeremonieSoort.KLEIN);
         LocalDateTime geboekt = marriageIntakeService.findAllBeschikbareSlots(dossierId).iterator().next();
@@ -307,7 +306,7 @@ class DatumKiezenPageTest extends BaseWicketTest {
                 new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, soort), null, ingelogd));
     }
 
-    private void maakBeschikbaarheid(long locatieId, HuwelijksType type,
+    private void maakBeschikbaarheid(long locatieId, CeremonieSoort type,
                                      DayOfWeek dag, LocalTime start, LocalTime eind, int duur) {
         locationAdministrationService.createBeschikbaarheid(new CreateBeschikbaarheidDto(
                 locatieId, type, dag, start, eind, duur, Bedrag.ZERO,
