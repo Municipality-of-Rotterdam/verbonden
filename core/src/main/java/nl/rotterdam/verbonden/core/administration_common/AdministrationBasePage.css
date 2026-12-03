@@ -223,6 +223,56 @@ body {
     margin-block-end: 2rem;
 }
 
+.rd-dossier-samenvatting {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    padding: 1rem;
+    background: #fff;
+    box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 12%);
+}
+
+.rd-dossier-tabs__keuzes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-block-end: 1px solid #bdcbd0;
+}
+
+.rd-dossier-tabs__keuzes a {
+    display: block;
+    padding: 0.75rem 1rem;
+    border-block-end: 3px solid transparent;
+    color: inherit;
+    text-decoration: none;
+}
+
+.rd-dossier-tabs__keuzes a:hover {
+    text-decoration: underline;
+}
+
+.rd-dossier-tabs__keuzes a:focus-visible {
+    outline: 3px solid #005a4c;
+    outline-offset: 2px;
+}
+
+.rd-dossier-tabs__keuzes a[aria-current="page"] {
+    border-block-end-color: #005a4c;
+    font-weight: bold;
+}
+
+.rd-dossier-tabpaneel {
+    padding-block-start: 1.5rem;
+}
+
+.rd-dossier-sectie .utrecht-table th,
+.rd-dossier-sectie .utrecht-table td {
+    padding-inline: 1rem;
+}
+
 .rd-dossier-gegevens {
     display: grid;
     grid-template-columns: max-content auto;
@@ -240,6 +290,17 @@ body {
 
 .rd-dossier-persoon {
     min-width: 22rem;
+}
+
+.rd-bijlage-upload .ams-dialog {
+    --nl-heading-level-2-font-size: var(--rods-typography-scale-xl-font-size);
+    --nl-heading-level-2-line-height: var(--rods-typography-scale-xl-line-height);
+    --nl-heading-level-2-margin-block-start: 0;
+    --nl-heading-level-2-margin-block-end: 0;
+    --ams-dialog-header-padding-block: var(--rods-space-scale-3) 0;
+    --ams-dialog-header-medium-padding-block: var(--rods-space-scale-3) 0;
+    --ams-dialog-footer-padding-block: 0 var(--rods-space-scale-3);
+    --ams-dialog-footer-medium-padding-block: 0 var(--rods-space-scale-3);
 }
 
 .rd-notities-tabel th {

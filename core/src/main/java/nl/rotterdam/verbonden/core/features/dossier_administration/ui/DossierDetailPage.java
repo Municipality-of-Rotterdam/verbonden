@@ -1,43 +1,58 @@
 package nl.rotterdam.verbonden.core.features.dossier_administration.ui;
 
-import nl.rotterdam.verbonden.core.features.betaling_administration.domain.ListBetalingDto;
-import nl.rotterdam.verbonden.core.features.betaling_administration.ui.BetalingAdministrationPage;
-import nl.rotterdam.verbonden.core.features.dossier_administration.domain.BetaalmutatieNietMogelijkException;
-import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListBetaalmutatieDto;
-import nl.rotterdam.nl_design_system.wicket.components.button.RdButton;
+import nl.rotterdam.nl_design_system.rotterdam_extensions.wicket.components.rotterdam_icon.RotterdamIconBehavior;
 import nl.rotterdam.nl_design_system.wicket.components.alert.RdAlert;
 import nl.rotterdam.nl_design_system.wicket.components.alert.RdAlertType;
+import nl.rotterdam.nl_design_system.wicket.components.button.RdAjaxButton;
+import nl.rotterdam.nl_design_system.wicket.components.button.RdButton;
 import nl.rotterdam.nl_design_system.wicket.components.button.RdButtonAppearance;
+import nl.rotterdam.nl_design_system.wicket.components.dialog.RdDialogBorder;
+import nl.rotterdam.nl_design_system.wicket.components.dialog.RdDialogHeadingLevel;
+import nl.rotterdam.nl_design_system.wicket.components.form_field_text_input.RdFormFieldTextInput;
+import nl.rotterdam.nl_design_system.wicket.components.form_field_textarea.RdFormFieldTextArea;
 import nl.rotterdam.verbonden.core.administration_common.RdFormFieldFileUpload;
+import nl.rotterdam.verbonden.core.administration_common.RdFormFieldSelect;
+import nl.rotterdam.verbonden.core.domain.Bedrag;
+import nl.rotterdam.verbonden.core.domain.BijlageOpmerking;
+import nl.rotterdam.verbonden.core.features.betaling_administration.domain.ListBetalingDto;
+import nl.rotterdam.verbonden.core.features.betaling_administration.ui.BetalingAdministrationPage;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.BestandNietToegestaanException;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.BetaalmutatieNietMogelijkException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateDossierBestandDto;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateDossierNotitieDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DetailGetuigeDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DetailPartnerDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierBestandDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierBestandType;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierBijlageType;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListBetaalmutatieDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierBestandDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierMailDto;
-import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateDossierNotitieDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierNotitieDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierNietCompleetException;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.PartnerGegevensDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SidebarExtraItemDto;
-import nl.rotterdam.nl_design_system.wicket.components.form_field_textarea.RdFormFieldTextArea;
-import nl.rotterdam.verbonden.core.domain.Bedrag;
 import org.apache.wicket.AttributeModifier;
+import org.apache.wicket.Component;
+import org.apache.wicket.ajax.AjaxEventBehavior;
+import org.apache.wicket.ajax.AjaxRequestTarget;
+import org.apache.wicket.feedback.ContainerFeedbackMessageFilter;
+import org.apache.wicket.markup.html.WebMarkupContainer;
 import org.apache.wicket.markup.html.basic.Label;
 import org.apache.wicket.markup.html.form.Form;
+import org.apache.wicket.markup.html.form.IFormSubmittingComponent;
+import org.apache.wicket.markup.html.form.LambdaChoiceRenderer;
 import org.apache.wicket.markup.html.form.upload.FileUpload;
 import org.apache.wicket.markup.html.link.BookmarkablePageLink;
 import org.apache.wicket.markup.html.link.ResourceLink;
 import org.apache.wicket.markup.html.list.ListItem;
 import org.apache.wicket.markup.html.list.ListView;
 import org.apache.wicket.markup.html.panel.FeedbackPanel;
+import org.apache.wicket.markup.html.panel.Fragment;
 import org.apache.wicket.model.IModel;
 import org.apache.wicket.model.LambdaModel;
 import org.apache.wicket.model.Model;
-import org.apache.wicket.model.util.ListModel;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
 import org.apache.wicket.request.resource.AbstractResource;
 import org.apache.wicket.request.resource.ContentDisposition;
@@ -46,6 +61,7 @@ import org.apache.wicket.util.lang.Bytes;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
@@ -60,19 +76,22 @@ public class DossierDetailPage extends DossierBeheerBasePage {
     private static final DateTimeFormatter DATUM_TIJD = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm");
     private static final Locale NEDERLAND = Locale.of("nl", "NL");
 
+    /** De tab die bij het openen van de pagina gekozen was; acties in de samenvatting keren daarnaar terug. */
+    private final DossierTab gekozenTab;
+
     public DossierDetailPage(PageParameters params) {
         super(params);
+        gekozenTab = DossierTab.vanParameterwaarde(params.get(TAB).toOptionalString());
 
-        FeedbackPanel feedback = new FeedbackPanel("feedback");
-        List<ListDossierMailDto> mails = dossierAdministrationService.findMails(dossierId);
-        List<ListDossierNotitieDto> notities = dossierAdministrationService.findNotities(dossierId);
-        PageParameters dossierParams = parametersVoor(dossierId);
+        List<DossierTabbedPanel.Tab> tabs = Arrays.stream(DossierTab.values())
+                .<DossierTabbedPanel.Tab>map(TabInhoud::new)
+                .toList();
 
         pageBody.add(
                 new Label("titel", "Dossier " + dossierId),
                 new BookmarkablePageLink<>("terugLink", DossierAdministrationPage.class),
-                new ResourceLink<>("jsonLink", new DossierJsonResourceReference(), dossierParams),
-                feedback,
+                new ResourceLink<>("jsonLink", new DossierJsonResourceReference(), parametersVoor(dossierId)),
+                new FeedbackPanel("feedback"),
 
                 new Label("status", dossier.status().getLabel()),
                 new Label("kanaal", dossier.kanaal().getLabel()),
@@ -83,80 +102,225 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                         .setVisible(dossier.status() == DossierStatus.CONCEPT && !dossier.compleet()),
                 new ActiesForm("actiesForm"),
 
-                new BookmarkablePageLink<>("ceremonieWijzigen", DossierCeremonieUpdatePage.class, dossierParams),
-                new Label("registratieType", dossier.registratieType().getLabel()),
-                new Label("ceremonieSoort", dossier.ceremonieSoort().getLabel()),
-                new Label("taal", dossier.taal() != null ? dossier.taal().getLabel() : "Nog niet gekozen"),
-                new Label("aantalBezoekers", dossier.aantalBezoekers() != null
-                        ? String.valueOf(dossier.aantalBezoekers()) : "Nog niet ingevuld"),
-                new Label("ceremoniePrijs", prijs(dossier.ceremoniePrijs())),
-                new Label("locatie", tekst(dossier.locatieNaam())),
-
-                new BookmarkablePageLink<>("afspraakWijzigen", DossierAfspraakUpdatePage.class, dossierParams),
-                new Label("datumTijdHuwelijk", dossier.datumTijdHuwelijk() != null
-                        ? datumTijd(dossier.datumTijdHuwelijk()) : "Nog niet gekozen"),
-
-                new PartnersListView("partners", dossier.partners()),
-                new Label("partner2NietGekoppeld", "Partner 2 is nog niet aan het dossier gekoppeld.")
-                        .setVisible(dossier.partners().size() < 2),
-
-                new BookmarkablePageLink<>("getuigenWijzigen", DossierGetuigenUpdatePage.class, dossierParams),
-                new Label("getuigenAantal", dossier.getuigen().stream().filter(g -> g.naam() != null).count()
-                        + " van " + dossier.ceremonieSoort().getAantalGetuigen() + " ingevuld"),
-                new ListView<>("getuigen", dossier.getuigen()) {
-                    @Override
-                    protected void populateItem(ListItem<DetailGetuigeDto> item) {
-                        DetailGetuigeDto getuige = item.getModelObject();
-                        item.add(
-                                new Label("titel", "Getuige " + getuige.volgnummer()),
-                                new Label("naam", tekst(getuige.naam())),
-                                new Label("voornamen", tekst(getuige.voornamen())),
-                                new Label("achternaam", tekst(getuige.achternaam())),
-                                new Label("geboortedatum", datum(getuige.geboortedatum())),
-                                new Label("postcode", getuige.postcode() != null ? getuige.postcode().getValue() : "-"),
-                                new Label("woonplaats", tekst(getuige.woonplaats())),
-                                new Label("land", tekst(getuige.land())));
-                    }
-                },
-
-                new BookmarkablePageLink<>("extrasWijzigen", DossierExtrasUpdatePage.class, dossierParams),
-                new ListView<>("extras", dossier.extras()) {
-                    @Override
-                    protected void populateItem(ListItem<SidebarExtraItemDto> item) {
-                        item.add(new Label("naam", item.getModelObject().naam()),
-                                new Label("prijs", item.getModelObject().prijs() != null
-                                        ? prijs(item.getModelObject().prijs()) : ""));
-                    }
-                },
-                new Label("geenExtras", "Geen extra's gekozen").setVisible(dossier.extras().isEmpty()),
-                new Label("totaalPrijs", prijs(dossier.totaalPrijs())),
-
-                new RdAlert("teVeelBetaald", Model.of(dossier.teVeelBetaald() != null
-                        ? "Er is " + prijs(dossier.teVeelBetaald()) + " meer betaald of te betalen dan het dossier nu "
-                          + "kost. Terugbetalen gaat buiten Verbonden om."
-                        : ""), RdAlertType.WARNING).setVisible(dossier.teVeelBetaald() != null),
-                new BetalingenListView("betalingen", dossier.betalingen()),
-                new Label("geenBetalingen", "Er zijn nog geen online betalingen.")
-                        .setVisible(dossier.betalingen().isEmpty()),
-
-                new BookmarkablePageLink<>("betaalmutatieToevoegen", BetaalmutatieCreatePage.class, dossierParams)
-                        .setVisible(DossierStatus.BETAALMUTATIES_MOGELIJK.contains(dossier.status())),
-                new BetaalmutatiesListView("betaalmutaties", dossier.betaalmutaties()),
-                new Label("geenBetaalmutaties", "Er zijn geen betaalmutaties.")
-                        .setVisible(dossier.betaalmutaties().isEmpty()),
-
-                new BestandenListView("bestanden", dossier.bestanden()),
-                new Label("geenBestanden", "Er zijn nog geen bestanden toegevoegd.")
-                        .setVisible(dossier.bestanden().isEmpty()),
-                new BestandToevoegenForm("bestandToevoegenForm"),
-
-                new NotitiesListView("notities", notities),
-                new Label("geenNotities", "Er zijn nog geen notities toegevoegd.").setVisible(notities.isEmpty()),
-                new NotitieToevoegenForm("notitieToevoegenForm"),
-
-                new MailsListView("mails", mails),
-                new Label("geenMails", "Er zijn nog geen e-mails verstuurd.").setVisible(mails.isEmpty())
+                new DossierTabbedPanel("tabs", dossierId, tabs, gekozenTab)
         );
+    }
+
+    /** De inhoud van een tab, als fragment uit de markup van deze pagina. */
+    private class TabInhoud extends DossierTabbedPanel.Tab {
+
+        TabInhoud(DossierTab dossierTab) {
+            super(dossierTab);
+        }
+
+        @Override
+        public WebMarkupContainer getPanel(String panelId) {
+            return switch (getDossierTab()) {
+                case CEREMONIE -> new CeremonieFragment(panelId);
+                case PARTNERS -> new PartnersFragment(panelId);
+                case GETUIGEN -> new GetuigenFragment(panelId);
+                case KOSTEN -> new KostenFragment(panelId);
+                case BESTANDEN -> new BestandenFragment(panelId);
+                case COMMUNICATIE -> new CommunicatieFragment(panelId);
+                case NOTITIES -> new NotitiesFragment(panelId);
+            };
+        }
+    }
+
+    private class CeremonieFragment extends Fragment {
+
+        CeremonieFragment(String id) {
+            super(id, "ceremonieTab", DossierDetailPage.this);
+        }
+
+        @Override
+        protected void onInitialize() {
+            super.onInitialize();
+            PageParameters dossierParams = parametersVoor(dossierId);
+            add(
+                    new BookmarkablePageLink<>("ceremonieWijzigen", DossierCeremonieUpdatePage.class, dossierParams),
+                    new Label("registratieType", dossier.registratieType().getLabel()),
+                    new Label("ceremonieSoort", dossier.ceremonieSoort().getLabel()),
+                    new Label("taal", dossier.taal() != null ? dossier.taal().getLabel() : "Nog niet gekozen"),
+                    new Label("aantalBezoekers", dossier.aantalBezoekers() != null
+                            ? String.valueOf(dossier.aantalBezoekers()) : "Nog niet ingevuld"),
+                    new Label("ceremoniePrijs", prijs(dossier.ceremoniePrijs())),
+                    new Label("locatie", tekst(dossier.locatieNaam())),
+
+                    new BookmarkablePageLink<>("afspraakWijzigen", DossierAfspraakUpdatePage.class, dossierParams),
+                    new Label("datumTijdHuwelijk", dossier.datumTijdHuwelijk() != null
+                            ? datumTijd(dossier.datumTijdHuwelijk()) : "Nog niet gekozen")
+            );
+        }
+    }
+
+    private class PartnersFragment extends Fragment {
+
+        PartnersFragment(String id) {
+            super(id, "partnersTab", DossierDetailPage.this);
+        }
+
+        @Override
+        protected void onInitialize() {
+            super.onInitialize();
+            add(
+                    new PartnersListView("partners", dossier.partners()),
+                    new Label("partner2NietGekoppeld", "Partner 2 is nog niet aan het dossier gekoppeld.")
+                            .setVisible(dossier.partners().size() < 2)
+            );
+        }
+    }
+
+    private class GetuigenFragment extends Fragment {
+
+        GetuigenFragment(String id) {
+            super(id, "getuigenTab", DossierDetailPage.this);
+        }
+
+        @Override
+        protected void onInitialize() {
+            super.onInitialize();
+            add(
+                    new BookmarkablePageLink<>("getuigenWijzigen", DossierGetuigenUpdatePage.class,
+                            parametersVoor(dossierId)),
+                    new Label("getuigenAantal", dossier.getuigen().stream().filter(g -> g.naam() != null).count()
+                            + " van " + dossier.ceremonieSoort().getAantalGetuigen() + " ingevuld"),
+                    new GetuigenListView("getuigen", dossier.getuigen())
+            );
+        }
+    }
+
+    private class KostenFragment extends Fragment {
+
+        KostenFragment(String id) {
+            super(id, "kostenTab", DossierDetailPage.this);
+        }
+
+        @Override
+        protected void onInitialize() {
+            super.onInitialize();
+            add(
+                    new BookmarkablePageLink<>("extrasWijzigen", DossierExtrasUpdatePage.class,
+                            parametersVoor(dossierId)),
+                    new ExtrasListView("extras", dossier.extras()),
+                    new Label("geenExtras", "Geen extra's gekozen").setVisible(dossier.extras().isEmpty()),
+                    new Label("totaalPrijs", prijs(dossier.totaalPrijs())),
+
+                    new RdAlert("teVeelBetaald", Model.of(dossier.teVeelBetaald() != null
+                            ? "Er is " + prijs(dossier.teVeelBetaald()) + " meer betaald of te betalen dan het dossier "
+                              + "nu kost. Terugbetalen gaat buiten Verbonden om."
+                            : ""), RdAlertType.WARNING).setVisible(dossier.teVeelBetaald() != null),
+                    new BetalingenListView("betalingen", dossier.betalingen()),
+                    new Label("geenBetalingen", "Er zijn nog geen online betalingen.")
+                            .setVisible(dossier.betalingen().isEmpty()),
+
+                    new BookmarkablePageLink<>("betaalmutatieToevoegen", BetaalmutatieCreatePage.class,
+                            parametersVoor(dossierId))
+                            .setVisible(DossierStatus.BETAALMUTATIES_MOGELIJK.contains(dossier.status())),
+                    new BetaalmutatiesListView("betaalmutaties", dossier.betaalmutaties()),
+                    new Label("geenBetaalmutaties", "Er zijn geen betaalmutaties.")
+                            .setVisible(dossier.betaalmutaties().isEmpty())
+            );
+        }
+    }
+
+    private class BestandenFragment extends Fragment {
+
+        BestandenFragment(String id) {
+            super(id, "bestandenTab", DossierDetailPage.this);
+        }
+
+        @Override
+        protected void onInitialize() {
+            super.onInitialize();
+            BestandToevoegenForm bestandToevoegenForm = new BestandToevoegenForm("bestandToevoegenForm");
+            add(
+                    new BestandenListView("bestanden", dossier.bestanden()),
+                    new Label("geenBestanden", "Er zijn nog geen bestanden toegevoegd.")
+                            .setVisible(dossier.bestanden().isEmpty()),
+                    new WebMarkupContainer("bijlageToevoegen").add(new AjaxEventBehavior("click") {
+                        @Override
+                        protected void onEvent(AjaxRequestTarget target) {
+                            bestandToevoegenForm.open(target);
+                        }
+                    }),
+                    bestandToevoegenForm
+            );
+        }
+    }
+
+    private class CommunicatieFragment extends Fragment {
+
+        CommunicatieFragment(String id) {
+            super(id, "communicatieTab", DossierDetailPage.this);
+        }
+
+        @Override
+        protected void onInitialize() {
+            super.onInitialize();
+            List<ListDossierMailDto> mails = dossierAdministrationService.findMails(dossierId);
+            add(
+                    new MailsListView("mails", mails),
+                    new Label("geenMails", "Er zijn nog geen e-mails verstuurd.").setVisible(mails.isEmpty())
+            );
+        }
+    }
+
+    private class NotitiesFragment extends Fragment {
+
+        NotitiesFragment(String id) {
+            super(id, "notitiesTab", DossierDetailPage.this);
+        }
+
+        @Override
+        protected void onInitialize() {
+            super.onInitialize();
+            List<ListDossierNotitieDto> notities = dossierAdministrationService.findNotities(dossierId);
+            add(
+                    new NotitiesListView("notities", notities),
+                    new Label("geenNotities", "Er zijn nog geen notities toegevoegd.").setVisible(notities.isEmpty()),
+                    new NotitieToevoegenForm("notitieToevoegenForm")
+            );
+        }
+    }
+
+    private static class GetuigenListView extends ListView<DetailGetuigeDto> {
+
+        GetuigenListView(String id, List<DetailGetuigeDto> getuigen) {
+            super(id, getuigen);
+        }
+
+        @Override
+        protected void populateItem(ListItem<DetailGetuigeDto> item) {
+            DetailGetuigeDto getuige = item.getModelObject();
+            item.add(
+                    new Label("titel", "Getuige " + getuige.volgnummer()),
+                    new Label("naam", tekst(getuige.naam())),
+                    new Label("voornamen", tekst(getuige.voornamen())),
+                    new Label("achternaam", tekst(getuige.achternaam())),
+                    new Label("geboortedatum", datum(getuige.geboortedatum())),
+                    new Label("postcode", getuige.postcode() != null ? getuige.postcode().getValue() : "-"),
+                    new Label("woonplaats", tekst(getuige.woonplaats())),
+                    new Label("land", tekst(getuige.land())),
+                    new Label("bsn", getuige.bsn() != null ? getuige.bsn().getValue() : "-")
+            );
+        }
+    }
+
+    private static class ExtrasListView extends ListView<SidebarExtraItemDto> {
+
+        ExtrasListView(String id, List<SidebarExtraItemDto> extras) {
+            super(id, extras);
+        }
+
+        @Override
+        protected void populateItem(ListItem<SidebarExtraItemDto> item) {
+            SidebarExtraItemDto extra = item.getModelObject();
+            item.add(
+                    new Label("naam", extra.naam()),
+                    new Label("prijs", extra.prijs() != null ? prijs(extra.prijs()) : "")
+            );
+        }
     }
 
     private class NotitiesListView extends ListView<ListDossierNotitieDto> {
@@ -204,7 +368,7 @@ public class DossierDetailPage extends DossierBeheerBasePage {
             try {
                 dossierAdministrationService.createNotitie(dossierId,
                         new CreateDossierNotitieDto(getModelObject().getTekst()));
-                naarDetailPagina();
+                naarDetailPagina(DossierTab.NOTITIES);
             } catch (IllegalArgumentException e) {
                 error(e.getMessage());
             }
@@ -252,7 +416,7 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                 public void onSubmit() {
                     try {
                         dossierAdministrationService.dienIn(dossierId);
-                        naarDetailPagina();
+                        naarDetailPagina(gekozenTab);
                     } catch (DossierNietCompleetException e) {
                         error("Het dossier is nog niet compleet.");
                     }
@@ -265,7 +429,7 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                 @Override
                 public void onSubmit() {
                     dossierAdministrationService.accepteer(dossierId);
-                    naarDetailPagina();
+                    naarDetailPagina(gekozenTab);
                 }
             };
             accepteren.setAppearance(RdButtonAppearance.PRIMARY_ACTION);
@@ -274,7 +438,7 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                 @Override
                 public void onSubmit() {
                     dossierAdministrationService.wijsAf(dossierId);
-                    naarDetailPagina();
+                    naarDetailPagina(gekozenTab);
                 }
             };
             afwijzen.setAppearance(RdButtonAppearance.SECONDARY_ACTION);
@@ -283,7 +447,7 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                 @Override
                 public void onSubmit() {
                     dossierAdministrationService.annuleer(dossierId);
-                    naarDetailPagina();
+                    naarDetailPagina(gekozenTab);
                 }
             };
             annuleren.setAppearance(RdButtonAppearance.SECONDARY_ACTION);
@@ -372,7 +536,7 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                 public void onSubmit() {
                     try {
                         dossierAdministrationService.deleteBetaalmutatie(dossierId, mutatie.id());
-                        naarDetailPagina();
+                        naarDetailPagina(DossierTab.KOSTEN);
                     } catch (BetaalmutatieNietMogelijkException e) {
                         error(e.getMessage());
                     }
@@ -410,7 +574,7 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                 @Override
                 public void onSubmit() {
                     dossierAdministrationService.deleteBestand(dossierId, bestand.id());
-                    naarDetailPagina();
+                    naarDetailPagina(DossierTab.BESTANDEN);
                 }
             };
             verwijderen.setAppearance(RdButtonAppearance.SECONDARY_ACTION);
@@ -418,6 +582,8 @@ public class DossierDetailPage extends DossierBeheerBasePage {
 
             item.add(
                     download,
+                    new Label("bijlageType", bestand.bijlageType().getLabel()),
+                    new Label("opmerking", bestand.opmerking() != null ? bestand.opmerking().getValue() : "-"),
                     new Label("grootte", Bytes.bytes(bestand.grootte()).toString(NEDERLAND)),
                     new Label("toegevoegd", bestand.toegevoegdDoor() + ", " + datumTijd(bestand.toegevoegdOp())),
                     verwijderForm
@@ -456,13 +622,38 @@ public class DossierDetailPage extends DossierBeheerBasePage {
         }
     }
 
-    private class BestandToevoegenForm extends Form<Void> {
+    private class BestandToevoegenDialog extends RdDialogBorder {
 
-        private final IModel<List<FileUpload>> uploads = new ListModel<>();
+        BestandToevoegenDialog(String id) {
+            super(id, Model.of("Bijlage toevoegen"), () -> RotterdamIconBehavior.CLOSE,
+                    RdDialogHeadingLevel.LEVEL_2);
+        }
+
+        @Override
+        protected void onInitialize() {
+            super.onInitialize();
+            // Sluiten mag het formulier niet valideren of verwerken.
+            ((IFormSubmittingComponent) getCloseButtonComponent()).setDefaultFormProcessing(false);
+        }
+
+        @Override
+        protected Component newFooterContent(String id) {
+            return new WebMarkupContainer(id);
+        }
+
+        @Override
+        protected void onClose(AjaxRequestTarget target) {
+            close(target);
+        }
+    }
+
+    private class BestandToevoegenForm extends Form<BijlageFormDto> {
+
+        private final BestandToevoegenDialog dialog = new BestandToevoegenDialog("bijlageDialog");
         private RdFormFieldFileUpload bestand;
 
         BestandToevoegenForm(String id) {
-            super(id);
+            super(id, Model.of(new BijlageFormDto()));
             setMultiPart(true);
             setMaxSize(Bytes.bytes(DossierBestandType.MAX_GROOTTE + 1024 * 1024));
             setFileMaxSize(Bytes.bytes(DossierBestandType.MAX_GROOTTE));
@@ -471,18 +662,46 @@ public class DossierDetailPage extends DossierBeheerBasePage {
         @Override
         protected void onInitialize() {
             super.onInitialize();
+            IModel<BijlageFormDto> model = getModel();
             String extensies = DossierBestandType.alleExtensies().stream()
                     .map(extensie -> "." + extensie)
                     .collect(Collectors.joining(","));
-            bestand = new RdFormFieldFileUpload("bestand", uploads, Model.of("Bestand"));
-            bestand.withInput(input -> input.add(AttributeModifier.replace("accept", extensies)));
-            add(
+            bestand = new RdFormFieldFileUpload("bestand",
+                    LambdaModel.of(model, BijlageFormDto::getBestanden, BijlageFormDto::setBestanden),
+                    Model.of("Bestand"))
+                    .withInput(input -> input.add(AttributeModifier.replace("accept", extensies)));
+            add(dialog.add(
+                    new FeedbackPanel("formFeedback", new ContainerFeedbackMessageFilter(this)),
                     bestand,
+                    new RdFormFieldSelect<>("bijlageType",
+                            LambdaModel.of(model, BijlageFormDto::getBijlageType, BijlageFormDto::setBijlageType),
+                            Model.of("Type bijlage"),
+                            List.of(DossierBijlageType.values()),
+                            new LambdaChoiceRenderer<>(DossierBijlageType::getLabel, DossierBijlageType::name))
+                            .setRequired(true),
+                    new RdFormFieldTextInput<>("opmerking",
+                            LambdaModel.of(model, BijlageFormDto::getOpmerking, BijlageFormDto::setOpmerking),
+                            Model.of("Opmerking"))
+                            .setModelType(BijlageOpmerking.class)
+                            .withTextInput((input, field) ->
+                                    input.add(AttributeModifier.replace("maxlength", BijlageOpmerking.MAX_LENGTE))),
                     new Label("toegestaan", "Documenten en afbeeldingen ("
                             + String.join(", ", DossierBestandType.alleExtensies()) + "), maximaal "
                             + DossierBestandType.MAX_GROOTTE / (1024 * 1024) + " MB."),
-                    new RdButton("toevoegen", Model.of("Toevoegen"))
-            );
+                    new RdAjaxButton("toevoegen", Model.of("Toevoegen")) {
+                        @Override
+                        protected void onAfterSubmit(AjaxRequestTarget target) {
+                            if (BestandToevoegenForm.this.hasErrorMessage()) {
+                                toonOpnieuw(target);
+                            }
+                        }
+
+                        @Override
+                        protected void onError(AjaxRequestTarget target) {
+                            toonOpnieuw(target);
+                        }
+                    }
+            ));
         }
 
         @Override
@@ -492,13 +711,25 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                 error("Kies een bestand.");
                 return;
             }
+            BijlageFormDto formDto = getModelObject();
             try {
-                dossierAdministrationService.createBestand(dossierId,
-                        new CreateDossierBestandDto(upload.getClientFileName(), upload.getBytes()));
-                naarDetailPagina();
+                dossierAdministrationService.createBestand(dossierId, new CreateDossierBestandDto(
+                        upload.getClientFileName(), formDto.getBijlageType(), formDto.getOpmerking(),
+                        upload.getBytes()));
+                naarDetailPagina(DossierTab.BESTANDEN);
             } catch (BestandNietToegestaanException e) {
                 error(e.getMessage());
             }
+        }
+
+        void open(AjaxRequestTarget target) {
+            dialog.showModal(target);
+        }
+
+        /** Toont het formulier met de foutmeldingen opnieuw in de geopende dialog. */
+        private void toonOpnieuw(AjaxRequestTarget target) {
+            target.add(this);
+            dialog.showModal(target);
         }
     }
 

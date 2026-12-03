@@ -44,11 +44,11 @@ public class DossierPartnerUpdatePage extends DossierBeheerBasePage {
                 .map(DetailPartnerDto::gegevens)
                 .filter(p -> p.volgorde() == volgorde)
                 .findFirst()
-                .orElseThrow(() -> new RestartResponseException(DossierDetailPage.class, parametersVoor(dossierId)));
+                .orElseThrow(() -> new RestartResponseException(DossierDetailPage.class, parametersVoor(dossierId, DossierTab.PARTNERS)));
 
         pageBody.add(
                 new Label("titel", "Partner " + volgorde + " wijzigen - dossier " + dossierId),
-                new BookmarkablePageLink<>("terugLink", DossierDetailPage.class, parametersVoor(dossierId)),
+                new BookmarkablePageLink<>("terugLink", DossierDetailPage.class, parametersVoor(dossierId, DossierTab.PARTNERS)),
                 new Label("naam", partner.voornamen() + " " + partner.achternaam()),
                 new Label("bron", partner.bsn() != null
                         ? "Persoonsgegevens uit de BRP (BSN " + partner.bsn().getValue() + ")"
@@ -125,7 +125,7 @@ public class DossierPartnerUpdatePage extends DossierBeheerBasePage {
                         f.getEmailadres(),
                         zonderBsn ? f.getPersoonsgegevens().getPersoonsnummer() : null,
                         zonderBsn ? f.getPersoonsgegevens().naarDto() : null));
-                naarDetailPagina();
+                naarDetailPagina(DossierTab.PARTNERS);
             } catch (OptimisticLockingFailureException e) {
                 error("De gegevens van deze partner zijn intussen door iemand anders gewijzigd. "
                         + "Ga terug naar het dossier en probeer het opnieuw.");

@@ -63,9 +63,9 @@ database te starten en de applicatie lokaal te draaien.
 
 ### 4. Maak je wijzigingen
 
-Volg de architectuurregels in [AGENTS.md](AGENTS.md) — deze beschrijven de
-packagestructuur, service-layer conventies, Wicket-patronen en
-integratietest-conventies die in dit project gehanteerd worden.
+Volg de packagestructuur in [AGENTS.md](AGENTS.md) en de codeconventies in
+[CODING_STANDARDS.md](CODING_STANDARDS.md): service layer, Wicket-patronen,
+integratietests en meer. De mechanische regels bewaken tests die `./mvnw verify` draait.
 
 - Schrijf duidelijke, leesbare code
 - Voeg tests toe voor nieuwe functionaliteit

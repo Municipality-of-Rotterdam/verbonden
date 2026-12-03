@@ -20,7 +20,7 @@ import jakarta.persistence.Version;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 
 /**
- * Bewaakt de regel uit AGENTS.md: velden die na het aanmaken niet meer wijzigen ({@code @Id}, {@code @Version}
+ * Bewaakt de regel uit CODING_STANDARDS.md: velden die na het aanmaken niet meer wijzigen ({@code @Id}, {@code @Version}
  * en {@code updatable = false}) krijgen geen setter, maar worden via de constructor gezet.
  */
 @AnalyzeClasses(packagesOf = EntityConventiesTest.class, importOptions = ImportOption.DoNotIncludeTests.class)

@@ -31,7 +31,7 @@ public class DossierCeremonieUpdatePage extends DossierBeheerBasePage {
         super(params);
         pageBody.add(
                 new Label("titel", "Ceremonie wijzigen - dossier " + dossierId),
-                new BookmarkablePageLink<>("terugLink", DossierDetailPage.class, parametersVoor(dossierId)),
+                new BookmarkablePageLink<>("terugLink", DossierDetailPage.class, parametersVoor(dossierId, DossierTab.CEREMONIE)),
                 new FeedbackPanel("feedback"),
                 new ChangeCeremonieForm("ceremonieForm")
         );
@@ -90,7 +90,7 @@ public class DossierCeremonieUpdatePage extends DossierBeheerBasePage {
             dossierAdministrationService.updateCeremonie(dossierId,
                     new ChangeCeremonieDto(f.getRegistratieType(), f.getHuwelijkstype().id(), f.getTaal(),
                             f.getAantalBezoekers()));
-            naarDetailPagina();
+            naarDetailPagina(DossierTab.CEREMONIE);
         }
     }
 }
