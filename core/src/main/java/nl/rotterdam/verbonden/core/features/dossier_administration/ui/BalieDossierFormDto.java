@@ -2,8 +2,8 @@ package nl.rotterdam.verbonden.core.features.dossier_administration.ui;
 
 import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.AanmaakKanaal;
-import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieType;
+import nl.rotterdam.verbonden.core.features.marriage_type_administration.domain.ListMarriageTypeDto;
 
 import java.io.Serializable;
 
@@ -11,7 +11,7 @@ public class BalieDossierFormDto implements Serializable {
 
     private AanmaakKanaal kanaal = AanmaakKanaal.BALIE;
     private RegistratieType registratieType = RegistratieType.HUWELIJK;
-    private CeremonieSoort ceremonieSoort;
+    private ListMarriageTypeDto huwelijkstype;
     private BurgerServiceNummer bsnPartner1;
     private boolean identiteitPartner1Gecontroleerd;
     private boolean partner2ZonderBsn;
@@ -35,12 +35,12 @@ public class BalieDossierFormDto implements Serializable {
         this.registratieType = registratieType;
     }
 
-    public CeremonieSoort getCeremonieSoort() {
-        return ceremonieSoort;
+    public ListMarriageTypeDto getHuwelijkstype() {
+        return huwelijkstype;
     }
 
-    public void setCeremonieSoort(CeremonieSoort ceremonieSoort) {
-        this.ceremonieSoort = ceremonieSoort;
+    public void setHuwelijkstype(ListMarriageTypeDto huwelijkstype) {
+        this.huwelijkstype = huwelijkstype;
     }
 
     public BurgerServiceNummer getBsnPartner1() {

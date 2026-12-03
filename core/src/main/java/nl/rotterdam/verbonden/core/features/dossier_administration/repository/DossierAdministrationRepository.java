@@ -32,7 +32,7 @@ public interface DossierAdministrationRepository extends JpaRepository<Huwelijks
                 p2.voornamen,
                 p2.achternaam,
                 d.registratieType,
-                d.ceremonieSoort,
+                d.huwelijkstype.soort,
                 d.kanaal,
                 d.aangemaaktOp,
                 d.status,

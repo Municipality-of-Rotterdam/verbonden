@@ -3,6 +3,7 @@ package nl.rotterdam.verbonden.core.features.marriage_type_administration.ui;
 import nl.rotterdam.verbonden.core.administration_common.AdministrationBasePage;
 import nl.rotterdam.verbonden.core.features.marriage_type_administration.application.MarriageTypeAdministrationService;
 import nl.rotterdam.verbonden.core.features.marriage_type_administration.domain.ListMarriageTypeDto;
+import nl.rotterdam.verbonden.core.features.marriage_type_administration.domain.HuwelijkstypeInGebruikException;
 import nl.rotterdam.nl_design_system.rotterdam_extensions.wicket.components.rotterdam_icon.RotterdamIconBehavior;
 import nl.rotterdam.nl_design_system.wicket.components.icon_button.RdIconAjaxButtonBorder;
 import nl.rotterdam.nl_design_system.wicket.components.table.RdDataTable;
@@ -21,6 +22,7 @@ import org.apache.wicket.markup.html.basic.Label;
 import org.apache.wicket.markup.html.form.Form;
 import org.apache.wicket.markup.html.link.BookmarkablePageLink;
 import org.apache.wicket.markup.html.panel.Fragment;
+import org.apache.wicket.markup.html.panel.FeedbackPanel;
 import org.apache.wicket.markup.repeater.Item;
 import org.apache.wicket.model.IModel;
 import org.apache.wicket.model.Model;
@@ -40,6 +42,7 @@ public class MarriageTypeAdministrationPage extends AdministrationBasePage {
 
     public MarriageTypeAdministrationPage() {
         pageBody.add(new BookmarkablePageLink<>("nieuwHuwelijkstypeLink", MarriageTypeCreatePage.class));
+        pageBody.add(new FeedbackPanel("feedback").setOutputMarkupId(true));
         pageBody.add(buildHuwelijkstypeTable());
     }
 
@@ -186,8 +189,13 @@ public class MarriageTypeAdministrationPage extends AdministrationBasePage {
 
                         @Override
                         protected void onSubmit(AjaxRequestTarget target) {
-                            marriageTypeAdministrationService.delete(dtoModel.getObject().id());
-                            setResponsePage(MarriageTypeAdministrationPage.class);
+                            try {
+                                marriageTypeAdministrationService.delete(dtoModel.getObject().id());
+                                setResponsePage(MarriageTypeAdministrationPage.class);
+                            } catch (HuwelijkstypeInGebruikException e) {
+                                error(e.getMessage());
+                                target.add(pageBody.get("feedback"));
+                            }
                         }
                     }.add(AttributeModifier.replace("title", Model.of("Verwijderen")))
                             .add(AttributeModifier.replace("aria-label", Model.of("Verwijderen")))

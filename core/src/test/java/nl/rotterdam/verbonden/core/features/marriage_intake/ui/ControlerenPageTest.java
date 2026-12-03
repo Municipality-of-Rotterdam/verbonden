@@ -5,6 +5,8 @@ import nl.rotterdam.verbonden.core.integration_test.CompleetDossierTestData;
 import org.apache.wicket.util.tester.TagTester;
 import org.junit.jupiter.api.Test;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.IntakeMarriageTypeDto;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.transaction.annotation.Transactional;
@@ -75,6 +77,24 @@ class ControlerenPageTest extends BaseWicketTest {
         // Een nieuwe request zonder extra URL-parameters: de voortgang komt uit het dossier
         tester.startPage(DeDagPage.class, makeDossierPageParameters(dossierId));
         assertThat(statusIcoon(IntakeStep.EXTRAS).getAttribute("class")).contains("rd-status-icon--complete");
+    }
+
+    @Test
+    @WithMockUser(username = "999990020")
+    void samenvattingEnSidebarTonenDeTitelVanHetHuwelijkstype() {
+        UUID dossierId = testData.maakCompleetDossier();
+        CeremonieSoort soort = marriageIntakeService.findByDossierId(dossierId).ceremonieSoort();
+        String titel = marriageIntakeService.findAllMarriageTypes().stream()
+                .filter(type -> type.soort() == soort)
+                .map(IntakeMarriageTypeDto::titel)
+                .findFirst().orElseThrow();
+        // Anders toetst deze test niet dat de titel getoond wordt in plaats van het label van de soort
+        assertThat(titel).isNotEqualTo(soort.getLabel());
+
+        tester.startPage(ControlerenPage.class, makeDossierPageParameters(dossierId));
+
+        tester.assertLabel(pad("ceremonieSoort"), titel);
+        tester.assertLabel(pad("ceremonieSoortLabel"), titel);
     }
 
     @Test

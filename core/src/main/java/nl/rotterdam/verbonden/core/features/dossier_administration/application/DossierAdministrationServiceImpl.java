@@ -35,7 +35,6 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.repository.Do
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.AfspraakPlanningService;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.AanmaakKanaal;
-import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierNietWijzigbaarException;
 import nl.rotterdam.verbonden.core.domain.Bedrag;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierSamenvattingDto;
@@ -44,7 +43,7 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.InternationaleAkteTarief;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.TrouwboekjeKeuzeDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.repository.GetuigenRepository;
-import nl.rotterdam.verbonden.core.features.marriage_type_administration.repository.MarriageTypeLocationRepository;
+import nl.rotterdam.verbonden.core.features.marriage_type_administration.repository.MarriageTypeRepository;
 import nl.rotterdam.verbonden.core.features.trouwboekje_administration.repository.TrouwboekjeRepository;
 import nl.rotterdam.verbonden.core.identity.AuthenticatedUser;
 import nl.rotterdam.verbonden.core.identity.CurrentUserProvider;
@@ -60,7 +59,7 @@ import nl.rotterdam.verbonden.core.features.dossier_mail.repository.DossierMailR
 import nl.rotterdam.verbonden.core.persistence.GetuigeEntity;
 import nl.rotterdam.verbonden.core.persistence.HuwelijksDossierEntity;
 import nl.rotterdam.verbonden.core.persistence.HuwelijksDossiersPartnerEntity;
-import nl.rotterdam.verbonden.core.persistence.MarriageTypeLocationEntity;
+import nl.rotterdam.verbonden.core.persistence.MarriageTypeEntity;
 import nl.rotterdam.verbonden.core.persistence.TrouwlocatieEntity;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Page;
@@ -89,7 +88,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
     private final DossierMailRepository dossierMailRepository;
     private final DossierNotitieRepository dossierNotitieRepository;
     private final GetuigenRepository getuigenRepository;
-    private final MarriageTypeLocationRepository marriageTypeLocationRepository;
+    private final MarriageTypeRepository marriageTypeRepository;
     private final TrouwboekjeRepository trouwboekjeRepository;
     private final MarriageIntakeService marriageIntakeService;
     private final AfspraakPlanningService afspraakPlanningService;
@@ -104,7 +103,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
                                      DossierMailRepository dossierMailRepository,
                                      DossierNotitieRepository dossierNotitieRepository,
                                      GetuigenRepository getuigenRepository,
-                                     MarriageTypeLocationRepository marriageTypeLocationRepository,
+                                     MarriageTypeRepository marriageTypeRepository,
                                      TrouwboekjeRepository trouwboekjeRepository,
                                      MarriageIntakeService marriageIntakeService,
                                      AfspraakPlanningService afspraakPlanningService,
@@ -118,7 +117,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
         this.dossierMailRepository = dossierMailRepository;
         this.dossierNotitieRepository = dossierNotitieRepository;
         this.getuigenRepository = getuigenRepository;
-        this.marriageTypeLocationRepository = marriageTypeLocationRepository;
+        this.marriageTypeRepository = marriageTypeRepository;
         this.trouwboekjeRepository = trouwboekjeRepository;
         this.marriageIntakeService = marriageIntakeService;
         this.afspraakPlanningService = afspraakPlanningService;
@@ -199,6 +198,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
                 dossier.getAangemaaktOp(),
                 dossier.getIngediendOp(),
                 dossier.getRegistratieType(),
+                dossier.getHuwelijkstype().getId(),
                 dossier.getCeremonieSoort(),
                 dossier.getTaal(),
                 dossier.getAantalBezoekers(),
@@ -316,7 +316,8 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
 
         String medewerker = medewerker();
         HuwelijksDossierEntity dossier = new HuwelijksDossierEntity(dto.kanaal(), medewerker);
-        dossier.wijzigCeremonie(dto.registratieType(), dto.ceremonieSoort(), locatieVoor(dto.ceremonieSoort()));
+        MarriageTypeEntity type = huwelijkstype(dto.huwelijkstypeId());
+        dossier.wijzigCeremonie(dto.registratieType(), type, locatieVoor(type));
         dossier.voegPartnerToe(dto.bsnPartner1(), medewerker);
         if (partner2HeeftBsn) {
             dossier.voegPartnerToe(dto.bsnPartner2(), medewerker);
@@ -362,10 +363,13 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
     /**
      * De locatie die bij de ceremonie hoort; {@code null} wanneer de ceremonie op meerdere locaties kan.
      */
-    private TrouwlocatieEntity locatieVoor(CeremonieSoort ceremonieSoort) {
-        return marriageTypeLocationRepository.findByMarriageType_Soort(ceremonieSoort)
-                .map(MarriageTypeLocationEntity::getLocatie)
-                .orElse(null);
+    private TrouwlocatieEntity locatieVoor(MarriageTypeEntity type) {
+        return type.getLocation() != null ? type.getLocation().getLocatie() : null;
+    }
+
+    private MarriageTypeEntity huwelijkstype(long id) {
+        return marriageTypeRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new IllegalArgumentException("Huwelijkstype niet gevonden: " + id));
     }
 
     @Override
@@ -373,12 +377,13 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
     public void updateCeremonie(UUID dossierId, ChangeCeremonieDto dto) {
         HuwelijksDossierEntity dossier = getDossier(dossierId);
         DossierSamenvattingDto voor = samenvattingVoorMeerprijs(dossier);
-        dossier.wijzigCeremonie(dto.registratieType(), dto.ceremonieSoort(), locatieVoor(dto.ceremonieSoort()));
+        MarriageTypeEntity type = huwelijkstype(dto.huwelijkstypeId());
+        dossier.wijzigCeremonie(dto.registratieType(), type, locatieVoor(type));
         dossier.wijzigTaal(dto.taal());
         dossier.wijzigAantalBezoekers(dto.aantalBezoekers());
         if (voor != null) {
             voegBetaalmutatieToeVoorMeerprijs(dossier, voor, marriageIntakeService.findByDossierId(dossierId),
-                    "Ceremonie gewijzigd naar " + dto.ceremonieSoort().getLabel().toLowerCase());
+                    "Ceremonie gewijzigd naar " + type.getSoort().getLabel().toLowerCase());
         }
     }
 

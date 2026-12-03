@@ -1,6 +1,6 @@
 package nl.rotterdam.verbonden.core.features.location_administration.repository;
 
-import nl.rotterdam.verbonden.core.features.location_administration.domain.HuwelijksType;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
 import nl.rotterdam.verbonden.core.features.location_administration.domain.ListBeschikbaarheidDto;
 import nl.rotterdam.verbonden.core.persistence.LocatieBeschikbaarheidEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -17,7 +17,7 @@ public interface BeschikbaarheidRepository extends JpaRepository<LocatieBeschikb
 
     @Query("""
             SELECT new nl.rotterdam.verbonden.core.features.location_administration.domain.ListBeschikbaarheidDto(
-                b.id, b.huwelijkstype, b.dagVanDeWeek, b.startTijd, b.eindTijd,
+                b.id, b.ceremonieSoort, b.dagVanDeWeek, b.startTijd, b.eindTijd,
                 b.duurInMinuten, b.prijs, b.ingangsdatum, b.einddatum)
             FROM LocatieBeschikbaarheidEntity b
             WHERE b.locatie.id = :locatieId
@@ -28,14 +28,14 @@ public interface BeschikbaarheidRepository extends JpaRepository<LocatieBeschikb
     @Query("""
             SELECT b FROM LocatieBeschikbaarheidEntity b
             WHERE b.locatie.id IN :locatieIds
-              AND b.huwelijkstype = :huwelijkstype
+              AND b.ceremonieSoort = :ceremonieSoort
               AND b.ingangsdatum <= :tot
               AND b.einddatum >= :van
             ORDER BY b.id
             """)
     List<LocatieBeschikbaarheidEntity> findGeldigTussen(
             @Param("locatieIds") Collection<Long> locatieIds,
-            @Param("huwelijkstype") HuwelijksType huwelijkstype,
+            @Param("ceremonieSoort") CeremonieSoort ceremonieSoort,
             @Param("van") LocalDate van,
             @Param("tot") LocalDate tot);
 }

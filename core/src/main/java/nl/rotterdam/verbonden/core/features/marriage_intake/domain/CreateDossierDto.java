@@ -4,7 +4,7 @@ import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
 
 public record CreateDossierDto(
         RegistratieType registratieType,
-        CeremonieSoort ceremonieSoort,
+        long huwelijkstypeId,
         Long locatieId,
         BurgerServiceNummer bsn1
 ) {

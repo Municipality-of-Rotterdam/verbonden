@@ -12,8 +12,9 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.domain.Create
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.PartnerHeeftAlDossierException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.PartnerNietInBrpException;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.AanmaakKanaal;
-import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieType;
+import nl.rotterdam.verbonden.core.features.marriage_type_administration.application.MarriageTypeAdministrationService;
+import nl.rotterdam.verbonden.core.features.marriage_type_administration.domain.ListMarriageTypeDto;
 import org.apache.wicket.ajax.AjaxRequestTarget;
 import org.apache.wicket.ajax.form.AjaxFormComponentUpdatingBehavior;
 import org.apache.wicket.markup.html.WebMarkupContainer;
@@ -38,6 +39,9 @@ public class DossierCreatePage extends AdministrationBasePage {
 
     @SpringBean
     private DossierAdministrationService dossierAdministrationService;
+
+    @SpringBean
+    private MarriageTypeAdministrationService marriageTypeAdministrationService;
 
     public DossierCreatePage() {
         pageBody.add(
@@ -105,11 +109,11 @@ public class DossierCreatePage extends AdministrationBasePage {
                             List.of(RegistratieType.values()),
                             new LambdaChoiceRenderer<>(RegistratieType::getLabel, RegistratieType::name))
                             .setRequired(true),
-                    new RdFormFieldSelect<>("ceremonieSoort",
-                            LambdaModel.of(model, BalieDossierFormDto::getCeremonieSoort, BalieDossierFormDto::setCeremonieSoort),
-                            Model.of("Ceremonie"),
-                            List.of(CeremonieSoort.values()),
-                            new LambdaChoiceRenderer<>(CeremonieSoort::getLabel, CeremonieSoort::name))
+                    new RdFormFieldSelect<>("huwelijkstype",
+                            LambdaModel.of(model, BalieDossierFormDto::getHuwelijkstype, BalieDossierFormDto::setHuwelijkstype),
+                            Model.of("Huwelijkstype"),
+                            marriageTypeAdministrationService.findAll(),
+                            new LambdaChoiceRenderer<>(ListMarriageTypeDto::titel, dto -> Long.toString(dto.id())))
                             .setRequired(true),
                     new RdFormFieldTextInput<>("bsnPartner1",
                             LambdaModel.of(model, BalieDossierFormDto::getBsnPartner1, BalieDossierFormDto::setBsnPartner1),
@@ -136,7 +140,7 @@ public class DossierCreatePage extends AdministrationBasePage {
                 UUID dossierId = dossierAdministrationService.create(new CreateBalieDossierDto(
                         f.getKanaal(),
                         f.getRegistratieType(),
-                        f.getCeremonieSoort(),
+                        f.getHuwelijkstype().id(),
                         f.getBsnPartner1(),
                         f.isPartner2ZonderBsn() ? null : f.getBsnPartner2(),
                         f.isPartner2ZonderBsn() ? f.getPartner2().getPersoonsnummer() : null,

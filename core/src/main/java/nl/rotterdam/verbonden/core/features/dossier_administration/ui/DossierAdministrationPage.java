@@ -102,7 +102,7 @@ public class DossierAdministrationPage extends AdministrationBasePage {
             }
         });
 
-        columns.add(new AbstractColumn<>(Model.of("Ceremonie"), "ceremonieSoort") {
+        columns.add(new AbstractColumn<>(Model.of("Ceremonie"), "huwelijkstype.soort") {
             @Override
             public void populateItem(Item<ICellPopulator<ListDossierDto>> cellItem,
                                      String componentId,

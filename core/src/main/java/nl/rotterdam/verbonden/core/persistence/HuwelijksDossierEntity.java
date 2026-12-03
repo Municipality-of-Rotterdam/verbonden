@@ -37,9 +37,9 @@ public class HuwelijksDossierEntity {
     @Column(name = "registratie_type", nullable = false)
     private RegistratieType registratieType;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "ceremonie_soort", nullable = false)
-    private CeremonieSoort ceremonieSoort;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "huwelijkstype_id", nullable = false)
+    private MarriageTypeEntity huwelijkstype;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "taal")
@@ -126,7 +126,11 @@ public class HuwelijksDossierEntity {
     }
 
     public CeremonieSoort getCeremonieSoort() {
-        return ceremonieSoort;
+        return huwelijkstype.getSoort();
+    }
+
+    public MarriageTypeEntity getHuwelijkstype() {
+        return huwelijkstype;
     }
 
     public TrouwlocatieEntity getLocatie() {
@@ -247,11 +251,12 @@ public class HuwelijksDossierEntity {
      * Wijzigt het soort registratie en de ceremonie. Muziek kan alleen bij een grote ceremonie. Een eerder
      * opgegeven aantal bezoekers vervalt wanneer het niet binnen de grenzen van de nieuwe ceremonie past.
      */
-    public void wijzigCeremonie(RegistratieType registratieType, CeremonieSoort ceremonieSoort,
+    public void wijzigCeremonie(RegistratieType registratieType, MarriageTypeEntity huwelijkstype,
                                 TrouwlocatieEntity locatie) {
         this.registratieType = registratieType;
-        this.ceremonieSoort = ceremonieSoort;
+        this.huwelijkstype = java.util.Objects.requireNonNull(huwelijkstype);
         this.locatie = locatie;
+        CeremonieSoort ceremonieSoort = huwelijkstype.getSoort();
         if (ceremonieSoort != CeremonieSoort.GROOT) {
             this.muziek = false;
         }
@@ -279,6 +284,7 @@ public class HuwelijksDossierEntity {
      * @throws IllegalArgumentException wanneer het aantal buiten het minimum en maximum van de ceremonie ligt
      */
     public void wijzigAantalBezoekers(int aantalBezoekers) {
+        CeremonieSoort ceremonieSoort = getCeremonieSoort();
         if (aantalBezoekers < ceremonieSoort.getMinAantalBezoekers() || aantalBezoekers > ceremonieSoort.getMaxAantalBezoekers()) {
             throw new IllegalArgumentException("Aantal bezoekers " + aantalBezoekers
                     + " is niet toegestaan bij ceremonie " + ceremonieSoort);
@@ -293,7 +299,7 @@ public class HuwelijksDossierEntity {
     public void wijzigExtras(boolean ringenUitwisselen, boolean muziek, TrouwboekjeEntity trouwboekje,
                              boolean internationaleAkte) {
         this.ringenUitwisselen = ringenUitwisselen;
-        this.muziek = ceremonieSoort == CeremonieSoort.GROOT && muziek;
+        this.muziek = getCeremonieSoort() == CeremonieSoort.GROOT && muziek;
         this.trouwboekje = trouwboekje;
         this.internationaleAkte = registratieType == RegistratieType.HUWELIJK && internationaleAkte;
     }

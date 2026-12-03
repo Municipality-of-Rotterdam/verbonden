@@ -27,6 +27,7 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static nl.rotterdam.verbonden.core.integration_test.HuwelijkstypeTestData.huwelijkstypeId;
 
 @Transactional
 class ExtrasPageTest extends BaseWicketTest {
@@ -47,7 +48,7 @@ class ExtrasPageTest extends BaseWicketTest {
     @WithMockUser(username = "999990007")
     void ringenUitwisselenToontDeJaEnNeeKeuzes() {
         UUID dossierId = marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, CeremonieSoort.KLEIN, null,
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), null,
                         new BurgerServiceNummer("999990007")));
 
         tester.startPage(ExtrasPage.class, new PageParameters().add("dossierId", dossierId.toString()));
@@ -68,7 +69,7 @@ class ExtrasPageTest extends BaseWicketTest {
         long trouwboekjeId = trouwboekjeAdministrationService.create(new CreateTrouwboekjeDto(
                 "Linnen trouwboekje", "Linnen", "/trouwboekjes/linnen.webp", Bedrag.of("42.50"), null, null));
         UUID dossierId = marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, CeremonieSoort.KLEIN, null, new BurgerServiceNummer("999990007")));
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), null, new BurgerServiceNummer("999990007")));
         ExtrasPage page = tester.startPage(ExtrasPage.class, new PageParameters().add("dossierId", dossierId.toString()));
 
         CheckBox keuze = page.visitChildren(CheckBox.class, (CheckBox checkBox, IVisit<CheckBox> visit) -> {
@@ -112,7 +113,7 @@ class ExtrasPageTest extends BaseWicketTest {
     @WithMockUser(username = "999990202")
     void geregistreerdPartnerschap_toontGeenInternationaleAkteOptie() {
         UUID dossierId = marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.GEREGISTREERD_PARTNERSCHAP, CeremonieSoort.GROOT, null, new BurgerServiceNummer("999990202")));
+                new CreateDossierDto(RegistratieType.GEREGISTREERD_PARTNERSCHAP, huwelijkstypeId(marriageIntakeService, CeremonieSoort.GROOT), null, new BurgerServiceNummer("999990202")));
 
         tester.startPage(ExtrasPage.class, new PageParameters().add("dossierId", dossierId.toString()));
 
@@ -124,7 +125,7 @@ class ExtrasPageTest extends BaseWicketTest {
     @WithMockUser(username = "999990020")
     void extraOptiesHebbenConsistenteKaartenEnPrijsStaatRechtsUitgelijnd() {
         UUID dossierId = marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, CeremonieSoort.GROOT, null,
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.GROOT), null,
                         new BurgerServiceNummer("999990020")));
 
         tester.startPage(ExtrasPage.class, new PageParameters().add("dossierId", dossierId.toString()));
@@ -143,7 +144,7 @@ class ExtrasPageTest extends BaseWicketTest {
     @WithMockUser(username = "999990020")
     void aantalBezoekersToontMinimumEnMaximumVanDeCeremonie() {
         UUID dossierId = marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, CeremonieSoort.KLEIN, null,
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), null,
                         new BurgerServiceNummer("999990020")));
 
         tester.startPage(ExtrasPage.class, new PageParameters().add("dossierId", dossierId.toString()));
@@ -168,7 +169,7 @@ class ExtrasPageTest extends BaseWicketTest {
     @WithMockUser(username = "999990007")
     void aantalBezoekersValideertMinimumEnMaximumVanDeCeremonie(CeremonieSoort soort, int aantal, boolean geldig) {
         UUID dossierId = marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, soort, null,
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, soort), null,
                         new BurgerServiceNummer("999990007")));
         tester.startPage(ExtrasPage.class, new PageParameters().add("dossierId", dossierId.toString()));
 
@@ -190,7 +191,7 @@ class ExtrasPageTest extends BaseWicketTest {
     @WithMockUser(username = "999990007")
     void volgendeStapBlijftOpExtrasZonderGeldigAantalBezoekers(String aantal) {
         UUID dossierId = marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, CeremonieSoort.KLEIN, null,
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), null,
                         new BurgerServiceNummer("999990007")));
         tester.startPage(ExtrasPage.class, new PageParameters().add("dossierId", dossierId.toString()));
 
@@ -205,7 +206,7 @@ class ExtrasPageTest extends BaseWicketTest {
     @WithMockUser(username = "999990007")
     void volgendeStapSlaatGeldigAantalBezoekersOpEnGaatNaarControleren() {
         UUID dossierId = marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, CeremonieSoort.KLEIN, null,
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), null,
                         new BurgerServiceNummer("999990007")));
         tester.startPage(ExtrasPage.class, new PageParameters().add("dossierId", dossierId.toString()));
 
@@ -232,7 +233,7 @@ class ExtrasPageTest extends BaseWicketTest {
 
     private void assertInternationaleAkteZichtbaarVoor(CeremonieSoort ceremonieSoort, BurgerServiceNummer bsn) {
         UUID dossierId = marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, ceremonieSoort, null, bsn));
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, ceremonieSoort), null, bsn));
 
         tester.startPage(ExtrasPage.class, new PageParameters().add("dossierId", dossierId.toString()));
 
