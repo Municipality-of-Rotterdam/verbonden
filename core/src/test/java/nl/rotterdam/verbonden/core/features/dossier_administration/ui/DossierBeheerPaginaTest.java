@@ -28,10 +28,8 @@ import org.apache.wicket.util.tester.FormTester;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.http.client.HttpRedirects;
-import org.springframework.boot.resttestclient.TestRestTemplate;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.web.servlet.client.ExchangeResult;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
@@ -59,9 +57,6 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
 
     @Autowired
     private DossierInzageRepository dossierInzageRepository;
-
-    @Autowired
-    private TestRestTemplate restTemplate;
 
     @Autowired
     private CompleetDossierTestData testData;
@@ -145,11 +140,11 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
     /** WicketTester slaat de Spring Security filter chain over; dit gaat via een echt HTTP-request. */
     @Test
     void json_zonderInloggen_isNietBereikbaar() {
-        ResponseEntity<String> response = restTemplate.withRedirects(HttpRedirects.DONT_FOLLOW)
-                .getForEntity("/beheer/dossiers/" + UUID.randomUUID() + "/json", String.class);
+        ExchangeResult response = restTestClient().get().uri("/beheer/dossiers/" + UUID.randomUUID() + "/json")
+                .exchange().returnResult();
 
-        assertThat(response.getStatusCode().is3xxRedirection()).isTrue();
-        assertThat(response.getHeaders().getLocation()).hasPath("/login");
+        assertThat(response.getStatus().is3xxRedirection()).isTrue();
+        assertThat(response.getResponseHeaders().getLocation()).hasPath("/login");
     }
 
     @Test
