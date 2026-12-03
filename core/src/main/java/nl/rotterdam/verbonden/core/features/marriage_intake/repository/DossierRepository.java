@@ -15,6 +15,8 @@ public interface DossierRepository extends JpaRepository<HuwelijksDossierEntity,
 
     Optional<HuwelijksDossierEntity> findByUuid(UUID uuid);
 
+    boolean existsByHuwelijkstype_Id(long id);
+
     /**
      * Een BSN heeft hoogstens één dossier met een status uit {@link DossierStatus#ACTIEF}; afgesloten dossiers
      * blijven bewaard en komen dus vaker voor.

@@ -45,3 +45,6 @@ application.properties
 
 ### Local Claude Code settings (personal) ###
 .claude/settings.local.json
+
+### Playwright MCP (screenshots en logs van browserchecks) ###
+.playwright-mcp/

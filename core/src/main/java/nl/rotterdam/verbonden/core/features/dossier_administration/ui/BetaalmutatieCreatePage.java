@@ -23,7 +23,7 @@ public class BetaalmutatieCreatePage extends DossierBeheerBasePage {
         super(params);
         pageBody.add(
                 new Label("titel", "Betaalmutatie toevoegen - dossier " + dossierId),
-                new BookmarkablePageLink<>("terugLink", DossierDetailPage.class, parametersVoor(dossierId)),
+                new BookmarkablePageLink<>("terugLink", DossierDetailPage.class, parametersVoor(dossierId, DossierTab.KOSTEN)),
                 new FeedbackPanel("feedback"),
                 new CreateBetaalmutatieForm("betaalmutatieForm")
         );
@@ -61,7 +61,7 @@ public class BetaalmutatieCreatePage extends DossierBeheerBasePage {
             try {
                 dossierAdministrationService.createBetaalmutatie(dossierId,
                         new CreateBetaalmutatieDto(form.getOmschrijving(), form.getBedrag()));
-                naarDetailPagina();
+                naarDetailPagina(DossierTab.KOSTEN);
             } catch (BetaalmutatieNietMogelijkException e) {
                 error(e.getMessage());
             }

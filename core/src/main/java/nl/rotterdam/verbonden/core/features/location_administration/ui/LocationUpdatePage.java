@@ -116,12 +116,12 @@ public class LocationUpdatePage extends AdministrationBasePage {
             }
         });
 
-        columns.add(new AbstractColumn<>(Model.of("Huwelijkstype"), "huwelijkstype") {
+        columns.add(new AbstractColumn<>(Model.of("Ceremonie"), "ceremonieSoort") {
             @Override
             public void populateItem(Item<ICellPopulator<ListBeschikbaarheidDto>> cellItem,
                                      String componentId, IModel<ListBeschikbaarheidDto> rowModel) {
                 cellItem.add(new Label(componentId,
-                        rowModel.map(b -> b.huwelijkstype() != null ? b.huwelijkstype().name() : "")));
+                        rowModel.map(b -> b.ceremonieSoort() != null ? b.ceremonieSoort().getLabel() : "")));
             }
         });
 
@@ -211,7 +211,7 @@ public class LocationUpdatePage extends AdministrationBasePage {
                     Comparator.nullsLast(Comparator.naturalOrder()));
             case "eindTijd" -> Comparator.comparing(ListBeschikbaarheidDto::eindTijd,
                     Comparator.nullsLast(Comparator.naturalOrder()));
-            case "huwelijkstype" -> Comparator.comparing(ListBeschikbaarheidDto::huwelijkstype,
+            case "ceremonieSoort" -> Comparator.comparing(ListBeschikbaarheidDto::ceremonieSoort,
                     Comparator.nullsLast(Comparator.naturalOrder()));
             case "duurInMinuten" -> Comparator.comparingInt(ListBeschikbaarheidDto::duurInMinuten);
             case "prijs" -> Comparator.comparing(ListBeschikbaarheidDto::prijs,

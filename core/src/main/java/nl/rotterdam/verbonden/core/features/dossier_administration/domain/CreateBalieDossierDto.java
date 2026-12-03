@@ -3,7 +3,6 @@ package nl.rotterdam.verbonden.core.features.dossier_administration.domain;
 import nl.rotterdam.verbonden.core.domain.BuitenlandsPersoonsnummer;
 import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.AanmaakKanaal;
-import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieType;
 
 /**
@@ -17,7 +16,7 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieTy
 public record CreateBalieDossierDto(
         AanmaakKanaal kanaal,
         RegistratieType registratieType,
-        CeremonieSoort ceremonieSoort,
+        long huwelijkstypeId,
         BurgerServiceNummer bsnPartner1,
         BurgerServiceNummer bsnPartner2,
         BuitenlandsPersoonsnummer persoonsnummerPartner2,

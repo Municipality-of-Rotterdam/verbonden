@@ -38,7 +38,8 @@ class DossierMailPaginaTest extends BaseWicketTest {
     void detailPagina_toontDeVerzondenMailsMetLinkNaarDeInhoud() {
         UUID dossierId = maakIngediendDossier();
 
-        tester.startPage(DossierDetailPage.class, DossierBeheerBasePage.parametersVoor(dossierId));
+        tester.startPage(DossierDetailPage.class,
+                DossierBeheerBasePage.parametersVoor(dossierId, DossierTab.COMMUNICATIE));
 
         tester.assertRenderedPage(DossierDetailPage.class);
         assertThat(tester.getLastResponseAsString())
@@ -53,7 +54,8 @@ class DossierMailPaginaTest extends BaseWicketTest {
     void detailPagina_zonderMails_toontDatErNogGeenZijn() {
         UUID dossierId = testData.maakConceptDossier();
 
-        tester.startPage(DossierDetailPage.class, DossierBeheerBasePage.parametersVoor(dossierId));
+        tester.startPage(DossierDetailPage.class,
+                DossierBeheerBasePage.parametersVoor(dossierId, DossierTab.COMMUNICATIE));
 
         assertThat(tester.getLastResponseAsString()).contains("Er zijn nog geen e-mails verstuurd.");
     }

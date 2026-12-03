@@ -15,6 +15,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
 
+import static nl.rotterdam.verbonden.core.integration_test.HuwelijkstypeTestData.huwelijkstypeId;
+
 @Transactional
 class DeDagPageTest extends BaseWicketTest {
 
@@ -128,6 +130,6 @@ class DeDagPageTest extends BaseWicketTest {
         BurgerServiceNummer ingelogd = new BurgerServiceNummer(
                 SecurityContextHolder.getContext().getAuthentication().getName());
         return marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, soort, null, ingelogd));
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, soort), null, ingelogd));
     }
 }

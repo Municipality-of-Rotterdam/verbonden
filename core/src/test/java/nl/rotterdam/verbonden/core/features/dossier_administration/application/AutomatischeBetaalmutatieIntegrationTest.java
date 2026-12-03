@@ -35,6 +35,7 @@ import java.util.UUID;
 
 import static nl.rotterdam.verbonden.core.integration_test.CompleetDossierTestData.BSN_PARTNER_1;
 import static org.assertj.core.api.Assertions.assertThat;
+import static nl.rotterdam.verbonden.core.integration_test.HuwelijkstypeTestData.huwelijkstypeId;
 import static org.assertj.core.api.Assertions.tuple;
 
 /**
@@ -154,7 +155,7 @@ class AutomatischeBetaalmutatieIntegrationTest {
         Bedrag voor = dossierAdministrationService.findDetail(dossierId).totaalPrijs();
 
         dossierAdministrationService.updateCeremonie(dossierId,
-                new ChangeCeremonieDto(RegistratieType.HUWELIJK, CeremonieSoort.MIDDELGROOT, CeremonieTaal.NEDERLANDS, 6));
+                new ChangeCeremonieDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.MIDDELGROOT), CeremonieTaal.NEDERLANDS, 6));
 
         Bedrag na = dossierAdministrationService.findDetail(dossierId).totaalPrijs();
         assertThat(na.isPositive()).isTrue();

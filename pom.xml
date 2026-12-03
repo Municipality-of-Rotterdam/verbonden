@@ -13,7 +13,7 @@
 
     <groupId>nl.rotterdam.verbonden</groupId>
     <artifactId>verbonden</artifactId>
-    <version>0.0.27-SNAPSHOT</version>
+    <version>0.0.28-SNAPSHOT</version>
     <packaging>pom</packaging>
 
     <name>verbonden</name>
@@ -196,7 +196,7 @@
             <dependency>
                 <groupId>io.zonky.test</groupId>
                 <artifactId>embedded-postgres</artifactId>
-                <version>2.2.2</version>
+                <version>2.2.3</version>
             </dependency>
             <!-- Selects which native postgres binaries the Zonky embedded-postgres provider downloads/uses -->
             <dependency>

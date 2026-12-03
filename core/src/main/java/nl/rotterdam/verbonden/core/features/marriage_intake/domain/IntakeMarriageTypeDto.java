@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 public record IntakeMarriageTypeDto(
+        long id,
         CeremonieSoort soort,
         String titel,
         Bedrag prijs,

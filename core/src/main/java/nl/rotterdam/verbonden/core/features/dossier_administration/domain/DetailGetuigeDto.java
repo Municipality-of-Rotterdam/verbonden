@@ -1,8 +1,9 @@
 package nl.rotterdam.verbonden.core.features.dossier_administration.domain;
 
-import java.io.Serializable;
+import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
 import nl.rotterdam.verbonden.core.domain.Postcode;
 
+import java.io.Serializable;
 import java.time.LocalDate;
 
 /**
@@ -18,6 +19,7 @@ public record DetailGetuigeDto(
         LocalDate geboortedatum,
         Postcode postcode,
         String woonplaats,
-        String land
+        String land,
+        BurgerServiceNummer bsn
 ) implements Serializable {
 }

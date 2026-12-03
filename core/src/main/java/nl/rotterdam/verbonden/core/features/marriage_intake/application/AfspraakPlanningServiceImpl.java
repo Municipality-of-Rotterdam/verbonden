@@ -1,19 +1,18 @@
 package nl.rotterdam.verbonden.core.features.marriage_intake.application;
 
 import nl.rotterdam.verbonden.core.config.PlanningConfig;
-import nl.rotterdam.verbonden.core.features.location_administration.domain.HuwelijksType;
 import nl.rotterdam.verbonden.core.features.location_administration.repository.BeschikbaarheidRepository;
 import nl.rotterdam.verbonden.core.features.location_administration.repository.LocatieRepository;
 import nl.rotterdam.verbonden.core.features.location_administration.repository.NietBeschikbareDagRepository;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BezetTijdslot;
-import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import nl.rotterdam.verbonden.core.features.marriage_intake.repository.AfspraakRepository;
 import nl.rotterdam.verbonden.core.features.marriage_intake.repository.DossierRepository;
-import nl.rotterdam.verbonden.core.features.marriage_type_administration.repository.MarriageTypeLocationRepository;
+import nl.rotterdam.verbonden.core.features.marriage_type_administration.repository.MarriageTypeRepository;
 import nl.rotterdam.verbonden.core.persistence.AfspraakEntity;
 import nl.rotterdam.verbonden.core.persistence.HuwelijksDossierEntity;
 import nl.rotterdam.verbonden.core.persistence.LocatieBeschikbaarheidEntity;
+import nl.rotterdam.verbonden.core.persistence.MarriageTypeEntity;
 import nl.rotterdam.verbonden.core.persistence.TrouwlocatieEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,7 +42,7 @@ class AfspraakPlanningServiceImpl implements AfspraakPlanningService {
     private final BeschikbaarheidRepository beschikbaarheidRepository;
     private final NietBeschikbareDagRepository nietBeschikbareDagRepository;
     private final LocatieRepository locatieRepository;
-    private final MarriageTypeLocationRepository marriageTypeLocationRepository;
+    private final MarriageTypeRepository marriageTypeRepository;
     private final AfspraakRepository afspraakRepository;
     private final PlanningConfig planningConfig;
     private final Clock clock;
@@ -52,7 +51,7 @@ class AfspraakPlanningServiceImpl implements AfspraakPlanningService {
                                 BeschikbaarheidRepository beschikbaarheidRepository,
                                 NietBeschikbareDagRepository nietBeschikbareDagRepository,
                                 LocatieRepository locatieRepository,
-                                MarriageTypeLocationRepository marriageTypeLocationRepository,
+                                MarriageTypeRepository marriageTypeRepository,
                                 AfspraakRepository afspraakRepository,
                                 PlanningConfig planningConfig,
                                 Clock clock) {
@@ -60,7 +59,7 @@ class AfspraakPlanningServiceImpl implements AfspraakPlanningService {
         this.beschikbaarheidRepository = beschikbaarheidRepository;
         this.nietBeschikbareDagRepository = nietBeschikbareDagRepository;
         this.locatieRepository = locatieRepository;
-        this.marriageTypeLocationRepository = marriageTypeLocationRepository;
+        this.marriageTypeRepository = marriageTypeRepository;
         this.afspraakRepository = afspraakRepository;
         this.planningConfig = planningConfig;
         this.clock = clock;
@@ -68,10 +67,12 @@ class AfspraakPlanningServiceImpl implements AfspraakPlanningService {
 
     @Override
     @Transactional(readOnly = true)
-    public LocalDate findEersteGelegenheid(CeremonieSoort ceremonieSoort) {
+    public LocalDate findEersteGelegenheid(long huwelijkstypeId) {
         LocalDate van = vroegsteDatum();
         LocalDate tot = laatsteDatum();
-        Planning planning = laadPlanning(ceremonieSoort, van, tot, null);
+        MarriageTypeEntity type = marriageTypeRepository.findById(huwelijkstypeId)
+                .orElseThrow(() -> new IllegalArgumentException("Huwelijkstype niet gevonden: " + huwelijkstypeId));
+        Planning planning = laadPlanning(type, van, tot, null);
         for (LocalDate datum = van; !datum.isAfter(tot); datum = datum.plusDays(1)) {
             if (!planning.vrijeTijden(datum).isEmpty()) {
                 return datum;
@@ -121,7 +122,7 @@ class AfspraakPlanningServiceImpl implements AfspraakPlanningService {
         if (start.isAfter(einde)) {
             return slots;
         }
-        Planning planning = laadPlanning(dossier.getCeremonieSoort(), start, einde, dossier);
+        Planning planning = laadPlanning(dossier.getHuwelijkstype(), start, einde, dossier);
         for (LocalDate datum = start; !datum.isAfter(einde); datum = datum.plusDays(1)) {
             LocalDate finalDatum = datum;
             planning.vrijeTijden(datum).forEach(tijd -> slots.add(LocalDateTime.of(finalDatum, tijd)));
@@ -133,7 +134,7 @@ class AfspraakPlanningServiceImpl implements AfspraakPlanningService {
     @Transactional(readOnly = true)
     public List<LocalTime> findBeschikbareTijden(UUID dossierId, LocalDate datum) {
         HuwelijksDossierEntity dossier = getDossier(dossierId);
-        Planning planning = laadPlanning(dossier.getCeremonieSoort(), datum, datum, dossier);
+        Planning planning = laadPlanning(dossier.getHuwelijkstype(), datum, datum, dossier);
         return new ArrayList<>(planning.vrijeTijden(datum));
     }
 
@@ -141,7 +142,7 @@ class AfspraakPlanningServiceImpl implements AfspraakPlanningService {
     @Transactional
     public void boekAfspraak(UUID dossierId, LocalDate datum, LocalTime startTijd) {
         HuwelijksDossierEntity dossier = getDossier(dossierId);
-        Planning planning = laadPlanning(dossier.getCeremonieSoort(), datum, datum, dossier);
+        Planning planning = laadPlanning(dossier.getHuwelijkstype(), datum, datum, dossier);
 
         for (TrouwlocatieEntity locatie : planning.locaties()) {
             for (LocatieBeschikbaarheidEntity slot : planning.beschikbaarheden(locatie.getId(), datum)) {
@@ -169,10 +170,10 @@ class AfspraakPlanningServiceImpl implements AfspraakPlanningService {
                 .orElseThrow(() -> new IllegalArgumentException("Dossier niet gevonden: " + dossierId));
     }
 
-    private List<TrouwlocatieEntity> resolveLocaties(CeremonieSoort ceremonieSoort) {
-        return marriageTypeLocationRepository.findByMarriageType_Soort(ceremonieSoort)
-                .map(mapping -> List.of(mapping.getLocatie()))
-                .orElseGet(locatieRepository::findAll);
+    private List<TrouwlocatieEntity> resolveLocaties(MarriageTypeEntity type) {
+        return type.getLocation() != null
+                ? List.of(type.getLocation().getLocatie())
+                : locatieRepository.findAll();
     }
 
     /**
@@ -180,16 +181,16 @@ class AfspraakPlanningServiceImpl implements AfspraakPlanningService {
      * bepalen, in plaats van een paar queries per dag. De afspraak van {@code eigenDossier} (indien niet
      * {@code null}) telt niet als bezet: dat dossier mag zijn eigen tijdslot opnieuw kiezen.
      */
-    private Planning laadPlanning(CeremonieSoort ceremonieSoort, LocalDate van, LocalDate tot,
+    private Planning laadPlanning(MarriageTypeEntity type, LocalDate van, LocalDate tot,
                                   HuwelijksDossierEntity eigenDossier) {
-        List<TrouwlocatieEntity> locaties = resolveLocaties(ceremonieSoort);
+        List<TrouwlocatieEntity> locaties = resolveLocaties(type);
         if (locaties.isEmpty()) {
             return new Planning(locaties, Map.of(), Set.of(), Map.of());
         }
         List<Long> locatieIds = locaties.stream().map(TrouwlocatieEntity::getId).toList();
 
         Map<Long, List<LocatieBeschikbaarheidEntity>> beschikbaarhedenPerLocatie = beschikbaarheidRepository
-                .findGeldigTussen(locatieIds, toHuwelijksType(ceremonieSoort), van, tot).stream()
+                .findGeldigTussen(locatieIds, type.getSoort(), van, tot).stream()
                 .collect(groupingBy(b -> b.getLocatie().getId(), toUnmodifiableList()));
         Set<LocatieDatum> nietBeschikbaar = nietBeschikbareDagRepository
                 .findByLocatie_IdInAndDatumBetween(locatieIds, van, tot).stream()
@@ -266,13 +267,5 @@ class AfspraakPlanningServiceImpl implements AfspraakPlanningService {
             }
             return vrij;
         }
-    }
-
-    private static HuwelijksType toHuwelijksType(CeremonieSoort ceremonieSoort) {
-        return switch (ceremonieSoort) {
-            case KLEIN -> HuwelijksType.GRATIS;
-            case MIDDELGROOT -> HuwelijksType.EENVOUDIG;
-            case GROOT -> HuwelijksType.REGULIER;
-        };
     }
 }

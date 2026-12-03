@@ -2,7 +2,6 @@ package nl.rotterdam.verbonden.core.integration_test;
 
 
 import io.zonky.test.db.AutoConfigureEmbeddedDatabase;
-import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 
@@ -15,7 +14,6 @@ import static io.zonky.test.db.AutoConfigureEmbeddedDatabase.DatabaseProvider.EM
         "verbonden.logout.burger-url=/uitloggen"
 })
 @AutoConfigureEmbeddedDatabase(provider = EMBEDDED)
-@AutoConfigureTestRestTemplate
 @Import({InstelbareKlok.Config.class, OpvangendeMailSender.Config.class})
 
 @Target(ElementType.TYPE)

@@ -10,8 +10,10 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.domain.Change
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ChangePartnerDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateBalieDossierDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateDossierBestandDto;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierBijlageType;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DetailGetuigeDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateDossierNotitieDto;
+import nl.rotterdam.verbonden.core.domain.BijlageOpmerking;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DetailPartnerDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierBestandDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierBestandType;
@@ -47,6 +49,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static nl.rotterdam.verbonden.core.integration_test.HuwelijkstypeTestData.huwelijkstypeId;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @VerbondenIntegrationTest
@@ -76,7 +79,7 @@ class DossierBeheerIntegrationTest {
     @Test
     void create_metTweeBsns_koppeltBeidePartnersEnLegtIdentiteitscontroleVast() {
         UUID dossierId = dossierAdministrationService.create(new CreateBalieDossierDto(AanmaakKanaal.BALIE,
-                RegistratieType.HUWELIJK, CeremonieSoort.KLEIN, BSN_PARTNER_1, BSN_PARTNER_2, null, null));
+                RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), BSN_PARTNER_1, BSN_PARTNER_2, null, null));
 
         DossierDetailDto detail = dossierAdministrationService.findDetail(dossierId);
         assertThat(detail.kanaal()).isEqualTo(AanmaakKanaal.BALIE);
@@ -115,7 +118,7 @@ class DossierBeheerIntegrationTest {
     @Test
     void create_bsnNietInBrp_wordtGeweigerd() {
         assertThatThrownBy(() -> dossierAdministrationService.create(new CreateBalieDossierDto(AanmaakKanaal.VIDEO,
-                RegistratieType.HUWELIJK, CeremonieSoort.KLEIN, BSN_NIET_IN_BRP, BSN_PARTNER_2, null, null)))
+                RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), BSN_NIET_IN_BRP, BSN_PARTNER_2, null, null)))
                 .isInstanceOf(PartnerNietInBrpException.class);
     }
 
@@ -124,7 +127,7 @@ class DossierBeheerIntegrationTest {
         testData.maakConceptDossier();
 
         assertThatThrownBy(() -> dossierAdministrationService.create(new CreateBalieDossierDto(AanmaakKanaal.BALIE,
-                RegistratieType.HUWELIJK, CeremonieSoort.KLEIN, BSN_PARTNER_1, CompleetDossierTestData.BSN_PARTNER_1,
+                RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), BSN_PARTNER_1, CompleetDossierTestData.BSN_PARTNER_1,
                 null, null)))
                 .isInstanceOf(PartnerHeeftAlDossierException.class);
     }
@@ -158,7 +161,7 @@ class DossierBeheerIntegrationTest {
         }
 
         dossierAdministrationService.updateCeremonie(dossierId,
-                new ChangeCeremonieDto(RegistratieType.HUWELIJK, CeremonieSoort.KLEIN, CeremonieTaal.NEDERLANDS, 4));
+                new ChangeCeremonieDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), CeremonieTaal.NEDERLANDS, 4));
 
         dossierAdministrationService.dienIn(dossierId);
 
@@ -206,12 +209,27 @@ class DossierBeheerIntegrationTest {
 
         dossierAdministrationService.updateGetuigen(dossierId, List.of(
                 new ChangeGetuigeDto(1, "Kwik van Willegenburgh", "Kwik Donald", "van Willegenburgh",
-                        LocalDate.of(2000, 1, 31), new Postcode("SW1A 1AA"), "Londen", "Verenigd Koninkrijk"),
-                new ChangeGetuigeDto(2, null, null, null, null, null, null, "Nederland")));
+                        LocalDate.of(2000, 1, 31), new Postcode("SW1A 1AA"), "Londen", "Verenigd Koninkrijk",
+                        new BurgerServiceNummer("999990007")),
+                new ChangeGetuigeDto(2, null, null, null, null, null, null, "Nederland", null)));
 
         assertThat(dossierAdministrationService.findDetail(dossierId).getuigen())
                 .containsExactly(new DetailGetuigeDto(1, "Kwik van Willegenburgh", "Kwik Donald", "van Willegenburgh",
-                        LocalDate.of(2000, 1, 31), new Postcode("SW1A 1AA"), "Londen", "Verenigd Koninkrijk"));
+                        LocalDate.of(2000, 1, 31), new Postcode("SW1A 1AA"), "Londen", "Verenigd Koninkrijk",
+                        new BurgerServiceNummer("999990007")));
+    }
+
+    @Test
+    void updateGetuigen_slaatGetuigeOpMetAlleenBsn() {
+        UUID dossierId = testData.maakConceptDossier();
+        BurgerServiceNummer bsn = new BurgerServiceNummer("999990007");
+
+        dossierAdministrationService.updateGetuigen(dossierId, List.of(
+                new ChangeGetuigeDto(1, null, null, null, null, null, null, "Nederland", bsn)));
+
+        assertThat(dossierAdministrationService.findDetail(dossierId).getuigen())
+                .extracting(DetailGetuigeDto::bsn)
+                .containsExactly(bsn);
     }
 
     @Test
@@ -219,7 +237,7 @@ class DossierBeheerIntegrationTest {
         UUID dossierId = testData.maakConceptDossier();
 
         dossierAdministrationService.updateGetuigen(dossierId, List.of(
-                new ChangeGetuigeDto(1, null, null, null, null, null, "Rotterdam", "Nederland")));
+                new ChangeGetuigeDto(1, null, null, null, null, null, "Rotterdam", "Nederland", null)));
 
         assertThat(dossierAdministrationService.findDetail(dossierId).getuigen())
                 .extracting(DetailGetuigeDto::woonplaats)
@@ -253,11 +271,14 @@ class DossierBeheerIntegrationTest {
         byte[] pdf = "%PDF-1.7 paspoort".getBytes(StandardCharsets.US_ASCII);
 
         long bestandId = dossierAdministrationService.createBestand(dossierId,
-                new CreateDossierBestandDto("C:\\Scans\\paspoort.pdf", pdf));
+                new CreateDossierBestandDto("C:\\Scans\\paspoort.pdf", DossierBijlageType.GETUIGENLEGITIMATIE,
+                        new BijlageOpmerking("Paspoort van de getuige"), pdf));
 
         assertThat(dossierAdministrationService.findDetail(dossierId).bestanden()).singleElement().satisfies(b -> {
             assertThat(b.bestandsnaam()).isEqualTo("paspoort.pdf");
             assertThat(b.bestandType()).isEqualTo(DossierBestandType.PDF);
+            assertThat(b.bijlageType()).isEqualTo(DossierBijlageType.GETUIGENLEGITIMATIE);
+            assertThat(b.opmerking()).isEqualTo(new BijlageOpmerking("Paspoort van de getuige"));
             assertThat(b.toegevoegdDoor()).isEqualTo("medewerker");
         });
 
@@ -275,11 +296,13 @@ class DossierBeheerIntegrationTest {
         UUID dossierId = testData.maakConceptDossier();
 
         assertThatThrownBy(() -> dossierAdministrationService.createBestand(dossierId,
-                new CreateDossierBestandDto("programma.exe", "MZ".getBytes(StandardCharsets.US_ASCII))))
+                new CreateDossierBestandDto("programma.exe", DossierBijlageType.OVERIGE, null,
+                        "MZ".getBytes(StandardCharsets.US_ASCII))))
                 .isInstanceOf(BestandNietToegestaanException.class)
                 .hasMessageContaining("niet toegestaan");
         assertThatThrownBy(() -> dossierAdministrationService.createBestand(dossierId,
-                new CreateDossierBestandDto("hernoemd.pdf", "PK\u0003\u0004".getBytes(StandardCharsets.ISO_8859_1))))
+                new CreateDossierBestandDto("hernoemd.pdf", DossierBijlageType.OVERIGE, null,
+                        "PK\u0003\u0004".getBytes(StandardCharsets.ISO_8859_1))))
                 .isInstanceOf(BestandNietToegestaanException.class)
                 .hasMessageContaining("past niet bij de extensie");
     }
@@ -288,7 +311,8 @@ class DossierBeheerIntegrationTest {
     void bestand_vanAnderDossier_kanNietWordenOpgevraagd() {
         UUID dossierId = testData.maakConceptDossier();
         long bestandId = dossierAdministrationService.createBestand(dossierId,
-                new CreateDossierBestandDto("paspoort.pdf", "%PDF-1.7".getBytes(StandardCharsets.US_ASCII)));
+                new CreateDossierBestandDto("paspoort.pdf", DossierBijlageType.OVERIGE, null,
+                        "%PDF-1.7".getBytes(StandardCharsets.US_ASCII)));
         UUID anderDossier = maakDossierMetPartnerZonderBsn();
 
         assertThatThrownBy(() -> dossierAdministrationService.findBestand(anderDossier, bestandId))
@@ -382,13 +406,16 @@ class DossierBeheerIntegrationTest {
     @Test
     void updateCeremonie_legtTaalEnAantalBezoekersVast() {
         UUID dossierId = maakDossierMetPartnerZonderBsn();
+        long huwelijkstypeId = huwelijkstypeId(marriageIntakeService, CeremonieSoort.MIDDELGROOT);
 
         dossierAdministrationService.updateCeremonie(dossierId,
-                new ChangeCeremonieDto(RegistratieType.HUWELIJK, CeremonieSoort.KLEIN, CeremonieTaal.ENGELS, 4));
+                new ChangeCeremonieDto(RegistratieType.HUWELIJK, huwelijkstypeId, CeremonieTaal.ENGELS, 6));
 
         DossierDetailDto detail = dossierAdministrationService.findDetail(dossierId);
+        assertThat(detail.huwelijkstypeId()).isEqualTo(huwelijkstypeId);
+        assertThat(detail.ceremonieSoort()).isEqualTo(CeremonieSoort.MIDDELGROOT);
         assertThat(detail.taal()).isEqualTo(CeremonieTaal.ENGELS);
-        assertThat(detail.aantalBezoekers()).isEqualTo(4);
+        assertThat(detail.aantalBezoekers()).isEqualTo(6);
     }
 
     @Test
@@ -396,13 +423,13 @@ class DossierBeheerIntegrationTest {
         UUID dossierId = maakDossierMetPartnerZonderBsn();
 
         assertThatThrownBy(() -> dossierAdministrationService.updateCeremonie(dossierId,
-                new ChangeCeremonieDto(RegistratieType.HUWELIJK, CeremonieSoort.KLEIN, CeremonieTaal.ENGELS, 9)))
+                new ChangeCeremonieDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), CeremonieTaal.ENGELS, 9)))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
     private UUID maakDossierMetPartnerZonderBsn() {
         return dossierAdministrationService.create(new CreateBalieDossierDto(AanmaakKanaal.BALIE,
-                RegistratieType.HUWELIJK, CeremonieSoort.KLEIN, BSN_PARTNER_1, null, PERSOONSNUMMER, PERSOONSGEGEVENS));
+                RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), BSN_PARTNER_1, null, PERSOONSNUMMER, PERSOONSGEGEVENS));
     }
 
     private PartnerGegevensDto partner(UUID dossierId, int volgorde) {
@@ -414,6 +441,6 @@ class DossierBeheerIntegrationTest {
     }
 
     private static ChangeGetuigeDto getuige(int volgnummer, String naam) {
-        return new ChangeGetuigeDto(volgnummer, naam, null, null, null, null, null, "Nederland");
+        return new ChangeGetuigeDto(volgnummer, naam, null, null, null, null, null, "Nederland", null);
     }
 }

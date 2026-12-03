@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static nl.rotterdam.verbonden.core.integration_test.HuwelijkstypeTestData.huwelijkstypeId;
 
 @Transactional
 class DossierUitnodigingPageTest extends BaseWicketTest {
@@ -79,12 +80,12 @@ class DossierUitnodigingPageTest extends BaseWicketTest {
 
     private UUID maakDossier(String bsn) {
         return marriageIntakeService.create(new CreateDossierDto(
-                RegistratieType.HUWELIJK, CeremonieSoort.KLEIN, null, new BurgerServiceNummer(bsn)));
+                RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), null, new BurgerServiceNummer(bsn)));
     }
 
     private UUID maakDossierVanPartner1() {
         return marriageIntakeService.create(new CreateDossierDto(
-                RegistratieType.HUWELIJK, CeremonieSoort.KLEIN, null, new BurgerServiceNummer("999990111")));
+                RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), null, new BurgerServiceNummer("999990111")));
     }
 
     private static PageParameters dossierParameters(UUID dossierId) {
