@@ -120,7 +120,7 @@ class BetalingenBeheerPaginaTest extends BaseWicketTest {
         dossierAdministrationService.createBetaalmutatie(dossierId,
                 new CreateBetaalmutatieDto("Trouwboekje Luxe (bijbesteld)", Bedrag.of("25.00")));
 
-        tester.startPage(DossierDetailPage.class, detailParameters(dossierId));
+        tester.startPage(DossierDetailPage.class, kostenTabParameters(dossierId));
 
         assertThat(tester.getLastResponseAsString())
                 .contains(betaalprovider.laatsteOpdracht().betalingskenmerk())
@@ -135,7 +135,7 @@ class BetalingenBeheerPaginaTest extends BaseWicketTest {
     void conceptDossier_geenBetaalmutatieToevoegen() {
         UUID dossierId = testData.maakCompleetBetaaldDossier();
 
-        tester.startPage(DossierDetailPage.class, detailParameters(dossierId));
+        tester.startPage(DossierDetailPage.class, kostenTabParameters(dossierId));
 
         tester.assertInvisible(pad("betaalmutatieToevoegen"));
         tester.assertContains("Er zijn nog geen online betalingen.");
@@ -183,5 +183,10 @@ class BetalingenBeheerPaginaTest extends BaseWicketTest {
 
     private static PageParameters detailParameters(UUID dossierId) {
         return new PageParameters().set("dossierId", dossierId.toString());
+    }
+
+    /** De detailpagina met de tab "Extra's en kosten", waar de betalingen en betaalmutaties staan. */
+    private static PageParameters kostenTabParameters(UUID dossierId) {
+        return detailParameters(dossierId).set("tab", "kosten");
     }
 }

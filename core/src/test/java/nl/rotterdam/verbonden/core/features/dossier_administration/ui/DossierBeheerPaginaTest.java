@@ -72,20 +72,65 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
 
         tester.assertRenderedPage(DossierDetailPage.class);
         assertThat(tester.getLastResponseAsString())
-                .contains("class=\"ams-dialog\"")
-                .contains("rd-bijlage-upload")
-                .contains("Bijlage toevoegen")
+                .contains("rd-dossier-samenvatting")
+                .contains("aria-label=\"Dossieronderdelen\"")
+                .contains("Ceremonie en datum/tijd", "Partners", "Getuigen", "Extra&#039;s en kosten", "Bestanden",
+                        "Communicatie", "Notities")
+                .contains("?tab=partners")
+                .contains("?tab=notities")
                 .doesNotContain("onclick=")
+                .contains("Balie")
+                .contains("Klein");
+        assertThat(dossierInzageRepository.findByDossierUuidAndActie(dossierId, InzageActie.DOSSIER_BEKEKEN))
+                .isNotEmpty();
+
+        tester.startPage(DossierDetailPage.class,
+                DossierBeheerBasePage.parametersVoor(dossierId, DossierTab.PARTNERS));
+
+        assertThat(tester.getLastResponseAsString())
                 .contains("Van Muiswinkel")
                 .contains("999990007")
                 .contains("Smith")
                 .contains("123-45-6789")
                 .contains("Persoonsnummer (paspoort)")
-                .contains("Gecontroleerd door medewerker")
-                .contains("Balie")
-                .contains("Klein");
-        assertThat(dossierInzageRepository.findByDossierUuidAndActie(dossierId, InzageActie.DOSSIER_BEKEKEN))
-                .isNotEmpty();
+                .contains("Gecontroleerd door medewerker");
+
+        tester.startPage(DossierDetailPage.class,
+                DossierBeheerBasePage.parametersVoor(dossierId, DossierTab.BESTANDEN));
+
+        assertThat(tester.getLastResponseAsString())
+                .contains("class=\"ams-dialog\"")
+                .contains("rd-bijlage-upload")
+                .contains("Bijlage toevoegen");
+    }
+
+    @Test
+    void detailPagina_toontAlleenDeGekozenTab() {
+        UUID dossierId = maakDossierMetPartnerZonderBsn();
+
+        tester.startPage(DossierDetailPage.class,
+                DossierBeheerBasePage.parametersVoor(dossierId, DossierTab.NOTITIES));
+
+        tester.assertRenderedPage(DossierDetailPage.class);
+        String response = tester.getLastResponseAsString();
+        assertThat(response)
+                .contains("<h2>Notities</h2>")
+                .doesNotContain("<h2>Ceremonie</h2>")
+                .doesNotContain("<h2>Bestanden</h2>");
+        assertThat(response.substring(response.indexOf("?tab=notities")).split(">", 2)[0])
+                .contains("aria-current=\"page\"");
+        assertPaginaSerialiseerbaar();
+    }
+
+    @Test
+    void detailPagina_onbekendeTab_toontDeEersteTab() {
+        UUID dossierId = maakDossierMetPartnerZonderBsn();
+
+        tester.startPage(DossierDetailPage.class,
+                DossierBeheerBasePage.parametersVoor(dossierId).set(DossierBeheerBasePage.TAB, "bestaatniet"));
+
+        tester.assertRenderedPage(DossierDetailPage.class);
+        tester.assertContains("<h2>Ceremonie</h2>");
     }
 
     @Test
@@ -174,7 +219,8 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         Path pdf = tempDir.resolve("paspoort.pdf");
         Files.writeString(pdf, "%PDF-1.7 paspoort", StandardCharsets.US_ASCII);
 
-        tester.startPage(DossierDetailPage.class, DossierBeheerBasePage.parametersVoor(dossierId));
+        tester.startPage(DossierDetailPage.class,
+                DossierBeheerBasePage.parametersVoor(dossierId, DossierTab.BESTANDEN));
         tester.executeAjaxEvent(pad("bijlageToevoegen"), "click");
         RdFormFieldSelect<?> bijlageType =
                 (RdFormFieldSelect<?>) tester.getComponentFromLastRenderedPage(pad("bijlageType"));
@@ -189,6 +235,8 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         form.submit(veld("bestandToevoegenForm", "toevoegen"));
 
         tester.assertRenderedPage(DossierDetailPage.class);
+        assertThat(tester.getLastRenderedPage().getPageParameters().get(DossierBeheerBasePage.TAB).toString())
+                .isEqualTo("bestanden");
         assertThat(dossierAdministrationService.findDetail(dossierId).bestanden())
                 .singleElement()
                 .satisfies(b -> {
@@ -208,7 +256,8 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         Path pdf = tempDir.resolve("paspoort.pdf");
         Files.writeString(pdf, "%PDF-1.7 paspoort", StandardCharsets.US_ASCII);
 
-        tester.startPage(DossierDetailPage.class, DossierBeheerBasePage.parametersVoor(dossierId));
+        tester.startPage(DossierDetailPage.class,
+                DossierBeheerBasePage.parametersVoor(dossierId, DossierTab.BESTANDEN));
         tester.executeAjaxEvent(pad("bijlageToevoegen"), "click");
         FormTester form = formTester("bestandToevoegenForm");
         form.setFile(veld("bestandToevoegenForm", "bestand"), new File(pdf.toFile()), "application/pdf");
@@ -225,7 +274,8 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         Path pdf = tempDir.resolve("paspoort.pdf");
         Files.writeString(pdf, "%PDF-1.7 paspoort", StandardCharsets.US_ASCII);
 
-        tester.startPage(DossierDetailPage.class, DossierBeheerBasePage.parametersVoor(dossierId));
+        tester.startPage(DossierDetailPage.class,
+                DossierBeheerBasePage.parametersVoor(dossierId, DossierTab.BESTANDEN));
         tester.executeAjaxEvent(pad("bijlageToevoegen"), "click");
         assertThat(tester.getLastResponseAsString()).contains("maxlength=\"" + BijlageOpmerking.MAX_LENGTE + "\"");
         FormTester form = formTester("bestandToevoegenForm");
@@ -245,7 +295,8 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         Path exe = tempDir.resolve("programma.exe");
         Files.writeString(exe, "MZ", StandardCharsets.US_ASCII);
 
-        tester.startPage(DossierDetailPage.class, DossierBeheerBasePage.parametersVoor(dossierId));
+        tester.startPage(DossierDetailPage.class,
+                DossierBeheerBasePage.parametersVoor(dossierId, DossierTab.BESTANDEN));
         tester.executeAjaxEvent(pad("bijlageToevoegen"), "click");
         FormTester form = formTester("bestandToevoegenForm");
         form.select(veld("bestandToevoegenForm", "bijlageType"), 0);
@@ -388,15 +439,14 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         dossierAdministrationService.createNotitie(dossierId, new CreateDossierNotitieDto("Oudste notitie"));
         dossierAdministrationService.createNotitie(dossierId, new CreateDossierNotitieDto("Bestaande notitie"));
 
-        tester.startPage(DossierDetailPage.class, DossierBeheerBasePage.parametersVoor(dossierId));
+        tester.startPage(DossierDetailPage.class,
+                DossierBeheerBasePage.parametersVoor(dossierId, DossierTab.NOTITIES));
 
         String response = tester.getLastResponseAsString();
         assertThat(response).contains("rd-notitie-tekst");
         assertThat(response).contains("Bestaande notitie", "Oudste notitie");
         assertThat(response).contains("maxlength=\"1000\"");
         assertThat(response).contains("rd-notitie-formulier", "rows=\"8\"");
-        assertThat(response).contains("<h2>E-mails</h2>", "<h2>Notities</h2>");
-        assertThat(response.indexOf("<h2>E-mails</h2>")).isLessThan(response.indexOf("<h2>Notities</h2>"));
         String notities = response.substring(response.indexOf("<h2>Notities</h2>"));
         assertThat(notities).contains("<table class=\"utrecht-table rd-notities-tabel\">", "utrecht-table__header-cell",
                 "utrecht-table__body", "utrecht-table__row", "utrecht-table__cell");
@@ -413,6 +463,8 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         form.submit(veld("notitieToevoegenForm", "toevoegen"));
 
         tester.assertRenderedPage(DossierDetailPage.class);
+        assertThat(tester.getLastRenderedPage().getPageParameters().get(DossierBeheerBasePage.TAB).toString())
+                .isEqualTo("notities");
         assertThat(dossierAdministrationService.findNotities(dossierId))
                 .extracting(ListDossierNotitieDto::tekst)
                 .containsExactly("Nieuwe notitie", "Bestaande notitie", "Oudste notitie");

@@ -18,7 +18,6 @@ import org.apache.wicket.model.Model;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
 
 import java.util.List;
-import java.util.Map;
 
 public class DossierCeremonieUpdatePage extends DossierBeheerBasePage {
 
@@ -26,7 +25,7 @@ public class DossierCeremonieUpdatePage extends DossierBeheerBasePage {
         super(params);
         pageBody.add(
                 new Label("titel", "Ceremonie wijzigen - dossier " + dossierId),
-                new BookmarkablePageLink<>("terugLink", DossierDetailPage.class, parametersVoor(dossierId)),
+                new BookmarkablePageLink<>("terugLink", DossierDetailPage.class, parametersVoor(dossierId, DossierTab.CEREMONIE)),
                 new FeedbackPanel("feedback"),
                 new ChangeCeremonieForm("ceremonieForm")
         );
@@ -84,7 +83,7 @@ public class DossierCeremonieUpdatePage extends DossierBeheerBasePage {
             dossierAdministrationService.updateCeremonie(dossierId,
                     new ChangeCeremonieDto(f.getRegistratieType(), f.getCeremonieSoort(), f.getTaal(),
                             f.getAantalBezoekers()));
-            naarDetailPagina();
+            naarDetailPagina(DossierTab.CEREMONIE);
         }
     }
 }

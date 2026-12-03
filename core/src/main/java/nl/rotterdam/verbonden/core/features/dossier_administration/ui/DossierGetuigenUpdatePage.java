@@ -39,7 +39,7 @@ public class DossierGetuigenUpdatePage extends DossierBeheerBasePage {
         super(params);
         pageBody.add(
                 new Label("titel", "Getuigen wijzigen - dossier " + dossierId),
-                new BookmarkablePageLink<>("terugLink", DossierDetailPage.class, parametersVoor(dossierId)),
+                new BookmarkablePageLink<>("terugLink", DossierDetailPage.class, parametersVoor(dossierId, DossierTab.GETUIGEN)),
                 new Label("aantal", "Bij een " + dossier.ceremonieSoort().getLabel().toLowerCase()
                         + " ceremonie horen " + dossier.ceremonieSoort().getAantalGetuigen() + " getuigen. "
                         + "Een getuige moet op de dag van de ceremonie minstens "
@@ -135,7 +135,7 @@ public class DossierGetuigenUpdatePage extends DossierBeheerBasePage {
             }
             dossierAdministrationService.updateGetuigen(dossierId, getuigen);
             waarschuwVoorTeJongeGetuigen(getuigen);
-            naarDetailPagina();
+            naarDetailPagina(DossierTab.GETUIGEN);
         }
 
         /**
