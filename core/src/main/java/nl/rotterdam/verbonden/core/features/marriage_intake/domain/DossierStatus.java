@@ -12,23 +12,20 @@ import java.util.stream.Collectors;
  * en heeft hoogstens één actief dossier. Een geannuleerd dossier blijft bewaard, maar telt niet meer mee.
  */
 public enum DossierStatus {
-    CONCEPT("Concept", true, false),
-    INGEDIEND("Ingediend", true, true),
-    TOEGEWEZEN("Toegewezen", true, false),
-    IN_BEHANDELING("In behandeling", true, true),
-    WACHT_OP_AANVULLING("Wacht op aanvulling", true, true),
-    WACHT_OP_BETALING("Wacht op betaling", true, true),
-    WACHT_OP_CEREMONIE("Wacht op ceremonie", true, true),
-    AKTE_PASSEREN("Akte passeren", true, false),
-    AKTE_GEPASSEERD("Akte gepasseerd", true, false),
-    GEANNULEERD("Geannuleerd", false, false);
+    CONCEPT("Concept", true, false, false),
+    INGEDIEND("Ingediend", true, true, true),
+    TOEGEWEZEN("Toegewezen", true, false, true),
+    IN_BEHANDELING("In behandeling", true, true, true),
+    WACHT_OP_AANVULLING("Wacht op aanvulling", true, true, true),
+    WACHT_OP_BETALING("Wacht op betaling", true, true, true),
+    WACHT_OP_CEREMONIE("Wacht op ceremonie", true, true, true),
+    AKTE_PASSEREN("Akte passeren", true, false, true),
+    AKTE_GEPASSEERD("Akte gepasseerd", true, false, false),
+    GEANNULEERD("Geannuleerd", false, false, false);
 
     public static final Set<DossierStatus> ACTIEF = Arrays.stream(values())
             .filter(DossierStatus::isActief)
             .collect(Collectors.toUnmodifiableSet());
-    /** Na het indienen kan een medewerker een betaalmutatie toevoegen en kan de burger die betalen. */
-    public static final Set<DossierStatus> BETAALMUTATIES_MOGELIJK =
-            Set.copyOf(EnumSet.complementOf(EnumSet.of(CONCEPT, GEANNULEERD)));
 
     private static final Map<DossierStatus, Set<DossierStatus>> OVERGANGEN = Map.of(
             CONCEPT, Set.of(INGEDIEND, GEANNULEERD),
@@ -51,11 +48,13 @@ public enum DossierStatus {
     private final String label;
     private final boolean actief;
     private final boolean toewijsbaar;
+    private final boolean betaalmutatieMogelijk;
 
-    DossierStatus(String label, boolean actief, boolean toewijsbaar) {
+    DossierStatus(String label, boolean actief, boolean toewijsbaar, boolean betaalmutatieMogelijk) {
         this.label = label;
         this.actief = actief;
         this.toewijsbaar = toewijsbaar;
+        this.betaalmutatieMogelijk = betaalmutatieMogelijk;
     }
 
     public String getLabel() {
@@ -68,6 +67,10 @@ public enum DossierStatus {
 
     public boolean kanToewijzen() {
         return toewijsbaar;
+    }
+
+    public boolean isBetaalmutatieMogelijk() {
+        return betaalmutatieMogelijk;
     }
 
     /** Toegestane overgangen; sommige vereisen een specifieke actie zoals indienen of toewijzen. */

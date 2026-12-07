@@ -293,7 +293,7 @@ public class DossierDetailPage extends DossierBeheerBasePage {
 
                     new BookmarkablePageLink<>("betaalmutatieToevoegen", BetaalmutatieCreatePage.class,
                             parametersVoor(dossierId))
-                            .setVisible(DossierStatus.BETAALMUTATIES_MOGELIJK.contains(dossier.status())),
+                            .setVisible(dossier.status().isBetaalmutatieMogelijk()),
                     new BetaalmutatiesListView("betaalmutaties", dossier.betaalmutaties()),
                     new Label("geenBetaalmutaties", "Er zijn geen betaalmutaties.")
                             .setVisible(dossier.betaalmutaties().isEmpty())

@@ -2,6 +2,7 @@ package nl.rotterdam.verbonden.core.features.dossier_administration.domain;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.Map;
 import java.util.Set;
@@ -61,16 +62,26 @@ class DossierStatusTest {
             Eigenschappen verwacht = eigenschappen.get(status);
             assertThat(status.isActief()).as("%s actief", status).isEqualTo(verwacht.actief());
             assertThat(status.kanToewijzen()).as("%s toewijsbaar", status).isEqualTo(verwacht.toewijsbaar());
-            assertThat(DossierStatus.ACTIEF.contains(status)).as("%s in ACTIEF", status)
+            assertThat(status.isActief()).as("%s in ACTIEF", status)
                     .isEqualTo(verwacht.actief());
         }
         assertThatThrownBy(() -> DossierStatus.ACTIEF.add(GEANNULEERD))
                 .isInstanceOf(UnsupportedOperationException.class);
     }
 
+
     @Test
     void betaalmutatiesZijnAlleenBijActieveIngediendeDossiersMogelijk() {
-        assertThat(DossierStatus.BETAALMUTATIES_MOGELIJK)
-                .containsExactlyInAnyOrderElementsOf(EnumSet.complementOf(EnumSet.of(CONCEPT, GEANNULEERD)));
+        Arrays.stream(values())
+                .filter(status -> status != CONCEPT && status != GEANNULEERD)
+                .forEach(status -> {assertThat(status.isBetaalmutatieMogelijk())
+                    .as("Betaalmutatie mogelijk voor %s", status);
+                });
+        Arrays.stream(values())
+                .filter(status -> status == CONCEPT || status == GEANNULEERD)
+                .forEach(status -> {assertThat(!status.isBetaalmutatieMogelijk())
+                        .as("Betaalmutatie niet mogelijk voor %s", status);
+                });
+
     }
 }

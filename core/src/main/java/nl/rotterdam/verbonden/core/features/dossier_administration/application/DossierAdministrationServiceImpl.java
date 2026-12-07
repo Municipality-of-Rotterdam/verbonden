@@ -207,7 +207,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
      * betaalmutaties; automatische mutaties (prijswijziging) zitten al in de totaalprijs.
      */
     private static Bedrag teVeelBetaald(HuwelijksDossierEntity dossier, DossierSamenvattingDto samenvatting) {
-        if (!DossierStatus.BETAALMUTATIES_MOGELIJK.contains(dossier.getStatus())) {
+        if (!dossier.getStatus().isBetaalmutatieMogelijk()) {
             return null;
         }
         List<ListBetaalmutatieDto> mutaties = betaalmutaties(dossier);
@@ -250,7 +250,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
     @Transactional
     public long createBetaalmutatie(UUID dossierId, CreateBetaalmutatieDto dto) {
         HuwelijksDossierEntity dossier = getDossier(dossierId);
-        if (!DossierStatus.BETAALMUTATIES_MOGELIJK.contains(dossier.getStatus())) {
+        if (!dossier.getStatus().isBetaalmutatieMogelijk()) {
             throw new BetaalmutatieNietMogelijkException(
                     "Een betaalmutatie kan alleen bij een ingediend, actief dossier.");
         }
@@ -426,7 +426,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
      * betaalmutaties kent (bijv. een concept), zodat de samenvatting dan niet voor niets wordt opgehaald.
      */
     private DossierSamenvattingDto samenvattingVoorMeerprijs(HuwelijksDossierEntity dossier) {
-        return DossierStatus.BETAALMUTATIES_MOGELIJK.contains(dossier.getStatus())
+        return dossier.getStatus().isBetaalmutatieMogelijk()
                 ? marriageIntakeService.findByDossierId(dossier.getUuid())
                 : null;
     }
