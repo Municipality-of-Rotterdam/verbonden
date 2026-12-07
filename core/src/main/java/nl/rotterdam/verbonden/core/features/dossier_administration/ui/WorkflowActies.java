@@ -29,6 +29,6 @@ final class WorkflowActies {
         List<DossierStatus> kandidaten = List.of(DossierStatus.IN_BEHANDELING, DossierStatus.WACHT_OP_AANVULLING,
                 DossierStatus.WACHT_OP_BETALING, DossierStatus.WACHT_OP_CEREMONIE,
                 DossierStatus.AKTE_PASSEREN, DossierStatus.AKTE_GEPASSEERD, DossierStatus.GEANNULEERD);
-        return kandidaten.stream().filter(status::kanOvergaanNaar).toList();
+        return kandidaten.stream().filter(status.volgendeStatussen()::contains).toList();
     }
 }

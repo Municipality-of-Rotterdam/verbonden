@@ -10,6 +10,7 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus
 
 import static nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus.*;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class DossierStatusTest {
     @Test
@@ -27,21 +28,49 @@ class DossierStatusTest {
                 AKTE_GEPASSEERD, EnumSet.of(TOEGEWEZEN, IN_BEHANDELING, WACHT_OP_AANVULLING,
                         WACHT_OP_BETALING, WACHT_OP_CEREMONIE, AKTE_PASSEREN, GEANNULEERD),
                 GEANNULEERD, EnumSet.noneOf(DossierStatus.class));
+        assertThat(toegestaan.keySet()).containsExactlyInAnyOrder(values());
         for (DossierStatus bron : values()) {
+            assertThat(bron.volgendeStatussen()).as("Vervolgstatussen voor %s", bron)
+                    .containsExactlyInAnyOrderElementsOf(toegestaan.get(bron));
             assertThat(bron.kanOvergaanNaar(null)).isFalse();
             for (DossierStatus doel : values()) {
                 assertThat(bron.kanOvergaanNaar(doel)).as("%s -> %s", bron, doel)
                         .isEqualTo(toegestaan.get(bron).contains(doel));
             }
         }
-        assertThat(EnumSet.allOf(DossierStatus.class).stream().filter(DossierStatus::kanToewijzen))
-                .containsExactlyInAnyOrder(INGEDIEND, IN_BEHANDELING, WACHT_OP_AANVULLING, WACHT_OP_BETALING, WACHT_OP_CEREMONIE);
+        assertThatThrownBy(() -> CONCEPT.volgendeStatussen().add(CONCEPT))
+                .isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void eigenschappenZijnVoorElkeStatusExplicietVastgelegd() {
+        record Eigenschappen(boolean actief, boolean toewijsbaar) {}
+        Map<DossierStatus, Eigenschappen> eigenschappen = Map.of(
+                CONCEPT, new Eigenschappen(true, false),
+                INGEDIEND, new Eigenschappen(true, true),
+                TOEGEWEZEN, new Eigenschappen(true, false),
+                IN_BEHANDELING, new Eigenschappen(true, true),
+                WACHT_OP_AANVULLING, new Eigenschappen(true, true),
+                WACHT_OP_BETALING, new Eigenschappen(true, true),
+                WACHT_OP_CEREMONIE, new Eigenschappen(true, true),
+                AKTE_PASSEREN, new Eigenschappen(true, false),
+                AKTE_GEPASSEERD, new Eigenschappen(true, false),
+                GEANNULEERD, new Eigenschappen(false, false));
+        assertThat(eigenschappen.keySet()).containsExactlyInAnyOrder(values());
+        for (DossierStatus status : values()) {
+            Eigenschappen verwacht = eigenschappen.get(status);
+            assertThat(status.isActief()).as("%s actief", status).isEqualTo(verwacht.actief());
+            assertThat(status.kanToewijzen()).as("%s toewijsbaar", status).isEqualTo(verwacht.toewijsbaar());
+            assertThat(DossierStatus.ACTIEF.contains(status)).as("%s in ACTIEF", status)
+                    .isEqualTo(verwacht.actief());
+        }
+        assertThatThrownBy(() -> DossierStatus.ACTIEF.add(GEANNULEERD))
+                .isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test
     void betaalmutatiesZijnAlleenBijActieveIngediendeDossiersMogelijk() {
         assertThat(DossierStatus.BETAALMUTATIES_MOGELIJK)
                 .containsExactlyInAnyOrderElementsOf(EnumSet.complementOf(EnumSet.of(CONCEPT, GEANNULEERD)));
-        assertThat(DossierStatus.ACTIEF).containsExactlyInAnyOrderElementsOf(EnumSet.complementOf(EnumSet.of(GEANNULEERD)));
     }
 }
