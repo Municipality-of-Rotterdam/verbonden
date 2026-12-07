@@ -14,6 +14,7 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.domain.Partne
 import nl.rotterdam.verbonden.core.features.location_administration.application.LocationAdministrationService;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.AanmaakKanaal;
 import nl.rotterdam.verbonden.core.features.marriage_type_administration.application.MarriageTypeAdministrationService;
+import nl.rotterdam.verbonden.core.ui.ToonValidatieBijWijziging;
 import org.apache.wicket.ajax.AjaxRequestTarget;
 import org.apache.wicket.ajax.form.AjaxFormComponentUpdatingBehavior;
 import org.apache.wicket.markup.html.WebMarkupContainer;
@@ -85,6 +86,7 @@ public class DossierCreatePage extends AdministrationBasePage {
                             Model.of("BSN"))
                             .setModelType(BurgerServiceNummer.class)
                             .setRequired(true)
+                            .withTextInput(ToonValidatieBijWijziging::bijVerlaten)
                             .add(new VisibleModelBehavior(model.map(f -> !f.isPartner2ZonderBsn()))),
                     new PersoonsgegevensPanel("persoonsgegevensPartner2",
                             model.map(BalieDossierFormDto::getPartner2))
@@ -98,20 +100,23 @@ public class DossierCreatePage extends AdministrationBasePage {
             RdButton aanmaken = new RdButton("aanmaken", Model.of("Dossier aanmaken"));
             aanmaken.setAppearance(RdButtonAppearance.PRIMARY_ACTION);
 
-            add(
-                    new RdFormFieldSelect<>("kanaal",
+            RdFormFieldSelect<AanmaakKanaal> kanaal = new RdFormFieldSelect<>("kanaal",
                             LambdaModel.of(model, BalieDossierFormDto::getKanaal, BalieDossierFormDto::setKanaal),
                             Model.of("Gesprek"),
                             List.of(AanmaakKanaal.BALIE, AanmaakKanaal.VIDEO),
                             new LambdaChoiceRenderer<>(AanmaakKanaal::getLabel, AanmaakKanaal::name))
-                            .setRequired(true),
+                            .setRequired(true);
+            kanaal.getInput().add(new ToonValidatieBijWijziging(kanaal));
+            add(
+                    kanaal,
                     new CeremonieVeldenPanel("ceremonie", model.map(BalieDossierFormDto::getCeremonie),
                             marriageTypeAdministrationService.findAll(), locationAdministrationService.findAllLocaties()),
                     new RdFormFieldTextInput<>("bsnPartner1",
                             LambdaModel.of(model, BalieDossierFormDto::getBsnPartner1, BalieDossierFormDto::setBsnPartner1),
                             Model.of("BSN"))
                             .setModelType(BurgerServiceNummer.class)
-                            .setRequired(true),
+                            .setRequired(true)
+                            .withTextInput(ToonValidatieBijWijziging::bijVerlaten),
                     new RdFormFieldCheckbox("identiteitPartner1Gecontroleerd",
                             LambdaModel.of(model, BalieDossierFormDto::isIdentiteitPartner1Gecontroleerd,
                                     BalieDossierFormDto::setIdentiteitPartner1Gecontroleerd),
