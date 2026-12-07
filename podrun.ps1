@@ -9,9 +9,9 @@ podman run -d `
     -e POSTGRES_DB=verbonden `
     -e POSTGRES_USER=verbonden_owner `
     -e POSTGRES_PASSWORD=verbonden_owner `
-    -v pg2_data:/var/lib/postgresql `
+    -v pg15_data:/var/lib/postgresql/data `
     -v ./docker/postgres:/docker-entrypoint-initdb.d `
-    "postgres:18"
+    "postgres:15"
 
 podman run -d `
     --tls-verify=false `

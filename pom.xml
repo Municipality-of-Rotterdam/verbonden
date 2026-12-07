@@ -58,8 +58,8 @@
         <wicket-webjars.version>4.0.16</wicket-webjars.version>
         <bootstrap.version>5.3.8</bootstrap.version>
         <wicket-spring-boot-starter.version>5.0.0</wicket-spring-boot-starter.version>
-        <!-- Pinned to match the PostgreSQL major version used by compose.yml -->
-        <embedded-postgres-binaries.version>18.7.0</embedded-postgres-binaries.version>
+        <!-- Pinned to the PostgreSQL major version used in production; keep in sync with compose.yml and podrun.ps1 -->
+        <embedded-postgres-binaries.version>15.20.0</embedded-postgres-binaries.version>
     </properties>
 
     <dependencyManagement>

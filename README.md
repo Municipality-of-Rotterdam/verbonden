@@ -173,7 +173,7 @@ verbonden.mijn-loket-url=https://loket.amsterdam.nl/jouwloket
 ./mvnw verify
 ```
 
-De tests gebruiken een embedded PostgreSQL 18 database
+De tests gebruiken een embedded PostgreSQL 15 database
 (via [embedded-database-spring-test](https://github.com/zonkyio/embedded-database-spring-test))
 en vereisen geen draaiende Docker-container.
 
