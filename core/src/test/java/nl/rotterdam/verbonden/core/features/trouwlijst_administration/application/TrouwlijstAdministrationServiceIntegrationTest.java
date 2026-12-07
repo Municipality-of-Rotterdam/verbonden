@@ -6,7 +6,10 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieTaal
 import nl.rotterdam.verbonden.core.features.trouwlijst_administration.domain.ListTrouwlijstDossierDto;
 import nl.rotterdam.verbonden.core.features.trouwlijst_administration.domain.TrouwlijstWeekDto;
 import nl.rotterdam.verbonden.core.identity.Roles;
+import nl.rotterdam.verbonden.core.features.dossier_audit.domain.AuditActie;
+import nl.rotterdam.verbonden.core.features.dossier_audit.repository.DossierAuditRepository;
 import nl.rotterdam.verbonden.core.integration_test.CompleetDossierTestData;
+import nl.rotterdam.verbonden.core.persistence.DossierAuditEntity;
 import nl.rotterdam.verbonden.core.integration_test.InstelbareKlok;
 import nl.rotterdam.verbonden.core.integration_test.VerbondenIntegrationTest;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -44,6 +47,9 @@ class TrouwlijstAdministrationServiceIntegrationTest {
 
     @Autowired
     private CompleetDossierTestData testData;
+
+    @Autowired
+    private DossierAuditRepository dossierAuditRepository;
 
     @Autowired
     private InstelbareKlok klok;
@@ -126,5 +132,9 @@ class TrouwlijstAdministrationServiceIntegrationTest {
                     .isEqualTo(CeremonieTaal.NEDERLANDS.getLabel());
             assertThat(sheet.getRow(3).getCell(11).getStringCellValue()).isEqualTo("4");
         }
+        assertThat(dossierAuditRepository.findByDossierUuidAndActie(dossierId, AuditActie.TROUWLIJST_GEEXPORTEERD))
+                .singleElement()
+                .extracting(DossierAuditEntity::getMedewerker)
+                .isEqualTo("medewerker");
     }
 }

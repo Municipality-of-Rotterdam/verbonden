@@ -21,7 +21,6 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.domain.Dossie
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ChangeGetuigeDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DetailGetuigeDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierDetailDto;
-import nl.rotterdam.verbonden.core.features.dossier_administration.domain.InzageActie;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierZoekResultaat;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierNotitieDto;
@@ -30,12 +29,18 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.domain.Partne
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.PersoonsgegevensDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.repository.DossierAdministrationRepository;
 import nl.rotterdam.verbonden.core.features.dossier_administration.repository.DossierBestandRepository;
-import nl.rotterdam.verbonden.core.features.dossier_administration.repository.DossierInzageRepository;
 import nl.rotterdam.verbonden.core.features.dossier_administration.repository.DossierNotitieRepository;
+import nl.rotterdam.verbonden.core.features.dossier_audit.application.DossierAuditService;
+import nl.rotterdam.verbonden.core.features.dossier_audit.domain.AuditActie;
+import nl.rotterdam.verbonden.core.features.dossier_audit.domain.AuditDetails;
+import nl.rotterdam.verbonden.core.features.dossier_audit.domain.AuditWijzigingen;
+import nl.rotterdam.verbonden.core.features.marriage_intake.repository.AfspraakRepository;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.AfspraakPlanningService;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.AanmaakKanaal;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieTaal;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieType;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierNietWijzigbaarException;
 import nl.rotterdam.verbonden.core.domain.Bedrag;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierSamenvattingDto;
@@ -50,8 +55,8 @@ import nl.rotterdam.verbonden.core.features.trouwboekje_administration.repositor
 import nl.rotterdam.verbonden.core.identity.AuthenticatedUser;
 import nl.rotterdam.verbonden.core.identity.CurrentUserProvider;
 import nl.rotterdam.verbonden.core.identity.PersonLookupService;
+import nl.rotterdam.verbonden.core.persistence.AfspraakEntity;
 import nl.rotterdam.verbonden.core.persistence.DossierBestandEntity;
-import nl.rotterdam.verbonden.core.persistence.DossierInzageEntity;
 import nl.rotterdam.verbonden.core.persistence.DossierMailEntity;
 import nl.rotterdam.verbonden.core.persistence.DossierNotitieEntity;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierMailDto;
@@ -63,6 +68,7 @@ import nl.rotterdam.verbonden.core.persistence.HuwelijksDossierEntity;
 import nl.rotterdam.verbonden.core.persistence.HuwelijksDossiersPartnerEntity;
 import nl.rotterdam.verbonden.core.persistence.MarriageTypeEntity;
 import nl.rotterdam.verbonden.core.persistence.TrouwlocatieEntity;
+import nl.rotterdam.verbonden.core.persistence.VrijeTrouwlocatieEntity;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -73,8 +79,13 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -86,7 +97,8 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
 
     private final DossierAdministrationRepository dossierAdministrationRepository;
     private final DossierBestandRepository dossierBestandRepository;
-    private final DossierInzageRepository dossierInzageRepository;
+    private final DossierAuditService dossierAuditService;
+    private final AfspraakRepository afspraakRepository;
     private final DossierMailRepository dossierMailRepository;
     private final DossierNotitieRepository dossierNotitieRepository;
     private final GetuigenRepository getuigenRepository;
@@ -102,7 +114,8 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
 
     DossierAdministrationServiceImpl(DossierAdministrationRepository dossierAdministrationRepository,
                                      DossierBestandRepository dossierBestandRepository,
-                                     DossierInzageRepository dossierInzageRepository,
+                                     DossierAuditService dossierAuditService,
+                                     AfspraakRepository afspraakRepository,
                                      DossierMailRepository dossierMailRepository,
                                      DossierNotitieRepository dossierNotitieRepository,
                                      GetuigenRepository getuigenRepository,
@@ -117,7 +130,8 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
                                      Clock clock) {
         this.dossierAdministrationRepository = dossierAdministrationRepository;
         this.dossierBestandRepository = dossierBestandRepository;
-        this.dossierInzageRepository = dossierInzageRepository;
+        this.dossierAuditService = dossierAuditService;
+        this.afspraakRepository = afspraakRepository;
         this.dossierMailRepository = dossierMailRepository;
         this.dossierNotitieRepository = dossierNotitieRepository;
         this.getuigenRepository = getuigenRepository;
@@ -176,6 +190,16 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
     @Override
     @Transactional
     public DossierDetailDto findDetail(UUID dossierId) {
+        return detail(dossierId, AuditActie.DOSSIER_BEKEKEN);
+    }
+
+    @Override
+    @Transactional
+    public DossierDetailDto exporteerDetail(UUID dossierId) {
+        return detail(dossierId, AuditActie.DOSSIER_GEEXPORTEERD);
+    }
+
+    private DossierDetailDto detail(UUID dossierId, AuditActie actie) {
         HuwelijksDossierEntity dossier = getDossier(dossierId);
         DossierSamenvattingDto samenvatting = marriageIntakeService.findByDossierId(dossierId);
 
@@ -187,13 +211,9 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
                 })
                 .toList();
 
-        ChangeExtrasDto extraKeuzes = new ChangeExtrasDto(
-                dossier.isRingenUitwisselen(),
-                dossier.isMuziek(),
-                dossier.getTrouwboekje() != null ? dossier.getTrouwboekje().getId() : null,
-                dossier.isInternationaleAkte());
+        ChangeExtrasDto extraKeuzes = extras(dossier);
 
-        registreerInzage(dossierId, InzageActie.DOSSIER_BEKEKEN);
+        dossierAuditService.registreer(dossierId, actie);
 
         return new DossierDetailDto(
                 dossierId,
@@ -287,6 +307,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
         BetaalmutatieEntity mutatie = dossier.voegBetaalmutatieToe(omschrijving, dto.bedrag(), false, medewerker(),
                 LocalDateTime.now(clock));
         dossierAdministrationRepository.flush();
+        dossierAuditService.registreer(dossierId, AuditActie.BETAALMUTATIE_TOEGEVOEGD, AuditDetails.vanId(mutatie.getId()));
         return mutatie.getId();
     }
 
@@ -299,6 +320,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
             throw new BetaalmutatieNietMogelijkException(
                     "Deze betaalmutatie kan niet meer weg: de burger heeft er al een betaling voor gestart.");
         }
+        dossierAuditService.registreer(dossierId, AuditActie.BETAALMUTATIE_VERWIJDERD, AuditDetails.vanId(betaalmutatieId));
     }
 
     @Override
@@ -357,7 +379,9 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
             HuwelijksDossiersPartnerEntity partner2 = dossier.voegPartnerZonderBsnToe(dto.persoonsnummerPartner2(), medewerker);
             neemPersoonsgegevensOver(partner2, dto.persoonsgegevensPartner2());
         }
-        return dossierAdministrationRepository.save(dossier).getUuid();
+        UUID dossierId = dossierAdministrationRepository.save(dossier).getUuid();
+        dossierAuditService.registreer(dossierId, AuditActie.DOSSIER_AANGEMAAKT);
+        return dossierId;
     }
 
     private void controleerNieuwePartner(BurgerServiceNummer bsn) {
@@ -408,6 +432,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
     @Transactional
     public void updateCeremonie(UUID dossierId, ChangeCeremonieDto dto) {
         HuwelijksDossierEntity dossier = getDossier(dossierId);
+        Ceremonie ceremonieVoor = Ceremonie.van(dossier);
         DossierSamenvattingDto voor = samenvattingVoorMeerprijs(dossier);
         MarriageTypeEntity type = huwelijkstype(dto.huwelijkstypeId());
         boolean groot = type.getSoort() == CeremonieSoort.GROOT;
@@ -439,6 +464,37 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
         if (voor != null) {
             voegBetaalmutatieToeVoorMeerprijs(dossier, voor, marriageIntakeService.findByDossierId(dossierId),
                     "Ceremonie gewijzigd naar " + type.getSoort().getLabel().toLowerCase());
+        }
+        dossierAuditService.registreer(dossierId, AuditActie.CEREMONIE_GEWIJZIGD,
+                ceremonieVoor.wijzigingenNaar(Ceremonie.van(dossier)));
+    }
+
+    /** Wat de medewerker op de ceremoniepagina kan wijzigen, om voor het auditlog te vergelijken. */
+    private record Ceremonie(RegistratieType registratieType, Long huwelijkstypeId, Long locatieId, CeremonieTaal taal,
+                             Integer aantalBezoekers, List<Object> vrijeTrouwlocatie) {
+
+        static Ceremonie van(HuwelijksDossierEntity dossier) {
+            VrijeTrouwlocatieEntity vrij = dossier.getVrijeTrouwlocatie();
+            return new Ceremonie(
+                    dossier.getRegistratieType(),
+                    dossier.getHuwelijkstype() == null ? null : dossier.getHuwelijkstype().getId(),
+                    dossier.getLocatie() == null ? null : dossier.getLocatie().getId(),
+                    dossier.getTaal(),
+                    dossier.getAantalBezoekers(),
+                    vrij == null ? null
+                            : Arrays.asList(vrij.getNaam(), vrij.getAdres(), vrij.getTelefoonnummer(), vrij.getContactpersoon()));
+        }
+
+        AuditDetails wijzigingenNaar(Ceremonie na) {
+            return new AuditWijzigingen()
+                    .metWaarden("registratieType", registratieType, na.registratieType)
+                    .metWaarden("huwelijkstypeId", huwelijkstypeId, na.huwelijkstypeId)
+                    .metWaarden("locatieId", locatieId, na.locatieId)
+                    .metWaarden("taal", taal, na.taal)
+                    .metWaarden("aantalBezoekers", aantalBezoekers, na.aantalBezoekers)
+                    // Kan het adres van het paar of van familie zijn
+                    .zonderWaarden("vrijeTrouwlocatie", vrijeTrouwlocatie, na.vrijeTrouwlocatie)
+                    .details();
         }
     }
 
@@ -485,6 +541,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
     @Transactional
     public void keurVrijeTrouwlocatieGoed(UUID dossierId) {
         getDossier(dossierId).keurVrijeTrouwlocatieGoed();
+        dossierAuditService.registreer(dossierId, AuditActie.VRIJE_TROUWLOCATIE_GOEDGEKEURD);
     }
 
     @Override
@@ -496,13 +553,21 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
     @Override
     @Transactional
     public void updateAfspraak(UUID dossierId, LocalDate datum, LocalTime startTijd) {
+        Optional<AfspraakEntity> afspraakVoor = afspraakRepository.findFirstByDossier_Uuid(dossierId);
+        LocalDate datumVoor = afspraakVoor.map(AfspraakEntity::getDatum).orElse(null);
+        LocalTime startTijdVoor = afspraakVoor.map(AfspraakEntity::getStartTijd).orElse(null);
         afspraakPlanningService.boekAfspraak(dossierId, datum, startTijd);
+        dossierAuditService.registreer(dossierId, AuditActie.AFSPRAAK_GEWIJZIGD, new AuditWijzigingen()
+                .metWaarden("datum", datumVoor, datum)
+                .metWaarden("startTijd", startTijdVoor, startTijd)
+                .details());
     }
 
     @Override
     @Transactional
     public void updatePartner(UUID dossierId, ChangePartnerDto dto) {
         HuwelijksDossiersPartnerEntity partner = getPartner(getDossier(dossierId), dto.volgorde());
+        Map<String, Object> gegevensVoor = gegevens(partner);
         if (partner.getVersie() != dto.versie()) {
             throw new OptimisticLockingFailureException("Gegevens van partner " + dto.volgorde() + " in dossier "
                     + dossierId + " zijn gewijzigd: versie " + partner.getVersie() + ", verwacht " + dto.versie());
@@ -525,12 +590,41 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
         }
         // Flush, zodat Hibernate de versie controleert binnen deze transactie
         dossierAdministrationRepository.flush();
+        dossierAuditService.registreer(dossierId, AuditActie.PARTNER_GEWIJZIGD,
+                zonderWaarden("partner" + dto.volgorde() + ".", gegevensVoor, gegevens(partner)));
+    }
+
+    /** De gegevens die een medewerker van een partner kan wijzigen; allemaal persoonsgegevens. */
+    private static Map<String, Object> gegevens(HuwelijksDossiersPartnerEntity partner) {
+        Map<String, Object> gegevens = new LinkedHashMap<>();
+        gegevens.put("gekozenAchternaam", partner.getGekozenAchternaam());
+        gegevens.put("telefoonnummer", partner.getTelefoonnummer());
+        gegevens.put("emailadres", partner.getEmailadres());
+        gegevens.put("buitenlandsPersoonsnummer", partner.getBuitenlandsPersoonsnummer());
+        gegevens.put("achternaam", partner.getAchternaam());
+        gegevens.put("voornamen", partner.getVoornamen());
+        gegevens.put("geboortedatum", partner.getGeboortedatum());
+        gegevens.put("geboorteplaats", partner.getGeboorteplaats());
+        gegevens.put("nationaliteit", partner.getNationaliteit());
+        gegevens.put("burgerlijkeStaat", partner.getBurgerlijkeStaat());
+        return gegevens;
+    }
+
+    /**
+     * Welke velden zijn gewijzigd, zonder de waarden: het gaat om persoonsgegevens. {@code voor} en {@code na}
+     * hebben dezelfde sleutels.
+     */
+    private static AuditDetails zonderWaarden(String voorvoegsel, Map<String, Object> voor, Map<String, Object> na) {
+        AuditWijzigingen wijzigingen = new AuditWijzigingen();
+        voor.forEach((veld, oud) -> wijzigingen.zonderWaarden(voorvoegsel + veld, oud, na.get(veld)));
+        return wijzigingen.details();
     }
 
     @Override
     @Transactional
     public void updateGetuigen(UUID dossierId, List<ChangeGetuigeDto> getuigen) {
         HuwelijksDossierEntity dossier = getDossier(dossierId);
+        List<DetailGetuigeDto> getuigenVoor = getuigen(dossier);
         getuigenRepository.deleteByDossier_Id(dossier.getId());
         for (ChangeGetuigeDto dto : getuigen) {
             if (dto.isLeeg()) {
@@ -547,6 +641,41 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
             entity.setBsn(dto.bsn());
             getuigenRepository.save(entity);
         }
+        dossierAuditService.registreer(dossierId, AuditActie.GETUIGEN_GEWIJZIGD,
+                getuigenWijzigingen(getuigenVoor, getuigen(dossier)));
+    }
+
+    /** Per getuige welke velden zijn gewijzigd; een getuige die erbij komt of weggaat, wijzigt in alle velden. */
+    private static AuditDetails getuigenWijzigingen(List<DetailGetuigeDto> voor, List<DetailGetuigeDto> na) {
+        Set<Integer> volgnummers = new HashSet<>();
+        voor.forEach(getuige -> volgnummers.add(getuige.volgnummer()));
+        na.forEach(getuige -> volgnummers.add(getuige.volgnummer()));
+        AuditWijzigingen wijzigingen = new AuditWijzigingen();
+        volgnummers.stream().sorted().forEach(volgnummer -> {
+            Map<String, Object> gegevensVoor = gegevens(getuige(voor, volgnummer));
+            Map<String, Object> gegevensNa = gegevens(getuige(na, volgnummer));
+            gegevensVoor.forEach((veld, oud) ->
+                    wijzigingen.zonderWaarden("getuige" + volgnummer + "." + veld, oud, gegevensNa.get(veld)));
+        });
+        return wijzigingen.details();
+    }
+
+    private static DetailGetuigeDto getuige(List<DetailGetuigeDto> getuigen, int volgnummer) {
+        return getuigen.stream().filter(getuige -> getuige.volgnummer() == volgnummer).findFirst().orElse(null);
+    }
+
+    /** De gegevens van een getuige; allemaal {@code null} als er geen getuige is. */
+    private static Map<String, Object> gegevens(DetailGetuigeDto getuige) {
+        Map<String, Object> gegevens = new LinkedHashMap<>();
+        gegevens.put("naam", getuige == null ? null : getuige.naam());
+        gegevens.put("voornamen", getuige == null ? null : getuige.voornamen());
+        gegevens.put("achternaam", getuige == null ? null : getuige.achternaam());
+        gegevens.put("geboortedatum", getuige == null ? null : getuige.geboortedatum());
+        gegevens.put("postcode", getuige == null ? null : getuige.postcode());
+        gegevens.put("woonplaats", getuige == null ? null : getuige.woonplaats());
+        gegevens.put("land", getuige == null ? null : getuige.land());
+        gegevens.put("bsn", getuige == null ? null : getuige.bsn());
+        return gegevens;
     }
 
     private List<DetailGetuigeDto> getuigen(HuwelijksDossierEntity dossier) {
@@ -566,6 +695,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
     @Transactional
     public void updateExtras(UUID dossierId, ChangeExtrasDto dto) {
         HuwelijksDossierEntity dossier = getDossier(dossierId);
+        ChangeExtrasDto extrasVoor = extras(dossier);
         DossierSamenvattingDto voor = samenvattingVoorMeerprijs(dossier);
         dossier.wijzigExtras(dto.ringenUitwisselen(), dto.muziek(), dto.trouwboekjeId() != null
                 ? trouwboekjeRepository.findById(dto.trouwboekjeId()).orElse(null)
@@ -581,24 +711,42 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
             DossierSamenvattingDto na = marriageIntakeService.findByDossierId(dossierId);
             voegBetaalmutatieToeVoorMeerprijs(dossier, voor, na, nieuweExtras(voor, na));
         }
+        ChangeExtrasDto extrasNa = extras(dossier);
+        dossierAuditService.registreer(dossierId, AuditActie.EXTRAS_GEWIJZIGD, new AuditWijzigingen()
+                .metWaarden("ringenUitwisselen", extrasVoor.ringenUitwisselen(), extrasNa.ringenUitwisselen())
+                .metWaarden("muziek", extrasVoor.muziek(), extrasNa.muziek())
+                .metWaarden("trouwboekjeId", extrasVoor.trouwboekjeId(), extrasNa.trouwboekjeId())
+                .metWaarden("internationaleAkte", extrasVoor.internationaleAkte(), extrasNa.internationaleAkte())
+                .details());
+    }
+
+    private static ChangeExtrasDto extras(HuwelijksDossierEntity dossier) {
+        return new ChangeExtrasDto(
+                dossier.isRingenUitwisselen(),
+                dossier.isMuziek(),
+                dossier.getTrouwboekje() != null ? dossier.getTrouwboekje().getId() : null,
+                dossier.isInternationaleAkte());
     }
 
     @Override
     @Transactional
     public void dienIn(UUID dossierId) {
         marriageIntakeService.dienIn(dossierId);
+        dossierAuditService.registreer(dossierId, AuditActie.DOSSIER_INGEDIEND);
     }
 
     @Override
     @Transactional
     public void accepteer(UUID dossierId) {
         beoordeel(dossierId, DossierStatus.GEACCEPTEERD);
+        dossierAuditService.registreer(dossierId, AuditActie.DOSSIER_GEACCEPTEERD);
     }
 
     @Override
     @Transactional
     public void wijsAf(UUID dossierId) {
         beoordeel(dossierId, DossierStatus.AFGEWEZEN);
+        dossierAuditService.registreer(dossierId, AuditActie.DOSSIER_AFGEWEZEN);
     }
 
     @Override
@@ -608,7 +756,10 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
         if (!dossier.getStatus().isActief()) {
             throw new DossierNietWijzigbaarException(dossierId, dossier.getStatus(), DossierStatus.ACTIEF);
         }
+        DossierStatus statusVoor = dossier.getStatus();
         dossier.setStatus(DossierStatus.GEANNULEERD);
+        dossierAuditService.registreer(dossierId, AuditActie.DOSSIER_GEANNULEERD,
+                new AuditWijzigingen().metWaarden("status", statusVoor, DossierStatus.GEANNULEERD).details());
     }
 
     private void beoordeel(UUID dossierId, DossierStatus nieuweStatus) {
@@ -643,7 +794,9 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
         }
         DossierBestandEntity bestand = new DossierBestandEntity(dossier, bestandsnaam, type, dto.bijlageType(),
                 dto.opmerking(), dto.inhoud(), medewerker());
-        return dossierBestandRepository.save(bestand).getId();
+        long bestandId = dossierBestandRepository.save(bestand).getId();
+        dossierAuditService.registreer(dossierId, AuditActie.BESTAND_TOEGEVOEGD, AuditDetails.vanId(bestandId));
+        return bestandId;
     }
 
     /**
@@ -665,7 +818,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
     @Transactional
     public DossierBestandDto findBestand(UUID dossierId, long bestandId) {
         DossierBestandEntity bestand = getBestand(dossierId, bestandId);
-        registreerInzage(dossierId, InzageActie.BESTAND_GEDOWNLOAD);
+        dossierAuditService.registreer(dossierId, AuditActie.BESTAND_GEDOWNLOAD, AuditDetails.vanId(bestandId));
         return new DossierBestandDto(bestand.getBestandsnaam(), bestand.getBestandType(), bestand.getInhoud());
     }
 
@@ -673,6 +826,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
     @Transactional
     public void deleteBestand(UUID dossierId, long bestandId) {
         dossierBestandRepository.delete(getBestand(dossierId, bestandId));
+        dossierAuditService.registreer(dossierId, AuditActie.BESTAND_VERWIJDERD, AuditDetails.vanId(bestandId));
     }
 
     @Override
@@ -689,7 +843,9 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
         String gebruikersnaam = user.getUserId();
         DossierNotitieEntity notitie = new DossierNotitieEntity(
                 dossier, tekst, gebruikersnaam, LocalDateTime.now(clock));
-        return dossierNotitieRepository.save(notitie).getId();
+        long notitieId = dossierNotitieRepository.save(notitie).getId();
+        dossierAuditService.registreer(dossierId, AuditActie.NOTITIE_TOEGEVOEGD, AuditDetails.vanId(notitieId));
+        return notitieId;
     }
 
     @Override
@@ -723,7 +879,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
         DossierMailEntity mail = dossierMailRepository.findByIdAndDossier_Uuid(mailId, dossierId)
                 .orElseThrow(() -> new IllegalArgumentException(
                         "E-mail " + mailId + " hoort niet bij dossier " + dossierId));
-        registreerInzage(dossierId, InzageActie.EMAIL_BEKEKEN);
+        dossierAuditService.registreer(dossierId, AuditActie.EMAIL_BEKEKEN, AuditDetails.vanId(mailId));
         return new DossierMailDto(
                 mail.getId(),
                 mail.getType(),
@@ -744,10 +900,6 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
         return dossierBestandRepository.findByIdAndDossier_Id(bestandId, getDossier(dossierId).getId())
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Bestand " + bestandId + " hoort niet bij dossier " + dossierId));
-    }
-
-    private void registreerInzage(UUID dossierId, InzageActie actie) {
-        dossierInzageRepository.save(new DossierInzageEntity(dossierId, medewerker(), actie));
     }
 
     private String medewerker() {

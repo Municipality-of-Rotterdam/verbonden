@@ -18,12 +18,12 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.domain.Detail
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierBestandDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierBestandType;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierDetailDto;
-import nl.rotterdam.verbonden.core.features.dossier_administration.domain.InzageActie;
+import nl.rotterdam.verbonden.core.features.dossier_audit.domain.AuditActie;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierNotitieDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.PartnerHeeftAlDossierException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.PartnerNietInBrpException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.PersoonsgegevensDto;
-import nl.rotterdam.verbonden.core.features.dossier_administration.repository.DossierInzageRepository;
+import nl.rotterdam.verbonden.core.features.dossier_audit.repository.DossierAuditRepository;
 import nl.rotterdam.verbonden.core.features.location_administration.domain.ListLocatieDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
 import nl.rotterdam.verbonden.core.features.location_administration.application.LocationAdministrationService;
@@ -39,7 +39,7 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieTy
 import nl.rotterdam.verbonden.core.identity.Roles;
 import nl.rotterdam.verbonden.core.integration_test.CompleetDossierTestData;
 import nl.rotterdam.verbonden.core.integration_test.VerbondenIntegrationTest;
-import nl.rotterdam.verbonden.core.persistence.DossierInzageEntity;
+import nl.rotterdam.verbonden.core.persistence.DossierAuditEntity;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.test.context.support.WithMockUser;
@@ -77,7 +77,7 @@ class DossierBeheerIntegrationTest {
     private LocationAdministrationService locationAdministrationService;
 
     @Autowired
-    private DossierInzageRepository dossierInzageRepository;
+    private DossierAuditRepository dossierAuditRepository;
 
     @Autowired
     private CompleetDossierTestData testData;
@@ -205,9 +205,9 @@ class DossierBeheerIntegrationTest {
 
         dossierAdministrationService.findDetail(dossierId);
 
-        assertThat(dossierInzageRepository.findByDossierUuidAndActie(dossierId, InzageActie.DOSSIER_BEKEKEN))
+        assertThat(dossierAuditRepository.findByDossierUuidAndActie(dossierId, AuditActie.DOSSIER_BEKEKEN))
                 .singleElement()
-                .extracting(DossierInzageEntity::getMedewerker)
+                .extracting(DossierAuditEntity::getMedewerker)
                 .isEqualTo("medewerker");
     }
 
@@ -352,7 +352,7 @@ class DossierBeheerIntegrationTest {
 
         DossierBestandDto bestand = dossierAdministrationService.findBestand(dossierId, bestandId);
         assertThat(bestand.inhoud()).isEqualTo(pdf);
-        assertThat(dossierInzageRepository.findByDossierUuidAndActie(dossierId, InzageActie.BESTAND_GEDOWNLOAD))
+        assertThat(dossierAuditRepository.findByDossierUuidAndActie(dossierId, AuditActie.BESTAND_GEDOWNLOAD))
                 .hasSize(1);
 
         dossierAdministrationService.deleteBestand(dossierId, bestandId);

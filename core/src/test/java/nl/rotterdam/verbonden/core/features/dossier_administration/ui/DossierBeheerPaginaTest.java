@@ -13,10 +13,10 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.domain.Detail
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateDossierNotitieDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierDetailDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierBijlageType;
-import nl.rotterdam.verbonden.core.features.dossier_administration.domain.InzageActie;
+import nl.rotterdam.verbonden.core.features.dossier_audit.domain.AuditActie;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierNotitieDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.PersoonsgegevensDto;
-import nl.rotterdam.verbonden.core.features.dossier_administration.repository.DossierInzageRepository;
+import nl.rotterdam.verbonden.core.features.dossier_audit.repository.DossierAuditRepository;
 import nl.rotterdam.verbonden.core.features.location_administration.domain.ListLocatieDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
 import nl.rotterdam.verbonden.core.features.location_administration.application.LocationAdministrationService;
@@ -77,7 +77,7 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
 
 
     @Autowired
-    private DossierInzageRepository dossierInzageRepository;
+    private DossierAuditRepository dossierAuditRepository;
 
     @Autowired
     private CompleetDossierTestData testData;
@@ -102,7 +102,7 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
                 .doesNotContain("onclick=")
                 .contains("Balie")
                 .contains("Klein");
-        assertThat(dossierInzageRepository.findByDossierUuidAndActie(dossierId, InzageActie.DOSSIER_BEKEKEN))
+        assertThat(dossierAuditRepository.findByDossierUuidAndActie(dossierId, AuditActie.DOSSIER_BEKEKEN))
                 .isNotEmpty();
 
         tester.startPage(DossierDetailPage.class,
@@ -167,11 +167,47 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
     }
 
     @Test
-    void json_bevatAlleGegevensEnLegtInzageVast() {
+    void verversen_legtOpnieuwInzageVast() {
+        UUID dossierId = maakDossierMetPartnerZonderBsn();
+        tester.startPage(DossierDetailPage.class, DossierBeheerBasePage.parametersVoor(dossierId));
+        int inzagesVoor = dossierAuditRepository.findByDossierUuidAndActie(dossierId, AuditActie.DOSSIER_BEKEKEN).size();
+
+        // F5 in de browser: dezelfde pagina-instantie opnieuw opvragen
+        tester.executeUrl("beheer/dossiers/" + dossierId + "?" + tester.getLastRenderedPage().getPageId());
+
+        tester.assertRenderedPage(DossierDetailPage.class);
+        assertThat(dossierAuditRepository.findByDossierUuidAndActie(dossierId, AuditActie.DOSSIER_BEKEKEN))
+                .hasSize(inzagesVoor + 1);
+    }
+
+    @Test
+    void formulierMetFout_toontDezelfdePaginaZonderNieuweInzage() {
+        UUID dossierId = maakDossierMetPartnerZonderBsn();
+        tester.startPage(DossierDetailPage.class,
+                DossierBeheerBasePage.parametersVoor(dossierId, DossierTab.NOTITIES));
+        Object pagina = tester.getLastRenderedPage();
+        int inzagesVoor = dossierAuditRepository.findByDossierUuidAndActie(dossierId, AuditActie.DOSSIER_BEKEKEN).size();
+
+        FormTester form = formTester("notitieToevoegenForm");
+        form.setValue(veld("notitieToevoegenForm", "notitie"), "   ");
+        tester.addRequestHeader("sec-fetch-site", "same-origin");
+        form.submit(veld("notitieToevoegenForm", "toevoegen"));
+
+        // Dezelfde instantie, met de foutmelding; de inzage was al vastgelegd
+        assertThat(tester.getLastRenderedPage()).isSameAs(pagina);
+        assertThat(tester.getMessages(FeedbackMessage.ERROR)).isNotEmpty();
+        assertThat(dossierAuditRepository.findByDossierUuidAndActie(dossierId, AuditActie.DOSSIER_BEKEKEN))
+                .hasSize(inzagesVoor);
+        assertThat(dossierAuditRepository.findByDossierUuidAndActie(dossierId, AuditActie.NOTITIE_TOEGEVOEGD))
+                .isEmpty();
+    }
+
+    @Test
+    void json_bevatAlleGegevensEnLegtExportVast() {
         UUID dossierId = maakDossierMetPartnerZonderBsn();
         tester.startPage(DossierDetailPage.class, DossierBeheerBasePage.parametersVoor(dossierId));
         tester.assertContains("href=\"./" + dossierId + "/json\"");
-        int inzagesVoor = dossierInzageRepository.findByDossierUuidAndActie(dossierId, InzageActie.DOSSIER_BEKEKEN).size();
+        int inzagesVoor = dossierAuditRepository.findByDossierUuidAndActie(dossierId, AuditActie.DOSSIER_BEKEKEN).size();
 
         tester.executeUrl("beheer/dossiers/" + dossierId + "/json");
 
@@ -183,8 +219,10 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
                 .contains("\"buitenlandsPersoonsnummer\" : \"123-45-6789\"")
                 .contains("\"achternaam\" : \"Smith\"")
                 .contains("\"ceremonieSoort\" : \"KLEIN\"");
-        assertThat(dossierInzageRepository.findByDossierUuidAndActie(dossierId, InzageActie.DOSSIER_BEKEKEN))
-                .hasSize(inzagesVoor + 1);
+        assertThat(dossierAuditRepository.findByDossierUuidAndActie(dossierId, AuditActie.DOSSIER_GEEXPORTEERD))
+                .hasSize(1);
+        assertThat(dossierAuditRepository.findByDossierUuidAndActie(dossierId, AuditActie.DOSSIER_BEKEKEN))
+                .hasSize(inzagesVoor);
     }
 
     @Test

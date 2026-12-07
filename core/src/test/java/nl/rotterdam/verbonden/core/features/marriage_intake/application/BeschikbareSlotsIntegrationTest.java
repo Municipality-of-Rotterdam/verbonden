@@ -502,8 +502,9 @@ class BeschikbareSlotsIntegrationTest {
                 () -> dossierAdministrationService.updateAfspraak(dossierId, volgendeMaandag, LocalTime.of(9, 20)));
 
         assertThat(marriageIntakeService.findDatumTijdHuwelijk(dossierId)).isEqualTo(volgendeMaandag.atTime(9, 20));
-        // Planning (zoals hierboven), plus de oude afspraak ophalen en verwijderen en de nieuwe opslaan
-        assertThat(aantalQueries).isLessThanOrEqualTo(9);
+        // Planning (zoals hierboven), plus de oude afspraak ophalen en verwijderen en de nieuwe opslaan, plus voor
+        // het auditlog de oude datum en tijd ophalen en de regel opslaan
+        assertThat(aantalQueries).isLessThanOrEqualTo(10);
     }
 
     /**

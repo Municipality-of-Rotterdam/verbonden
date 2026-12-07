@@ -5,6 +5,8 @@ import nl.rotterdam.verbonden.core.features.trouwlijst_administration.domain.Tro
 import nl.rotterdam.verbonden.core.features.trouwlijst_administration.domain.TrouwlijstPartnerDto;
 import nl.rotterdam.verbonden.core.features.trouwlijst_administration.domain.TrouwlijstWeekDto;
 import nl.rotterdam.verbonden.core.features.trouwlijst_administration.repository.TrouwlijstRepository;
+import nl.rotterdam.verbonden.core.features.dossier_audit.application.DossierAuditService;
+import nl.rotterdam.verbonden.core.features.dossier_audit.domain.AuditActie;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.PartnerGegevensDto;
@@ -25,14 +27,17 @@ class TrouwlijstAdministrationServiceImpl implements TrouwlijstAdministrationSer
 
     private final TrouwlijstRepository trouwlijstRepository;
     private final MarriageIntakeService marriageIntakeService;
+    private final DossierAuditService dossierAuditService;
     private final TrouwlijstExcelExporter excelExporter = new TrouwlijstExcelExporter();
     private final Clock clock;
 
     TrouwlijstAdministrationServiceImpl(TrouwlijstRepository trouwlijstRepository,
                                         MarriageIntakeService marriageIntakeService,
+                                        DossierAuditService dossierAuditService,
                                         Clock clock) {
         this.trouwlijstRepository = trouwlijstRepository;
         this.marriageIntakeService = marriageIntakeService;
+        this.dossierAuditService = dossierAuditService;
         this.clock = clock;
     }
 
@@ -54,9 +59,12 @@ class TrouwlijstAdministrationServiceImpl implements TrouwlijstAdministrationSer
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public byte[] exporteer(LocalDate van, LocalDate tot) {
-        return excelExporter.exporteer(findBevestigdeDossiers(van, tot));
+        List<ListTrouwlijstDossierDto> dossiers = findBevestigdeDossiers(van, tot);
+        dossiers.forEach(dossier ->
+                dossierAuditService.registreer(dossier.dossierId(), AuditActie.TROUWLIJST_GEEXPORTEERD));
+        return excelExporter.exporteer(dossiers);
     }
 
     private ListTrouwlijstDossierDto toDto(TrouwlijstAfspraakDto afspraak) {

@@ -23,7 +23,7 @@ import java.util.UUID;
 /**
  * Alle gegevens van één dossier als JSON, gemount op {@code /beheer/dossiers/${dossierId}/json} en daarmee
  * net als de beheerpagina's alleen bereikbaar voor medewerkers (zie {@link AuthorizeResource} hieronder). Elke
- * opvraging komt in het inzagelog.
+ * opvraging komt als export in het auditlog.
  */
 public class DossierJsonResourceReference extends ResourceReference {
 
@@ -74,7 +74,7 @@ public class DossierJsonResourceReference extends ResourceReference {
 
             byte[] json;
             try {
-                json = JSON.writeValueAsBytes(dossierAdministrationService.findDetail(dossierId));
+                json = JSON.writeValueAsBytes(dossierAdministrationService.exporteerDetail(dossierId));
             } catch (IllegalArgumentException e) {
                 // Onbekend dossier
                 return response.setError(404);
