@@ -9,6 +9,7 @@ import nl.rotterdam.verbonden.core.identity.Roles;
 import nl.rotterdam.nl_design_system.wicket.components.button.RdButton;
 import nl.rotterdam.nl_design_system.wicket.components.form_field_textarea.RdFormFieldTextArea;
 import nl.rotterdam.nl_design_system.wicket.components.form_field_text_input.RdFormFieldTextInput;
+import nl.rotterdam.nl_design_system.wicket.components.form_field_checkbox.RdFormFieldCheckbox;
 import nl.rotterdam.nl_design_system.wicket.components.table.RdDataTable;
 import org.apache.wicket.Session;
 import org.apache.wicket.authroles.authorization.strategies.role.annotations.AuthorizeInstantiation;
@@ -116,12 +117,12 @@ public class LocationUpdatePage extends AdministrationBasePage {
             }
         });
 
-        columns.add(new AbstractColumn<>(Model.of("Huwelijkstype"), "huwelijkstype") {
+        columns.add(new AbstractColumn<>(Model.of("Ceremonie"), "ceremonieSoort") {
             @Override
             public void populateItem(Item<ICellPopulator<ListBeschikbaarheidDto>> cellItem,
                                      String componentId, IModel<ListBeschikbaarheidDto> rowModel) {
                 cellItem.add(new Label(componentId,
-                        rowModel.map(b -> b.huwelijkstype() != null ? b.huwelijkstype().name() : "")));
+                        rowModel.map(b -> b.ceremonieSoort() != null ? b.ceremonieSoort().getLabel() : "")));
             }
         });
 
@@ -211,7 +212,7 @@ public class LocationUpdatePage extends AdministrationBasePage {
                     Comparator.nullsLast(Comparator.naturalOrder()));
             case "eindTijd" -> Comparator.comparing(ListBeschikbaarheidDto::eindTijd,
                     Comparator.nullsLast(Comparator.naturalOrder()));
-            case "huwelijkstype" -> Comparator.comparing(ListBeschikbaarheidDto::huwelijkstype,
+            case "ceremonieSoort" -> Comparator.comparing(ListBeschikbaarheidDto::ceremonieSoort,
                     Comparator.nullsLast(Comparator.naturalOrder()));
             case "duurInMinuten" -> Comparator.comparingInt(ListBeschikbaarheidDto::duurInMinuten);
             case "prijs" -> Comparator.comparing(ListBeschikbaarheidDto::prijs,
@@ -367,6 +368,9 @@ public class LocationUpdatePage extends AdministrationBasePage {
                             LambdaModel.of(model, LocatieFormDto::getDetailUrl, LocatieFormDto::setDetailUrl),
                             Model.of("Detail URL"),
                             Model.of("URL naar de detailpagina van de trouwlocatie")),
+                    new RdFormFieldCheckbox("vrijeLocatie",
+                            LambdaModel.of(model, LocatieFormDto::isVrijeLocatie, LocatieFormDto::setVrijeLocatie),
+                            Model.of("Vrije locatie (klanten vullen zelf hun adresgegevens in)")),
                     new RdButton("opslaan", Model.of("Opslaan"))
             );
         }
@@ -379,7 +383,8 @@ public class LocationUpdatePage extends AdministrationBasePage {
                     f.getNaam(),
                     f.getFotoUrl(),
                     f.getOmschrijving(),
-                    f.getDetailUrl()
+                    f.getDetailUrl(),
+                    f.isVrijeLocatie()
             ));
             PageParameters params = new PageParameters();
             params.add("id", locatieId);

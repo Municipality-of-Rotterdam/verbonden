@@ -29,7 +29,7 @@ public class DossierMailDetailPage extends DossierBeheerBasePage {
 
         pageBody.add(
                 new Label("titel", "E-mail - dossier " + dossierId),
-                new BookmarkablePageLink<>("terugLink", DossierDetailPage.class, parametersVoor(dossierId)),
+                new BookmarkablePageLink<>("terugLink", DossierDetailPage.class, parametersVoor(dossierId, DossierTab.COMMUNICATIE)),
 
                 new Label("onderwerp", mail.onderwerp()),
                 new Label("afzender", mail.afzender()),
@@ -67,7 +67,7 @@ public class DossierMailDetailPage extends DossierBeheerBasePage {
         try {
             return dossierAdministrationService.findMail(dossierId, params.get(MAIL_ID).toLong());
         } catch (IllegalArgumentException | StringValueConversionException e) {
-            throw new RestartResponseException(DossierDetailPage.class, parametersVoor(dossierId));
+            throw new RestartResponseException(DossierDetailPage.class, parametersVoor(dossierId, DossierTab.COMMUNICATIE));
         }
     }
 }

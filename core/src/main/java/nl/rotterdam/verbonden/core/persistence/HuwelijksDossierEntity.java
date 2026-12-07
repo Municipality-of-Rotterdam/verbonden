@@ -6,6 +6,7 @@ import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.AanmaakKanaal;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieTaal;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SaveVrijeTrouwlocatieDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieType;
 
@@ -13,6 +14,7 @@ import nl.rotterdam.verbonden.core.domain.Bedrag;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 @Entity
@@ -41,9 +43,9 @@ public class HuwelijksDossierEntity {
     @Column(name = "registratie_type", nullable = false)
     private RegistratieType registratieType;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "ceremonie_soort", nullable = false)
-    private CeremonieSoort ceremonieSoort;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "huwelijkstype_id", nullable = false)
+    private MarriageTypeEntity huwelijkstype;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "taal")
@@ -55,6 +57,9 @@ public class HuwelijksDossierEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "locatie_id")
     private TrouwlocatieEntity locatie;
+
+    @OneToOne(mappedBy = "dossier", cascade = CascadeType.ALL, orphanRemoval = true)
+    private VrijeTrouwlocatieEntity vrijeTrouwlocatie;
 
     @OneToMany(mappedBy = "dossier", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("volgorde ASC")
@@ -154,11 +159,19 @@ public class HuwelijksDossierEntity {
     }
 
     public CeremonieSoort getCeremonieSoort() {
-        return ceremonieSoort;
+        return huwelijkstype.getSoort();
+    }
+
+    public MarriageTypeEntity getHuwelijkstype() {
+        return huwelijkstype;
     }
 
     public TrouwlocatieEntity getLocatie() {
         return locatie;
+    }
+
+    public VrijeTrouwlocatieEntity getVrijeTrouwlocatie() {
+        return vrijeTrouwlocatie;
     }
 
     public List<HuwelijksDossiersPartnerEntity> getPartners() {
@@ -275,11 +288,18 @@ public class HuwelijksDossierEntity {
      * Wijzigt het soort registratie en de ceremonie. Muziek kan alleen bij een grote ceremonie. Een eerder
      * opgegeven aantal bezoekers vervalt wanneer het niet binnen de grenzen van de nieuwe ceremonie past.
      */
-    public void wijzigCeremonie(RegistratieType registratieType, CeremonieSoort ceremonieSoort,
+    public void wijzigCeremonie(RegistratieType registratieType, MarriageTypeEntity huwelijkstype,
                                 TrouwlocatieEntity locatie) {
+        CeremonieSoort ceremonieSoort = huwelijkstype.getSoort();
+        boolean zelfdeVrijeLocatie = ceremonieSoort == CeremonieSoort.GROOT
+                && this.locatie != null && locatie != null
+                && Objects.equals(this.locatie.getId(), locatie.getId());
         this.registratieType = registratieType;
-        this.ceremonieSoort = ceremonieSoort;
+        this.huwelijkstype = Objects.requireNonNull(huwelijkstype);
         this.locatie = locatie;
+        if (!zelfdeVrijeLocatie) {
+            this.vrijeTrouwlocatie = null;
+        }
         if (ceremonieSoort != CeremonieSoort.GROOT) {
             this.muziek = false;
         }
@@ -307,11 +327,38 @@ public class HuwelijksDossierEntity {
      * @throws IllegalArgumentException wanneer het aantal buiten het minimum en maximum van de ceremonie ligt
      */
     public void wijzigAantalBezoekers(int aantalBezoekers) {
+        CeremonieSoort ceremonieSoort = getCeremonieSoort();
         if (aantalBezoekers < ceremonieSoort.getMinAantalBezoekers() || aantalBezoekers > ceremonieSoort.getMaxAantalBezoekers()) {
             throw new IllegalArgumentException("Aantal bezoekers " + aantalBezoekers
                     + " is niet toegestaan bij ceremonie " + ceremonieSoort);
         }
         this.aantalBezoekers = aantalBezoekers;
+    }
+
+    /**
+     * Kiest de vrije locatie met de gegevens van de locatie die het paar zelf kiest. Heeft het dossier al een vrije
+     * locatie, dan worden de gegevens bijgewerkt.
+     */
+    public void kiesVrijeTrouwlocatie(TrouwlocatieEntity locatie, SaveVrijeTrouwlocatieDto gegevens) {
+        if (getCeremonieSoort() != CeremonieSoort.GROOT) {
+            throw new IllegalStateException("Een vrije trouwlocatie is alleen mogelijk bij een grote ceremonie");
+        }
+        if (locatie == null || !locatie.isVrijeLocatie()) {
+            throw new IllegalArgumentException("De beheerde locatie moet een vrije locatie zijn");
+        }
+        this.locatie = locatie;
+        if (vrijeTrouwlocatie == null) {
+            vrijeTrouwlocatie = new VrijeTrouwlocatieEntity(this, gegevens);
+        } else {
+            vrijeTrouwlocatie.wijzig(gegevens);
+        }
+    }
+
+    public void keurVrijeTrouwlocatieGoed() {
+        if (vrijeTrouwlocatie == null) {
+            throw new IllegalStateException("Dit dossier heeft geen vrije trouwlocatie");
+        }
+        vrijeTrouwlocatie.keurGoed();
     }
 
     /**
@@ -321,7 +368,7 @@ public class HuwelijksDossierEntity {
     public void wijzigExtras(boolean ringenUitwisselen, boolean muziek, TrouwboekjeEntity trouwboekje,
                              boolean internationaleAkte) {
         this.ringenUitwisselen = ringenUitwisselen;
-        this.muziek = ceremonieSoort == CeremonieSoort.GROOT && muziek;
+        this.muziek = getCeremonieSoort() == CeremonieSoort.GROOT && muziek;
         this.trouwboekje = trouwboekje;
         this.internationaleAkte = registratieType == RegistratieType.HUWELIJK && internationaleAkte;
     }

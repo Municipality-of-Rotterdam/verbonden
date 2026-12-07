@@ -1,12 +1,13 @@
 package nl.rotterdam.verbonden.core.persistence;
 
 import jakarta.persistence.*;
+import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
 import nl.rotterdam.verbonden.core.domain.Postcode;
 
 import java.time.LocalDate;
 
 @Entity
-@Table(name = "huwelijksdossiers_getuigen")
+@Table(name = "dossier_getuigen")
 public class GetuigeEntity {
 
     @Id
@@ -41,6 +42,10 @@ public class GetuigeEntity {
 
     @Column(name = "land")
     private String land;
+
+    @Convert(converter = BurgerServiceNummerAttributeConverter.class)
+    @Column(name = "bsn", length = BurgerServiceNummer.LENGTH)
+    private BurgerServiceNummer bsn;
 
     @Column(name = "bestand_naam", length = 500)
     private String bestandNaam;
@@ -122,6 +127,14 @@ public class GetuigeEntity {
 
     public void setLand(String land) {
         this.land = land;
+    }
+
+    public BurgerServiceNummer getBsn() {
+        return bsn;
+    }
+
+    public void setBsn(BurgerServiceNummer bsn) {
+        this.bsn = bsn;
     }
 
     public String getBestandNaam() {

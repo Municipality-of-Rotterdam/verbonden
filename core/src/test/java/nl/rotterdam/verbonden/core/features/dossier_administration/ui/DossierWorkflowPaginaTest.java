@@ -55,6 +55,17 @@ class DossierWorkflowPaginaTest extends BaseWicketTest {
     }
 
     @Test
+    void detail_onvolledigConceptToontWaarschuwingEnUitgeschakeldeIndienenKnop() {
+        UUID id = testData.maakConceptDossier();
+        detail(id);
+
+        assertThat(tester.getLastResponseAsString()).contains("kan nog niet worden ingediend");
+        String indienen = tester.getLastResponseAsString();
+        assertThat(indienen.substring(indienen.indexOf("Indienen") - 400, indienen.indexOf("Indienen")))
+                .contains("disabled");
+    }
+
+    @Test
     void detail_conceptKanNietWordenToegewezenMaarWelGeannuleerd() {
         UUID id = testData.maakConceptDossier();
         detail(id);

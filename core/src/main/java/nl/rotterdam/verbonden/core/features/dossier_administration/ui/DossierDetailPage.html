@@ -15,9 +15,9 @@
 
     <div wicket:id="feedback"></div>
 
-    <section class="rd-dossier-sectie">
+    <section class="rd-dossier-sectie rd-dossier-samenvatting">
         <h2>Algemeen</h2>
-        <div class="d-flex flex-wrap gap-5">
+        <div class="d-flex flex-wrap gap-5 align-items-start">
             <div>
                 <dl class="rd-dossier-gegevens">
                     <dt>Status</dt>
@@ -31,7 +31,7 @@
                     <dt>Ingediend op</dt>
                     <dd wicket:id="ingediendOp">-</dd>
                 </dl>
-                <p wicket:id="nietCompleet"></p>
+                <div wicket:id="nietCompleet"></div>
                 <form wicket:id="actiesForm" class="d-flex gap-2">
                     <button wicket:id="indienen" type="submit"></button>
                 </form>
@@ -45,7 +45,7 @@
                 </form>
             </div>
             <div>
-                <h3>Statushistorie</h3>
+                <h3 class="mt-0">Statushistorie</h3>
                 <table class="utrecht-table">
                     <thead><tr><th>Status</th><th>Medewerker</th><th>Gewijzigd op</th><th>Behandelaar</th></tr></thead>
                     <tbody><tr wicket:id="workflowHistorie">
@@ -57,289 +57,323 @@
         </div>
     </section>
 
-    <section class="rd-dossier-sectie">
-        <div class="d-flex gap-3 align-items-baseline">
-            <h2>Ceremonie</h2>
-            <a wicket:id="ceremonieWijzigen">Wijzigen</a>
-        </div>
-        <dl class="rd-dossier-gegevens">
-            <dt>Soort registratie</dt>
-            <dd wicket:id="registratieType">Huwelijk</dd>
-            <dt>Ceremonie</dt>
-            <dd wicket:id="ceremonieSoort">Klein</dd>
-            <dt>Taal</dt>
-            <dd wicket:id="taal">Nederlands</dd>
-            <dt>Aantal bezoekers</dt>
-            <dd wicket:id="aantalBezoekers">4</dd>
-            <dt>Prijs ceremonie</dt>
-            <dd wicket:id="ceremoniePrijs">-</dd>
-            <dt>Locatie</dt>
-            <dd wicket:id="locatie">-</dd>
-        </dl>
-    </section>
+    <div wicket:id="tabs"></div>
 
-    <section class="rd-dossier-sectie">
-        <div class="d-flex gap-3 align-items-baseline">
-            <h2>Datum en tijd</h2>
-            <a wicket:id="afspraakWijzigen">Wijzigen</a>
-        </div>
-        <p wicket:id="datumTijdHuwelijk">Nog niet gekozen</p>
-    </section>
-
-    <section class="rd-dossier-sectie">
-        <h2>Partners</h2>
-        <div class="d-flex flex-wrap gap-4">
-            <div wicket:id="partners" class="rd-dossier-persoon">
-                <div class="d-flex gap-3 align-items-baseline">
-                    <h3 wicket:id="titel">Partner 1</h3>
-                    <a wicket:id="wijzigen">Wijzigen</a>
-                </div>
+    <wicket:fragment wicket:id="ceremonieTab">
+        <section class="rd-dossier-sectie">
+            <div class="d-flex gap-3 align-items-baseline">
+                <h2>Ceremonie</h2>
+                <a wicket:id="ceremonieWijzigen">Wijzigen</a>
+            </div>
+            <dl class="rd-dossier-gegevens">
+                <dt>Soort registratie</dt>
+                <dd wicket:id="registratieType">Huwelijk</dd>
+                <dt>Ceremonie</dt>
+                <dd wicket:id="ceremonieSoort">Klein</dd>
+                <dt>Taal</dt>
+                <dd wicket:id="taal">Nederlands</dd>
+                <dt>Aantal bezoekers</dt>
+                <dd wicket:id="aantalBezoekers">4</dd>
+                <dt>Prijs ceremonie</dt>
+                <dd wicket:id="ceremoniePrijs">-</dd>
+                <dt>Locatie</dt>
+                <dd wicket:id="locatie">-</dd>
+            </dl>
+            <div wicket:id="vrijeLocatieDetails">
+                <h3>Gegevens vrije locatie</h3>
                 <dl class="rd-dossier-gegevens">
-                    <dt wicket:id="identificatieLabel">BSN</dt>
-                    <dd wicket:id="identificatie">-</dd>
-                    <dt>Persoonsgegevens</dt>
-                    <dd wicket:id="bron">Uit de BRP</dd>
-                    <dt>Achternaam</dt>
-                    <dd wicket:id="achternaam">-</dd>
-                    <dt>Voornamen</dt>
-                    <dd wicket:id="voornamen">-</dd>
-                    <dt>Geboortedatum</dt>
-                    <dd wicket:id="geboortedatum">-</dd>
-                    <dt>Geboorteplaats</dt>
-                    <dd wicket:id="geboorteplaats">-</dd>
-                    <dt>Nationaliteit</dt>
-                    <dd wicket:id="nationaliteit">-</dd>
-                    <dt>Burgerlijke staat</dt>
-                    <dd wicket:id="burgerlijkeStaat">-</dd>
-                    <dt>Gekozen achternaam</dt>
-                    <dd wicket:id="gekozenAchternaam">-</dd>
+                    <dt>Adres</dt>
+                    <dd wicket:id="vrijeLocatieAdres"></dd>
                     <dt>Telefoonnummer</dt>
-                    <dd wicket:id="telefoonnummer">-</dd>
-                    <dt>E-mailadres</dt>
-                    <dd wicket:id="emailadres">-</dd>
-                    <dt>Identiteit</dt>
-                    <dd wicket:id="identiteit">-</dd>
+                    <dd wicket:id="vrijeLocatieTelefoonnummer"></dd>
+                    <dt>Contactpersoon</dt>
+                    <dd wicket:id="vrijeLocatieContactpersoon"></dd>
+                    <dt>Status beoordeling</dt>
+                    <dd wicket:id="vrijeLocatieStatus"></dd>
                 </dl>
+                <form wicket:id="vrijeLocatieGoedkeurenForm">
+                    <button wicket:id="goedkeuren" type="submit"></button>
+                </form>
             </div>
-        </div>
-        <p wicket:id="partner2NietGekoppeld"></p>
-    </section>
+        </section>
 
-    <section class="rd-dossier-sectie">
-        <div class="d-flex gap-3 align-items-baseline">
-            <h2>Getuigen</h2>
-            <a wicket:id="getuigenWijzigen">Wijzigen</a>
-        </div>
-        <p wicket:id="getuigenAantal">0 van 2 ingevuld</p>
-        <div class="d-flex flex-wrap gap-4">
-            <div wicket:id="getuigen" class="rd-dossier-persoon">
-                <h3 wicket:id="titel">Getuige 1</h3>
-                <dl class="rd-dossier-gegevens">
-                    <dt>Naam</dt>
-                    <dd wicket:id="naam">-</dd>
-                    <dt>Voornamen</dt>
-                    <dd wicket:id="voornamen">-</dd>
-                    <dt>Achternaam</dt>
-                    <dd wicket:id="achternaam">-</dd>
-                    <dt>Geboortedatum</dt>
-                    <dd wicket:id="geboortedatum">-</dd>
-                    <dt>Postcode</dt>
-                    <dd wicket:id="postcode">-</dd>
-                    <dt>Woonplaats</dt>
-                    <dd wicket:id="woonplaats">-</dd>
-                    <dt>Land</dt>
-                    <dd wicket:id="land">-</dd>
-                </dl>
+        <section class="rd-dossier-sectie">
+            <div class="d-flex gap-3 align-items-baseline">
+                <h2>Datum en tijd</h2>
+                <a wicket:id="afspraakWijzigen">Wijzigen</a>
             </div>
-        </div>
-    </section>
+            <p wicket:id="datumTijdHuwelijk">Nog niet gekozen</p>
+        </section>
+    </wicket:fragment>
 
-    <section class="rd-dossier-sectie">
-        <div class="d-flex gap-3 align-items-baseline">
-            <h2>Extra's en kosten</h2>
-            <a wicket:id="extrasWijzigen">Wijzigen</a>
-        </div>
-        <dl class="rd-dossier-gegevens">
-            <wicket:container wicket:id="extras">
-                <dt wicket:id="naam">Extra</dt>
-                <dd wicket:id="prijs"></dd>
-            </wicket:container>
-        </dl>
-        <p wicket:id="geenExtras"></p>
-        <p><strong>Totaal: <span wicket:id="totaalPrijs">-</span></strong></p>
-    </section>
-
-    <section class="rd-dossier-sectie">
-        <h2>Betalingen</h2>
-        <div wicket:id="teVeelBetaald"></div>
-        <table class="utrecht-table">
-            <thead class="utrecht-table__header">
-            <tr class="utrecht-table__row">
-                <th class="utrecht-table__header-cell">Gestart op</th>
-                <th class="utrecht-table__header-cell">Waarvoor</th>
-                <th class="utrecht-table__header-cell">Bedrag</th>
-                <th class="utrecht-table__header-cell">Status</th>
-                <th class="utrecht-table__header-cell">Afgerond op</th>
-                <th class="utrecht-table__header-cell">Betaald door (BSN)</th>
-                <th class="utrecht-table__header-cell">Betalingskenmerk</th>
-            </tr>
-            </thead>
-            <tbody class="utrecht-table__body">
-            <tr wicket:id="betalingen" class="utrecht-table__row">
-                <td class="utrecht-table__cell" wicket:id="gestartOp">-</td>
-                <td class="utrecht-table__cell" wicket:id="waarvoor">Aanvraag</td>
-                <td class="utrecht-table__cell" wicket:id="bedrag">-</td>
-                <td class="utrecht-table__cell" wicket:id="status">-</td>
-                <td class="utrecht-table__cell" wicket:id="afgerondOp">-</td>
-                <td class="utrecht-table__cell" wicket:id="betaler">-</td>
-                <td class="utrecht-table__cell" wicket:id="kenmerk">-</td>
-            </tr>
-            </tbody>
-        </table>
-        <p wicket:id="geenBetalingen"></p>
-    </section>
-
-    <section class="rd-dossier-sectie">
-        <div class="d-flex gap-3 align-items-baseline">
-            <h2>Betaalmutaties</h2>
-            <a wicket:id="betaalmutatieToevoegen">Toevoegen</a>
-        </div>
-        <p>Een bedrag dat het paar na het indienen nog online moet betalen, bijvoorbeeld voor een bijbesteld
-            trouwboekje. Het paar ziet het als "Te betalen" als het inlogt.</p>
-        <table class="utrecht-table">
-            <thead class="utrecht-table__header">
-            <tr class="utrecht-table__row">
-                <th class="utrecht-table__header-cell">Omschrijving</th>
-                <th class="utrecht-table__header-cell">Bedrag</th>
-                <th class="utrecht-table__header-cell">Status</th>
-                <th class="utrecht-table__header-cell">Toegevoegd</th>
-                <th class="utrecht-table__header-cell"></th>
-            </tr>
-            </thead>
-            <tbody class="utrecht-table__body">
-            <tr wicket:id="betaalmutaties" class="utrecht-table__row">
-                <td class="utrecht-table__cell" wicket:id="omschrijving">-</td>
-                <td class="utrecht-table__cell" wicket:id="bedrag">-</td>
-                <td class="utrecht-table__cell" wicket:id="status">-</td>
-                <td class="utrecht-table__cell" wicket:id="aangemaakt">-</td>
-                <td class="utrecht-table__cell">
-                    <form wicket:id="verwijderForm">
-                        <button wicket:id="verwijderen" type="submit"></button>
-                    </form>
-                </td>
-            </tr>
-            </tbody>
-        </table>
-        <p wicket:id="geenBetaalmutaties"></p>
-    </section>
-
-    <section class="rd-dossier-sectie">
-        <h2>Bestanden</h2>
-        <table class="utrecht-table">
-            <thead class="utrecht-table__header">
-            <tr class="utrecht-table__row">
-                <th class="utrecht-table__header-cell">Bestand</th>
-                <th class="utrecht-table__header-cell">Type</th>
-                <th class="utrecht-table__header-cell">Opmerking</th>
-                <th class="utrecht-table__header-cell">Grootte</th>
-                <th class="utrecht-table__header-cell">Toegevoegd</th>
-                <th class="utrecht-table__header-cell"></th>
-            </tr>
-            </thead>
-            <tbody class="utrecht-table__body">
-            <tr wicket:id="bestanden" class="utrecht-table__row">
-                <td class="utrecht-table__cell"><a wicket:id="download"><span wicket:id="bestandsnaam">bestand.pdf</span></a></td>
-                <td class="utrecht-table__cell" wicket:id="bijlageType">Overige</td>
-                <td class="utrecht-table__cell" wicket:id="opmerking">-</td>
-                <td class="utrecht-table__cell" wicket:id="grootte">1 KB</td>
-                <td class="utrecht-table__cell" wicket:id="toegevoegd">-</td>
-                <td class="utrecht-table__cell">
-                    <form wicket:id="verwijderForm">
-                        <button wicket:id="verwijderen" type="submit"></button>
-                    </form>
-                </td>
-            </tr>
-            </tbody>
-        </table>
-        <p wicket:id="geenBestanden"></p>
-
-        <button wicket:id="bijlageToevoegen" type="button" class="utrecht-button utrecht-button--primary-action mt-3">
-            Bijlage toevoegen
-        </button>
-        <form wicket:id="bestandToevoegenForm" class="rd-bijlage-upload">
-            <dialog wicket:id="bijlageDialog">
-                <div class="d-flex flex-column gap-3">
-                    <div wicket:id="formFeedback"></div>
-                    <div wicket:id="bestand">
-                        <input wicket:id="input" type="file"/>
+    <wicket:fragment wicket:id="partnersTab">
+        <section class="rd-dossier-sectie">
+            <h2>Partners</h2>
+            <div class="d-flex flex-wrap gap-4">
+                <div wicket:id="partners" class="rd-dossier-persoon">
+                    <div class="d-flex gap-3 align-items-baseline">
+                        <h3 wicket:id="titel">Partner 1</h3>
+                        <a wicket:id="wijzigen">Wijzigen</a>
                     </div>
-                    <div wicket:id="bijlageType">
-                        <select wicket:id="input"></select>
-                    </div>
-                    <div wicket:id="opmerking"></div>
-                    <p wicket:id="toegestaan" class="mb-0"></p>
-                    <div><button wicket:id="toevoegen" type="submit"></button></div>
+                    <dl class="rd-dossier-gegevens">
+                        <dt wicket:id="identificatieLabel">BSN</dt>
+                        <dd wicket:id="identificatie">-</dd>
+                        <dt>Persoonsgegevens</dt>
+                        <dd wicket:id="bron">Uit de BRP</dd>
+                        <dt>Achternaam</dt>
+                        <dd wicket:id="achternaam">-</dd>
+                        <dt>Voornamen</dt>
+                        <dd wicket:id="voornamen">-</dd>
+                        <dt>Geboortedatum</dt>
+                        <dd wicket:id="geboortedatum">-</dd>
+                        <dt>Geboorteplaats</dt>
+                        <dd wicket:id="geboorteplaats">-</dd>
+                        <dt>Nationaliteit</dt>
+                        <dd wicket:id="nationaliteit">-</dd>
+                        <dt>Burgerlijke staat</dt>
+                        <dd wicket:id="burgerlijkeStaat">-</dd>
+                        <dt>Gekozen achternaam</dt>
+                        <dd wicket:id="gekozenAchternaam">-</dd>
+                        <dt>Telefoonnummer</dt>
+                        <dd wicket:id="telefoonnummer">-</dd>
+                        <dt>E-mailadres</dt>
+                        <dd wicket:id="emailadres">-</dd>
+                        <dt>Identiteit</dt>
+                        <dd wicket:id="identiteit">-</dd>
+                    </dl>
                 </div>
-            </dialog>
-        </form>
-    </section>
-
-    <section class="rd-dossier-sectie">
-        <h2>E-mails</h2>
-        <table class="utrecht-table">
-            <thead class="utrecht-table__header">
-            <tr class="utrecht-table__row">
-                <th class="utrecht-table__header-cell">Onderwerp</th>
-                <th class="utrecht-table__header-cell">Ontvanger</th>
-                <th class="utrecht-table__header-cell">Aangemaakt</th>
-                <th class="utrecht-table__header-cell">Status</th>
-                <th class="utrecht-table__header-cell">Pogingen</th>
-                <th class="utrecht-table__header-cell">Laatste poging</th>
-                <th class="utrecht-table__header-cell">Volgende poging</th>
-            </tr>
-            </thead>
-            <tbody class="utrecht-table__body">
-            <tr wicket:id="mails" class="utrecht-table__row">
-                <td class="utrecht-table__cell"><a wicket:id="bekijken"><span wicket:id="onderwerp">Onderwerp</span></a></td>
-                <td class="utrecht-table__cell" wicket:id="ontvanger">-</td>
-                <td class="utrecht-table__cell" wicket:id="aangemaakt">-</td>
-                <td class="utrecht-table__cell" wicket:id="status">-</td>
-                <td class="utrecht-table__cell" wicket:id="pogingen">1</td>
-                <td class="utrecht-table__cell" wicket:id="laatstePoging">-</td>
-                <td class="utrecht-table__cell" wicket:id="volgendePoging">-</td>
-            </tr>
-            </tbody>
-        </table>
-        <p wicket:id="geenMails"></p>
-    </section>
-
-    <section class="rd-dossier-sectie">
-        <h2>Notities</h2>
-        <table class="utrecht-table rd-notities-tabel">
-            <thead class="utrecht-table__header">
-            <tr class="utrecht-table__row">
-                <th scope="col" class="utrecht-table__header-cell">Medewerker</th>
-                <th scope="col" class="utrecht-table__header-cell">Aangemaakt</th>
-                <th scope="col" class="utrecht-table__header-cell">Notitie</th>
-            </tr>
-            </thead>
-            <tbody class="utrecht-table__body">
-            <tr wicket:id="notities" class="utrecht-table__row rd-notitie-rij">
-                <td wicket:id="auteur" class="utrecht-table__cell">Gebruikersnaam</td>
-                <td wicket:id="aangemaakt" class="utrecht-table__cell">01-01-2026 10:00</td>
-                <td wicket:id="tekst" class="utrecht-table__cell rd-notitie-tekst">Notitietekst</td>
-            </tr>
-            </tbody>
-        </table>
-        <p wicket:id="geenNotities"></p>
-        <h3>Notitie toevoegen</h3>
-        <form wicket:id="notitieToevoegenForm" class="d-flex flex-column gap-3 rd-notitie-formulier">
-            <div wicket:id="notitie"></div>
-            <div>
-                <button wicket:id="toevoegen" type="submit"></button>
             </div>
-        </form>
-    </section>
+            <p wicket:id="partner2NietGekoppeld"></p>
+        </section>
+    </wicket:fragment>
+
+    <wicket:fragment wicket:id="getuigenTab">
+        <section class="rd-dossier-sectie">
+            <div class="d-flex gap-3 align-items-baseline">
+                <h2>Getuigen</h2>
+                <a wicket:id="getuigenWijzigen">Wijzigen</a>
+            </div>
+            <p wicket:id="getuigenAantal">0 van 2 ingevuld</p>
+            <div class="d-flex flex-wrap gap-4">
+                <div wicket:id="getuigen" class="rd-dossier-persoon">
+                    <h3 wicket:id="titel">Getuige 1</h3>
+                    <dl class="rd-dossier-gegevens">
+                        <dt>Naam</dt>
+                        <dd wicket:id="naam">-</dd>
+                        <dt>Voornamen</dt>
+                        <dd wicket:id="voornamen">-</dd>
+                        <dt>Achternaam</dt>
+                        <dd wicket:id="achternaam">-</dd>
+                        <dt>Geboortedatum</dt>
+                        <dd wicket:id="geboortedatum">-</dd>
+                        <dt>Postcode</dt>
+                        <dd wicket:id="postcode">-</dd>
+                        <dt>Woonplaats</dt>
+                        <dd wicket:id="woonplaats">-</dd>
+                        <dt>Land</dt>
+                        <dd wicket:id="land">-</dd>
+                        <dt>BSN</dt>
+                        <dd wicket:id="bsn">-</dd>
+                    </dl>
+                </div>
+            </div>
+        </section>
+    </wicket:fragment>
+
+    <wicket:fragment wicket:id="kostenTab">
+        <section class="rd-dossier-sectie">
+            <div class="d-flex gap-3 align-items-baseline">
+                <h2>Extra's en kosten</h2>
+                <a wicket:id="extrasWijzigen">Wijzigen</a>
+            </div>
+            <dl class="rd-dossier-gegevens">
+                <wicket:container wicket:id="extras">
+                    <dt wicket:id="naam">Extra</dt>
+                    <dd wicket:id="prijs"></dd>
+                </wicket:container>
+            </dl>
+            <p wicket:id="geenExtras"></p>
+            <p><strong>Totaal: <span wicket:id="totaalPrijs">-</span></strong></p>
+        </section>
+
+        <section class="rd-dossier-sectie">
+            <h2>Betalingen</h2>
+            <div wicket:id="teVeelBetaald"></div>
+            <table class="utrecht-table">
+                <thead class="utrecht-table__header">
+                <tr class="utrecht-table__row">
+                    <th class="utrecht-table__header-cell">Gestart op</th>
+                    <th class="utrecht-table__header-cell">Waarvoor</th>
+                    <th class="utrecht-table__header-cell">Bedrag</th>
+                    <th class="utrecht-table__header-cell">Status</th>
+                    <th class="utrecht-table__header-cell">Afgerond op</th>
+                    <th class="utrecht-table__header-cell">Betaald door (BSN)</th>
+                    <th class="utrecht-table__header-cell">Betalingskenmerk</th>
+                </tr>
+                </thead>
+                <tbody class="utrecht-table__body">
+                <tr wicket:id="betalingen" class="utrecht-table__row">
+                    <td class="utrecht-table__cell" wicket:id="gestartOp">-</td>
+                    <td class="utrecht-table__cell" wicket:id="waarvoor">Aanvraag</td>
+                    <td class="utrecht-table__cell" wicket:id="bedrag">-</td>
+                    <td class="utrecht-table__cell" wicket:id="status">-</td>
+                    <td class="utrecht-table__cell" wicket:id="afgerondOp">-</td>
+                    <td class="utrecht-table__cell" wicket:id="betaler">-</td>
+                    <td class="utrecht-table__cell" wicket:id="kenmerk">-</td>
+                </tr>
+                </tbody>
+            </table>
+            <p wicket:id="geenBetalingen"></p>
+        </section>
+
+        <section class="rd-dossier-sectie">
+            <div class="d-flex gap-3 align-items-baseline">
+                <h2>Betaalmutaties</h2>
+                <a wicket:id="betaalmutatieToevoegen">Toevoegen</a>
+            </div>
+            <p>Een bedrag dat het paar na het indienen nog online moet betalen, bijvoorbeeld voor een bijbesteld
+                trouwboekje. Het paar ziet het als "Te betalen" als het inlogt.</p>
+            <table class="utrecht-table">
+                <thead class="utrecht-table__header">
+                <tr class="utrecht-table__row">
+                    <th class="utrecht-table__header-cell">Omschrijving</th>
+                    <th class="utrecht-table__header-cell">Bedrag</th>
+                    <th class="utrecht-table__header-cell">Status</th>
+                    <th class="utrecht-table__header-cell">Toegevoegd</th>
+                    <th class="utrecht-table__header-cell"></th>
+                </tr>
+                </thead>
+                <tbody class="utrecht-table__body">
+                <tr wicket:id="betaalmutaties" class="utrecht-table__row">
+                    <td class="utrecht-table__cell" wicket:id="omschrijving">-</td>
+                    <td class="utrecht-table__cell" wicket:id="bedrag">-</td>
+                    <td class="utrecht-table__cell" wicket:id="status">-</td>
+                    <td class="utrecht-table__cell" wicket:id="aangemaakt">-</td>
+                    <td class="utrecht-table__cell">
+                        <form wicket:id="verwijderForm">
+                            <button wicket:id="verwijderen" type="submit"></button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+            <p wicket:id="geenBetaalmutaties"></p>
+        </section>
+    </wicket:fragment>
+
+    <wicket:fragment wicket:id="bestandenTab">
+        <section class="rd-dossier-sectie">
+            <h2>Bestanden</h2>
+            <table class="utrecht-table">
+                <thead class="utrecht-table__header">
+                <tr class="utrecht-table__row">
+                    <th class="utrecht-table__header-cell">Bestand</th>
+                    <th class="utrecht-table__header-cell">Type</th>
+                    <th class="utrecht-table__header-cell">Opmerking</th>
+                    <th class="utrecht-table__header-cell">Grootte</th>
+                    <th class="utrecht-table__header-cell">Toegevoegd</th>
+                    <th class="utrecht-table__header-cell"></th>
+                </tr>
+                </thead>
+                <tbody class="utrecht-table__body">
+                <tr wicket:id="bestanden" class="utrecht-table__row">
+                    <td class="utrecht-table__cell"><a wicket:id="download"><span wicket:id="bestandsnaam">bestand.pdf</span></a></td>
+                    <td class="utrecht-table__cell" wicket:id="bijlageType">Overige</td>
+                    <td class="utrecht-table__cell" wicket:id="opmerking">-</td>
+                    <td class="utrecht-table__cell" wicket:id="grootte">1 KB</td>
+                    <td class="utrecht-table__cell" wicket:id="toegevoegd">-</td>
+                    <td class="utrecht-table__cell">
+                        <form wicket:id="verwijderForm">
+                            <button wicket:id="verwijderen" type="submit"></button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+            <p wicket:id="geenBestanden"></p>
+
+            <button wicket:id="bijlageToevoegen" type="button" class="utrecht-button utrecht-button--primary-action mt-3">
+                Bijlage toevoegen
+            </button>
+            <form wicket:id="bestandToevoegenForm" class="rd-bijlage-upload">
+                <dialog wicket:id="bijlageDialog">
+                    <div class="d-flex flex-column gap-3">
+                        <div wicket:id="formFeedback"></div>
+                        <div wicket:id="bestand">
+                            <input wicket:id="input" type="file"/>
+                        </div>
+                        <div wicket:id="bijlageType">
+                            <select wicket:id="input"></select>
+                        </div>
+                        <div wicket:id="opmerking"></div>
+                        <p wicket:id="toegestaan" class="mb-0"></p>
+                        <div><button wicket:id="toevoegen" type="submit"></button></div>
+                    </div>
+                </dialog>
+            </form>
+        </section>
+    </wicket:fragment>
+
+    <wicket:fragment wicket:id="communicatieTab">
+        <section class="rd-dossier-sectie">
+            <h2>E-mails</h2>
+            <table class="utrecht-table">
+                <thead class="utrecht-table__header">
+                <tr class="utrecht-table__row">
+                    <th class="utrecht-table__header-cell">Onderwerp</th>
+                    <th class="utrecht-table__header-cell">Ontvanger</th>
+                    <th class="utrecht-table__header-cell">Aangemaakt</th>
+                    <th class="utrecht-table__header-cell">Status</th>
+                    <th class="utrecht-table__header-cell">Pogingen</th>
+                    <th class="utrecht-table__header-cell">Laatste poging</th>
+                    <th class="utrecht-table__header-cell">Volgende poging</th>
+                </tr>
+                </thead>
+                <tbody class="utrecht-table__body">
+                <tr wicket:id="mails" class="utrecht-table__row">
+                    <td class="utrecht-table__cell"><a wicket:id="bekijken"><span wicket:id="onderwerp">Onderwerp</span></a></td>
+                    <td class="utrecht-table__cell" wicket:id="ontvanger">-</td>
+                    <td class="utrecht-table__cell" wicket:id="aangemaakt">-</td>
+                    <td class="utrecht-table__cell" wicket:id="status">-</td>
+                    <td class="utrecht-table__cell" wicket:id="pogingen">1</td>
+                    <td class="utrecht-table__cell" wicket:id="laatstePoging">-</td>
+                    <td class="utrecht-table__cell" wicket:id="volgendePoging">-</td>
+                </tr>
+                </tbody>
+            </table>
+            <p wicket:id="geenMails"></p>
+        </section>
+    </wicket:fragment>
+
+    <wicket:fragment wicket:id="notitiesTab">
+        <section class="rd-dossier-sectie">
+            <h2>Notities</h2>
+            <table class="utrecht-table rd-notities-tabel">
+                <thead class="utrecht-table__header">
+                <tr class="utrecht-table__row">
+                    <th scope="col" class="utrecht-table__header-cell">Medewerker</th>
+                    <th scope="col" class="utrecht-table__header-cell">Aangemaakt</th>
+                    <th scope="col" class="utrecht-table__header-cell">Notitie</th>
+                </tr>
+                </thead>
+                <tbody class="utrecht-table__body">
+                <tr wicket:id="notities" class="utrecht-table__row rd-notitie-rij">
+                    <td wicket:id="auteur" class="utrecht-table__cell">Gebruikersnaam</td>
+                    <td wicket:id="aangemaakt" class="utrecht-table__cell">01-01-2026 10:00</td>
+                    <td wicket:id="tekst" class="utrecht-table__cell rd-notitie-tekst">Notitietekst</td>
+                </tr>
+                </tbody>
+            </table>
+            <p wicket:id="geenNotities"></p>
+            <h3>Notitie toevoegen</h3>
+            <form wicket:id="notitieToevoegenForm" class="d-flex flex-column gap-3 rd-notitie-formulier">
+                <div wicket:id="notitie"></div>
+                <div>
+                    <button wicket:id="toevoegen" type="submit"></button>
+                </div>
+            </form>
+        </section>
+    </wicket:fragment>
 </wicket:extend>
 </body>
 </html>

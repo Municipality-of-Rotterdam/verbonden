@@ -3,6 +3,8 @@ package nl.rotterdam.verbonden.core.features.marriage_type_administration.applic
 import nl.rotterdam.verbonden.core.features.marriage_type_administration.domain.ChangeMarriageTypeDto;
 import nl.rotterdam.verbonden.core.features.marriage_type_administration.domain.CreateMarriageTypeDto;
 import nl.rotterdam.verbonden.core.features.marriage_type_administration.domain.ListMarriageTypeDto;
+import nl.rotterdam.verbonden.core.features.marriage_type_administration.domain.HuwelijkstypeInGebruikException;
+import nl.rotterdam.verbonden.core.features.marriage_intake.repository.DossierRepository;
 import nl.rotterdam.verbonden.core.features.marriage_type_administration.repository.MarriageTypeRepository;
 import nl.rotterdam.verbonden.core.persistence.MarriageTypeEntity;
 import nl.rotterdam.verbonden.core.persistence.MarriageTypeLocationEntity;
@@ -19,11 +21,14 @@ class MarriageTypeAdministrationServiceImpl implements MarriageTypeAdministratio
 
     private final MarriageTypeRepository marriageTypeRepository;
     private final LocatieRepository locatieRepository;
+    private final DossierRepository dossierRepository;
 
     MarriageTypeAdministrationServiceImpl(MarriageTypeRepository marriageTypeRepository,
-                                          LocatieRepository locatieRepository) {
+                                          LocatieRepository locatieRepository,
+                                          DossierRepository dossierRepository) {
         this.marriageTypeRepository = marriageTypeRepository;
         this.locatieRepository = locatieRepository;
+        this.dossierRepository = dossierRepository;
     }
 
     @Override
@@ -55,8 +60,11 @@ class MarriageTypeAdministrationServiceImpl implements MarriageTypeAdministratio
     @Override
     @Transactional
     public void update(ChangeMarriageTypeDto dto) {
-        MarriageTypeEntity entity = marriageTypeRepository.findById(dto.id())
+        MarriageTypeEntity entity = marriageTypeRepository.findByIdForUpdate(dto.id())
                 .orElseThrow(() -> new IllegalArgumentException("Huwelijkstype niet gevonden: " + dto.id()));
+        if (entity.getSoort() != dto.soort() && dossierRepository.existsByHuwelijkstype_Id(dto.id())) {
+            throw new HuwelijkstypeInGebruikException();
+        }
         entity.setTitel(dto.titel());
         entity.setTekst(dto.tekst());
         entity.setPrijs(dto.prijs());
@@ -83,7 +91,12 @@ class MarriageTypeAdministrationServiceImpl implements MarriageTypeAdministratio
     @Override
     @Transactional
     public void delete(long id) {
-        marriageTypeRepository.deleteById(id);
+        MarriageTypeEntity entity = marriageTypeRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new IllegalArgumentException("Huwelijkstype niet gevonden: " + id));
+        if (dossierRepository.existsByHuwelijkstype_Id(id)) {
+            throw new HuwelijkstypeInGebruikException();
+        }
+        marriageTypeRepository.delete(entity);
     }
 
     private ChangeMarriageTypeDto toChangeDto(MarriageTypeEntity entity) {

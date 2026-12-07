@@ -1,5 +1,7 @@
 package nl.rotterdam.verbonden.core.features.dossier_administration.application;
 
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieTaal;
+import static nl.rotterdam.verbonden.core.integration_test.HuwelijkstypeTestData.huwelijkstypeId;
 import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.*;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
@@ -78,8 +80,9 @@ class DossierWorkflowIntegrationTest {
     void balieAanmaakLegtMedewerkerVast() {
         klok.zetOp(LocalDate.of(2026, 12, 31));
         UUID id = administratie.create(new CreateBalieDossierDto(AanmaakKanaal.BALIE,
-                RegistratieType.HUWELIJK, CeremonieSoort.KLEIN, new BurgerServiceNummer("999990007"),
-                new BurgerServiceNummer("999990019"), null, null));
+                RegistratieType.HUWELIJK, huwelijkstypeId(intake, CeremonieSoort.KLEIN),
+                new BurgerServiceNummer("999990007"), new BurgerServiceNummer("999990019"),
+                null, null, null, null, CeremonieTaal.NEDERLANDS, 4));
         assertThat(workflow.findWorkflow(id).historie()).containsExactly(
                 new WorkflowHistorieDto(DossierStatus.CONCEPT, "beheerder", LocalDate.of(2026, 12, 31).atTime(12, 0), null));
     }
@@ -132,7 +135,7 @@ class DossierWorkflowIntegrationTest {
     @Test
     void refreshBewaartNietGeflushteWijzigingenBinnenDezelfdeTransactie() {
         UUID id = testData.maakConceptDossier();
-        intake.updateIntake(id, new ChangeIntakeDto(RegistratieType.GEREGISTREERD_PARTNERSCHAP, CeremonieSoort.KLEIN, null));
+        intake.updateIntake(id, new ChangeIntakeDto(RegistratieType.GEREGISTREERD_PARTNERSCHAP, huwelijkstypeId(intake, CeremonieSoort.KLEIN), null));
         workflow.wijzigStatus(id, DossierStatus.GEANNULEERD);
         assertThat(intake.findByDossierId(id).registratieType()).isEqualTo(RegistratieType.GEREGISTREERD_PARTNERSCHAP);
     }
@@ -210,7 +213,7 @@ class DossierWorkflowIntegrationTest {
     }
 
     private UUID maakDossier(String bsn) {
-        return intake.create(new CreateDossierDto(RegistratieType.HUWELIJK, CeremonieSoort.KLEIN, null,
+        return intake.create(new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(intake, CeremonieSoort.KLEIN), null,
                 new BurgerServiceNummer(bsn)));
     }
 

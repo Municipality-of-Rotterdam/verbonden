@@ -1,5 +1,7 @@
 package nl.rotterdam.verbonden.core.features.dossier_administration.application;
 
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieTaal;
+import static nl.rotterdam.verbonden.core.integration_test.HuwelijkstypeTestData.huwelijkstypeId;
 import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ToewijzingDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
@@ -90,7 +92,7 @@ class DossierWorkflowConcurrentieIntegrationTest {
                 try {
                     new TransactionTemplate(transactions).executeWithoutResult(status -> {
                         intake.updateIntake(id, new ChangeIntakeDto(
-                                RegistratieType.GEREGISTREERD_PARTNERSCHAP, CeremonieSoort.KLEIN, null));
+                                RegistratieType.GEREGISTREERD_PARTNERSCHAP, huwelijkstypeId(intake, CeremonieSoort.KLEIN), null));
                         geladen.countDown();
                         try {
                             if (!doorgaan.await(30, TimeUnit.SECONDS)) {
@@ -197,7 +199,7 @@ class DossierWorkflowConcurrentieIntegrationTest {
     }
 
     private UUID maakDossier(String bsn) {
-        UUID id = intake.create(new CreateDossierDto(RegistratieType.HUWELIJK, CeremonieSoort.KLEIN, null,
+        UUID id = intake.create(new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(intake, CeremonieSoort.KLEIN), null,
                 new BurgerServiceNummer(bsn)));
         aangemaakt.add(id);
         return id;

@@ -141,28 +141,21 @@ public class DossierAdministrationPage extends AdministrationBasePage {
             }
         });
 
-        columns.add(new AbstractColumn<>(Model.of("BSN 1")) {
+        columns.add(new AbstractColumn<>(Model.of("Partner 1")) {
             @Override
             public void populateItem(Item<ICellPopulator<ListDossierDto>> cellItem,
                                      String componentId,
                                      IModel<ListDossierDto> rowModel) {
-                cellItem.add(new Label(componentId,
-                        rowModel.map(dto -> dto.bsn1() != null ? dto.bsn1().getValue() : "")));
+                cellItem.add(new Label(componentId, rowModel.map(ListDossierDto::naamPartner1)));
             }
         });
 
-        columns.add(new AbstractColumn<>(Model.of("BSN 2")) {
+        columns.add(new AbstractColumn<>(Model.of("Partner 2")) {
             @Override
             public void populateItem(Item<ICellPopulator<ListDossierDto>> cellItem,
                                      String componentId,
                                      IModel<ListDossierDto> rowModel) {
-                cellItem.add(new Label(componentId, rowModel.map(dto -> {
-                    if (dto.bsn2() != null) {
-                        return dto.bsn2().getValue();
-                    }
-                    // Partner 2 zonder BSN: toon het persoonsnummer uit het paspoort
-                    return dto.persoonsnummer2() != null ? dto.persoonsnummer2().getValue() + " (paspoort)" : "";
-                })));
+                cellItem.add(new Label(componentId, rowModel.map(ListDossierDto::naamPartner2)));
             }
         });
 
@@ -176,7 +169,7 @@ public class DossierAdministrationPage extends AdministrationBasePage {
             }
         });
 
-        columns.add(new AbstractColumn<>(Model.of("Ceremonie"), "ceremonieSoort") {
+        columns.add(new AbstractColumn<>(Model.of("Ceremonie"), "huwelijkstype.soort") {
             @Override
             public void populateItem(Item<ICellPopulator<ListDossierDto>> cellItem,
                                      String componentId,

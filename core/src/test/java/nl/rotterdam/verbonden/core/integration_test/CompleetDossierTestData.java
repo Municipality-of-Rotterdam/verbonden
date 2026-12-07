@@ -5,7 +5,6 @@ import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
 import nl.rotterdam.verbonden.core.domain.Bedrag;
 import nl.rotterdam.verbonden.core.features.location_administration.application.LocationAdministrationService;
 import nl.rotterdam.verbonden.core.features.location_administration.domain.CreateBeschikbaarheidDto;
-import nl.rotterdam.verbonden.core.features.location_administration.domain.HuwelijksType;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieTaal;
@@ -22,6 +21,8 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
+
+import static nl.rotterdam.verbonden.core.integration_test.HuwelijkstypeTestData.huwelijkstypeId;
 
 /**
  * Maakt via de services dossiers aan voor tests rond het indienen en beoordelen van een aanvraag.
@@ -58,7 +59,7 @@ public class CompleetDossierTestData {
                 .findFirst()
                 .orElseThrow();
         UUID dossierId = marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, CeremonieSoort.KLEIN, locatieId, bsn));
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), locatieId, bsn));
         marriageIntakeService.slaTaalOp(dossierId, CeremonieTaal.NEDERLANDS);
         return dossierId;
     }
@@ -107,7 +108,7 @@ public class CompleetDossierTestData {
 
         for (DayOfWeek dag : DayOfWeek.values()) {
             locationAdministrationService.createBeschikbaarheid(new CreateBeschikbaarheidDto(
-                    locatieId, HuwelijksType.GRATIS, dag, LocalTime.of(9, 0), LocalTime.of(10, 0), 10,
+                    locatieId, CeremonieSoort.KLEIN, dag, LocalTime.of(9, 0), LocalTime.of(10, 0), 10,
                     Bedrag.ZERO, LocalDate.now(clock).minusMonths(1), LocalDate.now(clock).plusYears(2)));
         }
     }

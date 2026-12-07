@@ -32,7 +32,7 @@ class DossierAdministrationPageTest extends BaseWicketTest {
         UUID dossierId = testData.maakCompleetDossier();
         marriageIntakeService.dienIn(dossierId);
 
-        startPageGefilterdOp(dossierId);
+        startPageMetZoekterm(dossierId.toString());
         assertThat(tester.getLastResponseAsString()).contains("Ingediend")
                 .doesNotContain("Werkstatus", "Accepteren", "Afwijzen");
         assertThat(marriageIntakeService.findStatus(dossierId)).isEqualTo(DossierStatus.INGEDIEND);
@@ -43,17 +43,35 @@ class DossierAdministrationPageTest extends BaseWicketTest {
     void conceptDossier_toontGeenActies() {
         UUID dossierId = testData.maakConceptDossier();
 
-        startPageGefilterdOp(dossierId);
+        startPageMetZoekterm(dossierId.toString());
 
         assertThat(tester.getLastResponseAsString()).contains("Concept")
                 .doesNotContain("Werkstatus", "Accepteren", "Afwijzen");
         assertThat(selectie().isEnabled()).isFalse();
     }
 
-    private void startPageGefilterdOp(UUID dossierId) {
+    @Test
+    void overzichtToontPartnernamenEnZoektNogOpBsnZonderActiesTeTonen() {
+        UUID dossierId = testData.maakCompleetDossier();
+        marriageIntakeService.dienIn(dossierId);
+
+        startPageMetZoekterm("999990020");
+
+        String response = tester.getLastResponseAsString();
+        String tableRows = response.substring(response.indexOf("<tbody>"), response.indexOf("</tbody>"));
+        assertThat(response)
+                .contains("Pieter Jansen")
+                .contains("Chavéliën Dëhlano")
+                .contains("Ingediend")
+                .doesNotContain("Accepteren")
+                .doesNotContain("Afwijzen");
+        assertThat(tableRows).doesNotContain("999990020").doesNotContain("999990032");
+    }
+
+    private void startPageMetZoekterm(String zoekterm) {
         DossierAdministrationPage page = tester.startPage(DossierAdministrationPage.class);
         page.visitChildren(TextField.class, (TextField<?> veld, IVisit<Void> visit) -> {
-            veld.setDefaultModelObject(dossierId.toString());
+            veld.setDefaultModelObject(zoekterm);
             visit.stop();
         });
         tester.startPage(page);

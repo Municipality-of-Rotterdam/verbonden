@@ -15,7 +15,10 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.domain.GetuigeDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.IntakeMarriageTypeDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.PartnerGegevensDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SaveGetuigenDto;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SaveVrijeTrouwlocatieDto;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.VrijeTrouwlocatieDto;
 import nl.rotterdam.verbonden.core.domain.Telefoonnummer;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BeschikbareLocatieDto;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -36,6 +39,14 @@ public interface MarriageIntakeService {
     UUID create(CreateDossierDto dto);
 
     void updateIntake(UUID dossierId, ChangeIntakeDto dto);
+
+    List<BeschikbareLocatieDto> findBeschikbareLocaties(UUID dossierId);
+
+    void kiesLocatie(UUID dossierId, long locatieId);
+
+    void slaVrijeTrouwlocatieOp(UUID dossierId, SaveVrijeTrouwlocatieDto dto);
+
+    Optional<VrijeTrouwlocatieDto> findVrijeTrouwlocatie(UUID dossierId);
 
     /**
      * Legt de taal vast waarin de ceremonie plaatsvindt.
@@ -126,6 +137,8 @@ public interface MarriageIntakeService {
     List<LocalTime> findBeschikbareTijden(UUID dossierId, LocalDate datum);
 
     void slaAfspraakOp(UUID dossierId, LocalDate datum, LocalTime startTijd);
+
+    void verwijderAfspraak(UUID dossierId);
 
     List<GetuigeDto> findGetuigen(UUID dossierId);
 

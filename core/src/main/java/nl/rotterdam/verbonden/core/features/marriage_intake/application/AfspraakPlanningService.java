@@ -1,6 +1,6 @@
 package nl.rotterdam.verbonden.core.features.marriage_intake.application;
 
-import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BeschikbareLocatiePlanningDto;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -24,7 +24,7 @@ public interface AfspraakPlanningService {
      * De eerste dag binnen de planningsperiode met een vrij tijdslot, of {@code null} als die er niet is. Dat is
      * dezelfde periode waarin de burger een datum kan kiezen.
      */
-    LocalDate findEersteGelegenheid(CeremonieSoort ceremonieSoort);
+    LocalDate findEersteGelegenheid(long huwelijkstypeId);
 
     Set<LocalDate> findBeschikbareDatums(UUID dossierId, YearMonth maand);
 
@@ -35,6 +35,10 @@ public interface AfspraakPlanningService {
      */
     List<LocalDateTime> findAllBeschikbareSlots(UUID dossierId);
 
+    BeschikbareLocatiePlanningDto findBeschikbareLocaties(UUID dossierId);
+
+    void verplaatsAfspraakNaarGekozenLocatie(UUID dossierId);
+
     List<LocalTime> findBeschikbareTijden(UUID dossierId, LocalDate datum);
 
     /**
@@ -43,4 +47,6 @@ public interface AfspraakPlanningService {
      * @throws IllegalStateException wanneer er op dat moment geen vrij tijdslot is
      */
     void boekAfspraak(UUID dossierId, LocalDate datum, LocalTime startTijd);
+
+    void verwijderAfspraak(UUID dossierId);
 }

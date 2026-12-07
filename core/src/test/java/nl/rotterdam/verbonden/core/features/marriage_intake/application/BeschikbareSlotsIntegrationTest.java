@@ -4,10 +4,11 @@ import nl.rotterdam.verbonden.core.domain.Bedrag;
 import nl.rotterdam.verbonden.core.features.dossier_administration.application.DossierAdministrationService;
 import nl.rotterdam.verbonden.core.features.location_administration.application.LocationAdministrationService;
 import nl.rotterdam.verbonden.core.features.location_administration.domain.CreateBeschikbaarheidDto;
+import nl.rotterdam.verbonden.core.features.location_administration.domain.CreateLocatieDto;
 import nl.rotterdam.verbonden.core.features.location_administration.domain.CreateNietBeschikbareDagDto;
-import nl.rotterdam.verbonden.core.features.location_administration.domain.HuwelijksType;
 import nl.rotterdam.verbonden.core.features.location_administration.domain.ListLocatieDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BeschikbareLocatieDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CreateDossierDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.IntakeMarriageTypeDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieType;
@@ -41,6 +42,7 @@ import java.util.UUID;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static nl.rotterdam.verbonden.core.integration_test.HuwelijkstypeTestData.huwelijkstypeId;
 
 /**
  * Draait elke test op een reeks vaste datums: alle zeven weekdagen rond een maandovergang, en een jaarovergang.
@@ -118,7 +120,7 @@ class BeschikbareSlotsIntegrationTest {
         LocalDate volgendeMaandag = volgendeWeekdag(DayOfWeek.MONDAY);
         YearMonth maand = YearMonth.from(volgendeMaandag);
 
-        maakBeschikbaarheid(locatieId, HuwelijksType.GRATIS, DayOfWeek.MONDAY,
+        maakBeschikbaarheid(locatieId, CeremonieSoort.KLEIN, DayOfWeek.MONDAY,
                 LocalTime.of(9, 0), LocalTime.of(10, 0), 10);
 
         UUID dossierId = maakDossier(CeremonieSoort.KLEIN);
@@ -143,7 +145,7 @@ class BeschikbareSlotsIntegrationTest {
         LocalDate volgendeMaandag = volgendeWeekdag(DayOfWeek.MONDAY);
         YearMonth maand = YearMonth.from(volgendeMaandag);
 
-        maakBeschikbaarheid(locatieId, HuwelijksType.GRATIS, DayOfWeek.MONDAY,
+        maakBeschikbaarheid(locatieId, CeremonieSoort.KLEIN, DayOfWeek.MONDAY,
                 LocalTime.of(9, 0), LocalTime.of(9, 20), 10);
 
         vulAlleSlotsOp(volgendeMaandag, LocalTime.of(9, 0), LocalTime.of(9, 20));
@@ -163,7 +165,7 @@ class BeschikbareSlotsIntegrationTest {
         LocalDate volgendeMaandag = volgendeWeekdag(DayOfWeek.MONDAY);
         YearMonth maand = YearMonth.from(volgendeMaandag);
 
-        maakBeschikbaarheid(locatieId, HuwelijksType.GRATIS, DayOfWeek.MONDAY,
+        maakBeschikbaarheid(locatieId, CeremonieSoort.KLEIN, DayOfWeek.MONDAY,
                 LocalTime.of(9, 0), LocalTime.of(9, 20), 10);
 
         @SuppressWarnings("UnnecessaryLocalVariable") LocalDate dag1 = volgendeMaandag;
@@ -191,7 +193,7 @@ class BeschikbareSlotsIntegrationTest {
         LocalDate volgendeMaandag = volgendeWeekdag(DayOfWeek.MONDAY);
         YearMonth maand = YearMonth.from(volgendeMaandag);
 
-        maakBeschikbaarheid(locatieId, HuwelijksType.GRATIS, DayOfWeek.MONDAY,
+        maakBeschikbaarheid(locatieId, CeremonieSoort.KLEIN, DayOfWeek.MONDAY,
                 LocalTime.of(9, 0), LocalTime.of(10, 0), 10);
 
         maakNietBeschikbareDag(locatieId, volgendeMaandag, "Onderhoud");
@@ -212,7 +214,7 @@ class BeschikbareSlotsIntegrationTest {
         LocalDate maandagDaarnaast = volgendeMaandag.plusWeeks(1);
         YearMonth maand = YearMonth.from(volgendeMaandag);
 
-        maakBeschikbaarheid(locatieId, HuwelijksType.GRATIS, DayOfWeek.MONDAY,
+        maakBeschikbaarheid(locatieId, CeremonieSoort.KLEIN, DayOfWeek.MONDAY,
                 LocalTime.of(9, 0), LocalTime.of(10, 0), 10);
 
         maakNietBeschikbareDag(locatieId, volgendeMaandag, "Feestdag");
@@ -235,7 +237,7 @@ class BeschikbareSlotsIntegrationTest {
         LocalDate volgendeDinsdag = volgendeWeekdag(DayOfWeek.TUESDAY);
         YearMonth maand = YearMonth.from(volgendeDinsdag);
 
-        maakBeschikbaarheid(locatieId, HuwelijksType.EENVOUDIG, DayOfWeek.TUESDAY,
+        maakBeschikbaarheid(locatieId, CeremonieSoort.MIDDELGROOT, DayOfWeek.TUESDAY,
                 LocalTime.of(10, 0), LocalTime.of(11, 0), 15);
 
         UUID dossierId = maakDossier(CeremonieSoort.MIDDELGROOT);
@@ -252,7 +254,7 @@ class BeschikbareSlotsIntegrationTest {
         LocalDate volgendeDinsdag = volgendeWeekdag(DayOfWeek.TUESDAY);
         YearMonth maand = YearMonth.from(volgendeDinsdag);
 
-        maakBeschikbaarheid(locatieId, HuwelijksType.EENVOUDIG, DayOfWeek.TUESDAY,
+        maakBeschikbaarheid(locatieId, CeremonieSoort.MIDDELGROOT, DayOfWeek.TUESDAY,
                 LocalTime.of(10, 0), LocalTime.of(10, 30), 15);
 
         UUID dossierId = maakDossier(CeremonieSoort.MIDDELGROOT);
@@ -266,7 +268,7 @@ class BeschikbareSlotsIntegrationTest {
     }
 
     // ──────────────────────────────────────────────────────────────────────────
-    // Scenario 5: Beschikbaarheid op basis van huwelijkstype
+    // Scenario 5: Beschikbaarheid op basis van ceremonieSoort
     // ──────────────────────────────────────────────────────────────────────────
 
     @Test
@@ -274,9 +276,9 @@ class BeschikbareSlotsIntegrationTest {
         long locatieId = vindGekoppeldeLocatieId(CeremonieSoort.KLEIN);
         LocalDate volgendeMaandag = volgendeWeekdag(DayOfWeek.MONDAY);
 
-        maakBeschikbaarheid(locatieId, HuwelijksType.GRATIS, DayOfWeek.MONDAY,
+        maakBeschikbaarheid(locatieId, CeremonieSoort.KLEIN, DayOfWeek.MONDAY,
                 LocalTime.of(9, 0), LocalTime.of(10, 0), 10);
-        maakBeschikbaarheid(locatieId, HuwelijksType.REGULIER, DayOfWeek.MONDAY,
+        maakBeschikbaarheid(locatieId, CeremonieSoort.GROOT, DayOfWeek.MONDAY,
                 LocalTime.of(14, 0), LocalTime.of(16, 0), 30);
 
         UUID gratisDossier = maakDossier(CeremonieSoort.KLEIN);
@@ -289,13 +291,12 @@ class BeschikbareSlotsIntegrationTest {
 
     @Test
     void regulierDossier_zietAlleenReguliereSlots() {
-        List<ListLocatieDto> locaties = locationAdministrationService.findAllLocaties();
-        long locatieId = locaties.getFirst().id();
+        long locatieId = nieuweZaal("Zaal");
         LocalDate volgendeMaandag = volgendeWeekdag(DayOfWeek.MONDAY);
 
-        maakBeschikbaarheid(locatieId, HuwelijksType.GRATIS, DayOfWeek.MONDAY,
+        maakBeschikbaarheid(locatieId, CeremonieSoort.KLEIN, DayOfWeek.MONDAY,
                 LocalTime.of(9, 0), LocalTime.of(10, 0), 10);
-        maakBeschikbaarheid(locatieId, HuwelijksType.REGULIER, DayOfWeek.MONDAY,
+        maakBeschikbaarheid(locatieId, CeremonieSoort.GROOT, DayOfWeek.MONDAY,
                 LocalTime.of(14, 0), LocalTime.of(16, 0), 30);
 
         UUID regulierDossier = maakDossier(CeremonieSoort.GROOT);
@@ -310,9 +311,9 @@ class BeschikbareSlotsIntegrationTest {
         long locatieId = vindGekoppeldeLocatieId(CeremonieSoort.MIDDELGROOT);
         LocalDate volgendeWoensdag = volgendeWeekdag(DayOfWeek.WEDNESDAY);
 
-        maakBeschikbaarheid(locatieId, HuwelijksType.EENVOUDIG, DayOfWeek.WEDNESDAY,
+        maakBeschikbaarheid(locatieId, CeremonieSoort.MIDDELGROOT, DayOfWeek.WEDNESDAY,
                 LocalTime.of(10, 0), LocalTime.of(11, 0), 15);
-        maakBeschikbaarheid(locatieId, HuwelijksType.REGULIER, DayOfWeek.WEDNESDAY,
+        maakBeschikbaarheid(locatieId, CeremonieSoort.GROOT, DayOfWeek.WEDNESDAY,
                 LocalTime.of(14, 0), LocalTime.of(16, 0), 30);
 
         UUID eenvoudigDossier = maakDossier(CeremonieSoort.MIDDELGROOT);
@@ -323,21 +324,18 @@ class BeschikbareSlotsIntegrationTest {
     }
 
     // ──────────────────────────────────────────────────────────────────────────
-    // Scenario 6: Beschikbaarheid op basis van huwelijkstype en locatie
+    // Scenario 6: Beschikbaarheid op basis van ceremonieSoort en locatie
     // ──────────────────────────────────────────────────────────────────────────
 
     @Test
     void grootDossier_zietSlotsBijAlleLocaties() {
-        List<ListLocatieDto> locaties = locationAdministrationService.findAllLocaties();
-        assertThat(locaties).hasSizeGreaterThanOrEqualTo(2);
-
-        long locatieId1 = locaties.get(0).id();
-        long locatieId2 = locaties.get(1).id();
+        long locatieId1 = nieuweZaal("Zaal 1");
+        long locatieId2 = nieuweZaal("Zaal 2");
         LocalDate volgendeDonderdag = volgendeWeekdag(DayOfWeek.THURSDAY);
 
-        maakBeschikbaarheid(locatieId1, HuwelijksType.REGULIER, DayOfWeek.THURSDAY,
+        maakBeschikbaarheid(locatieId1, CeremonieSoort.GROOT, DayOfWeek.THURSDAY,
                 LocalTime.of(9, 0), LocalTime.of(10, 0), 30);
-        maakBeschikbaarheid(locatieId2, HuwelijksType.REGULIER, DayOfWeek.THURSDAY,
+        maakBeschikbaarheid(locatieId2, CeremonieSoort.GROOT, DayOfWeek.THURSDAY,
                 LocalTime.of(14, 0), LocalTime.of(15, 0), 30);
 
         UUID dossier = maakDossier(CeremonieSoort.GROOT);
@@ -348,6 +346,38 @@ class BeschikbareSlotsIntegrationTest {
     }
 
     @Test
+    void beschikbareLocaties_volgenHuwelijkstypeEnGeselecteerdTijdslot() {
+        long locatieOmNegenUur = nieuweZaal("Zaal om negen uur");
+        long locatieOmTienUur = nieuweZaal("Zaal om tien uur");
+        long locatieNietBeschikbaar = nieuweZaal("Gesloten zaal");
+        long locatieAnderHuwelijkstype = nieuweZaal("Zaal voor eenvoudig");
+        LocalDate maandag = volgendeWeekdag(DayOfWeek.MONDAY);
+
+        maakBeschikbaarheid(locatieOmNegenUur, CeremonieSoort.GROOT, DayOfWeek.MONDAY,
+                LocalTime.of(9, 0), LocalTime.of(9, 10), 10);
+        maakBeschikbaarheid(locatieOmTienUur, CeremonieSoort.GROOT, DayOfWeek.MONDAY,
+                LocalTime.of(10, 0), LocalTime.of(10, 10), 10);
+        maakBeschikbaarheid(locatieNietBeschikbaar, CeremonieSoort.GROOT, DayOfWeek.MONDAY,
+                LocalTime.of(9, 0), LocalTime.of(9, 10), 10);
+        maakBeschikbaarheid(locatieAnderHuwelijkstype, CeremonieSoort.MIDDELGROOT, DayOfWeek.MONDAY,
+                LocalTime.of(9, 0), LocalTime.of(9, 10), 10);
+        maakNietBeschikbareDag(locatieNietBeschikbaar, maandag, "Gesloten");
+
+        UUID dossierId = maakDossier(CeremonieSoort.GROOT);
+
+        assertThat(marriageIntakeService.findBeschikbareLocaties(dossierId))
+                .extracting(BeschikbareLocatieDto::id)
+                .contains(locatieOmNegenUur, locatieOmTienUur, locatieNietBeschikbaar)
+                .doesNotContain(locatieAnderHuwelijkstype);
+
+        marriageIntakeService.slaAfspraakOp(dossierId, maandag, LocalTime.of(9, 0));
+
+        assertThat(marriageIntakeService.findBeschikbareLocaties(dossierId))
+                .extracting(BeschikbareLocatieDto::id)
+                .containsExactly(locatieOmNegenUur);
+    }
+
+    @Test
     void kleinDossier_zietAlleenSlotsBijGekoppeldeLocatie() {
         long gekoppeldId = vindGekoppeldeLocatieId(CeremonieSoort.KLEIN);
         long andereId = locationAdministrationService.findAllLocaties().stream()
@@ -355,9 +385,9 @@ class BeschikbareSlotsIntegrationTest {
                 .findFirst().orElseThrow().id();
         LocalDate volgendeMaandag = volgendeWeekdag(DayOfWeek.MONDAY);
 
-        maakBeschikbaarheid(gekoppeldId, HuwelijksType.GRATIS, DayOfWeek.MONDAY,
+        maakBeschikbaarheid(gekoppeldId, CeremonieSoort.KLEIN, DayOfWeek.MONDAY,
                 LocalTime.of(9, 0), LocalTime.of(10, 0), 10);
-        maakBeschikbaarheid(andereId, HuwelijksType.GRATIS, DayOfWeek.MONDAY,
+        maakBeschikbaarheid(andereId, CeremonieSoort.KLEIN, DayOfWeek.MONDAY,
                 LocalTime.of(14, 0), LocalTime.of(15, 0), 10);
 
         UUID dossier = maakDossier(CeremonieSoort.KLEIN);
@@ -377,7 +407,7 @@ class BeschikbareSlotsIntegrationTest {
         long locatieId = vindGekoppeldeLocatieId(CeremonieSoort.KLEIN);
         LocalDate volgendeMaandag = volgendeWeekdag(DayOfWeek.MONDAY);
 
-        maakBeschikbaarheid(locatieId, HuwelijksType.GRATIS, DayOfWeek.MONDAY,
+        maakBeschikbaarheid(locatieId, CeremonieSoort.KLEIN, DayOfWeek.MONDAY,
                 LocalTime.of(9, 0), LocalTime.of(9, 30), 10);
 
         UUID dossierId = maakDossier(CeremonieSoort.KLEIN);
@@ -399,7 +429,7 @@ class BeschikbareSlotsIntegrationTest {
         LocalDate volgendeMaandag = volgendeWeekdag(DayOfWeek.MONDAY);
         YearMonth maand = YearMonth.from(volgendeMaandag);
 
-        maakBeschikbaarheid(locatieId, HuwelijksType.GRATIS, DayOfWeek.MONDAY,
+        maakBeschikbaarheid(locatieId, CeremonieSoort.KLEIN, DayOfWeek.MONDAY,
                 LocalTime.of(9, 0), LocalTime.of(9, 20), 10);
 
         vulAlleSlotsOp(volgendeMaandag, LocalTime.of(9, 0), LocalTime.of(9, 20));
@@ -419,7 +449,7 @@ class BeschikbareSlotsIntegrationTest {
         LocalDate volgendeMaandag = volgendeWeekdag(DayOfWeek.MONDAY);
         YearMonth maand = YearMonth.from(volgendeMaandag);
 
-        maakBeschikbaarheid(locatieId, HuwelijksType.GRATIS, DayOfWeek.MONDAY,
+        maakBeschikbaarheid(locatieId, CeremonieSoort.KLEIN, DayOfWeek.MONDAY,
                 LocalTime.of(9, 0), LocalTime.of(10, 0), 10);
 
         UUID dossierId = maakDossier(CeremonieSoort.KLEIN);
@@ -485,7 +515,7 @@ class BeschikbareSlotsIntegrationTest {
     private LocalDate maakPlanningMetAfspraakEnNietBeschikbareDag() {
         long locatieId = vindGekoppeldeLocatieId(CeremonieSoort.KLEIN);
         LocalDate volgendeMaandag = volgendeWeekdag(DayOfWeek.MONDAY);
-        maakBeschikbaarheid(locatieId, HuwelijksType.GRATIS, DayOfWeek.MONDAY,
+        maakBeschikbaarheid(locatieId, CeremonieSoort.KLEIN, DayOfWeek.MONDAY,
                 LocalTime.of(9, 0), LocalTime.of(10, 0), 10);
         maakNietBeschikbareDag(locatieId, volgendeMaandag.plusWeeks(1), "Feestdag");
         marriageIntakeService.slaAfspraakOp(maakDossier(CeremonieSoort.KLEIN), volgendeMaandag, LocalTime.of(9, 0));
@@ -515,7 +545,7 @@ class BeschikbareSlotsIntegrationTest {
     @Test
     void eersteGelegenheid_valtBinnenDePlanningsperiode() {
         long locatieId = vindGekoppeldeLocatieId(CeremonieSoort.KLEIN);
-        maakBeschikbaarheid(locatieId, HuwelijksType.GRATIS, DayOfWeek.MONDAY,
+        maakBeschikbaarheid(locatieId, CeremonieSoort.KLEIN, DayOfWeek.MONDAY,
                 LocalTime.of(9, 0), LocalTime.of(10, 0), 10);
         // Ruim meer dan een week, zodat er vóór de planningsperiode zeker een maandag ligt
         int origineleVanafDagen = planningConfig.getVanafDagen();
@@ -539,7 +569,7 @@ class BeschikbareSlotsIntegrationTest {
         LocalDate volgendeMaandag = volgendeWeekdag(DayOfWeek.MONDAY);
         YearMonth maand = YearMonth.from(volgendeMaandag);
 
-        maakBeschikbaarheid(locatieId, HuwelijksType.GRATIS, DayOfWeek.MONDAY,
+        maakBeschikbaarheid(locatieId, CeremonieSoort.KLEIN, DayOfWeek.MONDAY,
                 LocalTime.of(9, 0), LocalTime.of(9, 10), 10);
 
         UUID dossierId = maakDossier(CeremonieSoort.KLEIN);
@@ -557,10 +587,26 @@ class BeschikbareSlotsIntegrationTest {
     }
 
     @Test
+    void verwijderAfspraak_maaktTijdslotVrijEnVerwijdertDatumUitDossier() {
+        long locatieId = vindGekoppeldeLocatieId(CeremonieSoort.KLEIN);
+        LocalDate volgendeMaandag = volgendeWeekdag(DayOfWeek.MONDAY);
+        maakBeschikbaarheid(locatieId, CeremonieSoort.KLEIN, DayOfWeek.MONDAY,
+                LocalTime.of(9, 0), LocalTime.of(9, 10), 10);
+        UUID dossierId = maakDossier(CeremonieSoort.KLEIN);
+        marriageIntakeService.slaAfspraakOp(dossierId, volgendeMaandag, LocalTime.of(9, 0));
+
+        marriageIntakeService.verwijderAfspraak(dossierId);
+
+        assertThat(marriageIntakeService.findDatumTijdHuwelijk(dossierId)).isNull();
+        assertThat(marriageIntakeService.findBeschikbareTijden(dossierId, volgendeMaandag))
+                .contains(LocalTime.of(9, 0));
+    }
+
+    @Test
     void findAllBeschikbareSlots_retourneertSlotsInPlanningsperiode() {
         long locatieId = vindGekoppeldeLocatieId(CeremonieSoort.KLEIN);
 
-        maakBeschikbaarheid(locatieId, HuwelijksType.GRATIS, DayOfWeek.MONDAY,
+        maakBeschikbaarheid(locatieId, CeremonieSoort.KLEIN, DayOfWeek.MONDAY,
                 LocalTime.of(9, 0), LocalTime.of(9, 30), 10);
 
         UUID dossierId = maakDossier(CeremonieSoort.KLEIN);
@@ -591,10 +637,14 @@ class BeschikbareSlotsIntegrationTest {
 
     private UUID maakDossier(CeremonieSoort soort) {
         return marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, soort, null, null));
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, soort), null, null));
     }
 
-    private void maakBeschikbaarheid(long locatieId, HuwelijksType type,
+    private long nieuweZaal(String naam) {
+        return locationAdministrationService.create(new CreateLocatieDto(naam, null, null, null, false));
+    }
+
+    private void maakBeschikbaarheid(long locatieId, CeremonieSoort type,
                                      DayOfWeek dag, LocalTime start, LocalTime eind, int duur) {
         locationAdministrationService.createBeschikbaarheid(new CreateBeschikbaarheidDto(
                 locatieId, type, dag, start, eind, duur, Bedrag.ZERO,

@@ -80,13 +80,39 @@ public class DeDagPage extends IntakeBasePage {
             }
         });
 
-        // Location and BABS cannot be chosen yet; clicking a card explains why instead of doing nothing
+        // BABS cannot be chosen yet, and a location only for a large ceremony; such a card explains why
         pageBody.add(
                 nietBeschikbaarAlert,
-                new NietBeschikbaarLink("locatieLink", "intake.card.locatie.niet.beschikbaar"),
+                new LocatieLink("locatieLink"),
                 new NietBeschikbaarLink("babsLink", "intake.card.babs.niet.beschikbaar")
         );
 
+    }
+
+    /**
+     * Bij een grote ceremonie opent de kaart de keuze van de trouwlocatie; bij een andere ceremonie legt de kaart uit
+     * waarom dat niet kan.
+     */
+    private class LocatieLink extends Link<Void> {
+
+        LocatieLink(String id) {
+            super(id);
+            add(AttributeModifier.replace("class", LoadableDetachableModel.of(() -> isGroot()
+                    ? "rd-keuze-card" : "rd-keuze-card rd-keuze-card--niet-beschikbaar")));
+        }
+
+        @Override
+        public void onClick() {
+            if (isGroot()) {
+                LocatieKiezenPage.respond(dossierId);
+            } else {
+                nietBeschikbaarMelding.setObject(getString("intake.card.locatie.niet.beschikbaar.klein"));
+            }
+        }
+
+        private boolean isGroot() {
+            return marriageIntakeService.findByDossierId(dossierId).ceremonieSoort() == CeremonieSoort.GROOT;
+        }
     }
 
     private class NietBeschikbaarLink extends Link<Void> {

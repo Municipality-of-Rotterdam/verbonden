@@ -1,7 +1,7 @@
 package nl.rotterdam.verbonden.core.features.dossier_administration.repository;
 
 import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
-import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierDto;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierZoekResultaat;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import nl.rotterdam.verbonden.core.persistence.HuwelijksDossierEntity;
 import org.springframework.data.domain.Page;
@@ -33,19 +33,24 @@ public interface DossierAdministrationRepository extends JpaRepository<Huwelijks
     boolean existsByPartners_BsnAndStatusIn(BurgerServiceNummer bsn, Collection<DossierStatus> statussen);
 
     @Query(value = """
-            SELECT new nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierDto(
+            SELECT new nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierZoekResultaat(
                 d.uuid,
-                (SELECT p1.bsn FROM HuwelijksDossiersPartnerEntity p1 WHERE p1.dossier = d AND p1.volgorde = 1),
-                (SELECT p2.bsn FROM HuwelijksDossiersPartnerEntity p2 WHERE p2.dossier = d AND p2.volgorde = 2),
-                (SELECT p3.buitenlandsPersoonsnummer FROM HuwelijksDossiersPartnerEntity p3 WHERE p3.dossier = d AND p3.volgorde = 2),
+                p1.bsn,
+                p1.voornamen,
+                p1.achternaam,
+                p2.bsn,
+                p2.voornamen,
+                p2.achternaam,
                 d.registratieType,
-                d.ceremonieSoort,
+                d.huwelijkstype.soort,
                 d.kanaal,
                 d.aangemaaktOp,
                 d.status,
                 d.ingediendOp,
                 d.behandelaar)
             FROM HuwelijksDossierEntity d
+            LEFT JOIN HuwelijksDossiersPartnerEntity p1 ON p1.dossier = d AND p1.volgorde = 1
+            LEFT JOIN HuwelijksDossiersPartnerEntity p2 ON p2.dossier = d AND p2.volgorde = 2
             WHERE (:behandelaar IS NULL OR :behandelaar = '' OR d.behandelaar = :behandelaar)
               AND (:zoekterm IS NULL OR :zoekterm = ''
                OR EXISTS (SELECT p FROM HuwelijksDossiersPartnerEntity p
@@ -66,8 +71,8 @@ public interface DossierAdministrationRepository extends JpaRepository<Huwelijks
                                  OR LOWER(p.gekozenAchternaam) LIKE LOWER(CONCAT('%', :zoekterm, '%'))))
                OR LOWER(CAST(d.uuid AS String)) LIKE LOWER(CONCAT('%', :zoekterm, '%')))
             """)
-    Page<ListDossierDto> search(@Param("zoekterm") String zoekterm, @Param("behandelaar") String behandelaar,
-                                Pageable pageable);
+    Page<DossierZoekResultaat> search(@Param("zoekterm") String zoekterm, @Param("behandelaar") String behandelaar,
+                                      Pageable pageable);
 
     @Query("""
             SELECT COUNT(d) FROM HuwelijksDossierEntity d

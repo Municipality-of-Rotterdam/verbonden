@@ -34,14 +34,17 @@ class DossierWorkflowServiceImpl implements DossierWorkflowService {
     private final CurrentUserProvider users;
     private final Clock clock;
     private final EntityManager entityManager;
+    private final DossierLijstMapper lijstMapper;
 
     DossierWorkflowServiceImpl(DossierAdministrationRepository dossiers, DossierWorkflowHistorieRepository historie,
-                               CurrentUserProvider users, Clock clock, EntityManager entityManager) {
+                               CurrentUserProvider users, Clock clock, EntityManager entityManager,
+                               DossierLijstMapper lijstMapper) {
         this.dossiers = dossiers;
         this.historie = historie;
         this.users = users;
         this.clock = clock;
         this.entityManager = entityManager;
+        this.lijstMapper = lijstMapper;
     }
 
     @Override
@@ -55,7 +58,8 @@ class DossierWorkflowServiceImpl implements DossierWorkflowService {
     @Override
     @Transactional(readOnly = true)
     public Page<ListDossierDto> search(String zoekterm, String behandelaar, Pageable pageable) {
-        return dossiers.search(zoekterm == null ? "" : zoekterm, behandelaar, pageable);
+        return dossiers.search(zoekterm == null ? "" : zoekterm, behandelaar, pageable)
+                .map(lijstMapper::naarListDto);
     }
 
     @Override

@@ -19,6 +19,7 @@ import static nl.rotterdam.verbonden.core.features.marriage_intake.domain.Dossie
 import static nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierAccessOutcome.Scenario.NOT_AUTHORIZED;
 import static nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierAccessOutcome.Scenario.SWITCHED_DOSSIER;
 import static org.assertj.core.api.Assertions.assertThat;
+import static nl.rotterdam.verbonden.core.integration_test.HuwelijkstypeTestData.huwelijkstypeId;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
@@ -113,6 +114,6 @@ class DossierUitnodigingIntegrationTest {
 
     private UUID maakDossier(BurgerServiceNummer bsn) {
         return marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, CeremonieSoort.KLEIN, null, bsn));
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), null, bsn));
     }
 }
