@@ -38,8 +38,11 @@ class DossierWorkflowPaginaTest extends BaseWicketTest {
     void detail_toewijzenEnStatusWijzigen() {
         UUID id = ingediendDossier();
         detail(id);
-        assertThat(tester.getLastResponseAsString()).contains("Ingediend", "Behandelaar", "Statushistorie")
+        String html = tester.getLastResponseAsString();
+        assertThat(html).contains("Ingediend", "Behandelaar", "Statushistorie",
+                        "rd-dossier-samenvatting__grid")
                 .doesNotContain("Werkstatus", "Accepteren", "Afwijzen", "<h2>Behandeling</h2>");
+        assertThat(html.indexOf("Statushistorie")).isLessThan(html.indexOf("Toekennen"));
 
         toewijzen("nieuw");
         assertThat(workflowService.findWorkflow(id).behandelaar()).isEqualTo("nieuw");
