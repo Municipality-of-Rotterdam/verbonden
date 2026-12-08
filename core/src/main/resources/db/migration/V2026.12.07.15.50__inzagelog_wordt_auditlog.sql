@@ -11,3 +11,9 @@ ALTER INDEX dossier_inzage_log_medewerker_idx RENAME TO dossier_audit_log_medewe
 ALTER TABLE dossier_audit_log
     ALTER COLUMN actie TYPE VARCHAR(50),
     ADD COLUMN details JSONB;
+
+-- Hash-keten: de SHA-256 over de inhoud van de regel en de hash van de vorige regel. Wie een regel achteraf wijzigt
+-- of verwijdert, breekt de keten. Regels van vóór deze migratie hebben geen hash; de keten begint bij de eerste
+-- nieuwe regel.
+ALTER TABLE dossier_audit_log
+    ADD COLUMN hash VARCHAR(64);
