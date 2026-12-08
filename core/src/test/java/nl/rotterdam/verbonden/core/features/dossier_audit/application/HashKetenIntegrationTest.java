@@ -32,11 +32,14 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 @VerbondenIntegrationTest
 @Transactional
-@WithMockUser(username = "medewerker", roles = Roles.BEHEER)
+@WithMockUser(username = "medewerker", roles = {Roles.BEHEER, Roles.AUDIT})
 class HashKetenIntegrationTest {
 
     @Autowired
     private DossierAuditService dossierAuditService;
+
+    @Autowired
+    private AuditRaadplegingService auditRaadplegingService;
 
     @Autowired
     private JdbcTemplate jdbc;
@@ -48,7 +51,7 @@ class HashKetenIntegrationTest {
     void ketenKlopt_naVastleggenMetEnZonderDetails() {
         List<Long> ids = legDrieRegelsVast();
 
-        HashKetenControle controle = dossierAuditService.controleerHashKeten();
+        HashKetenControle controle = auditRaadplegingService.controleerHashKeten(null);
 
         assertThat(controle.klopt()).isTrue();
         assertThat(controle.gecontroleerd()).isGreaterThanOrEqualTo(3);
@@ -63,11 +66,46 @@ class HashKetenIntegrationTest {
     }
 
     @Test
+    void eerderGenoteerdeHash_inDeKeten() {
+        List<Long> ids = legDrieRegelsVast();
+        String genoteerd = auditRaadplegingService.controleerHashKeten(null).laatsteHash();
+        legDrieRegelsVast();
+
+        HashKetenControle controle = auditRaadplegingService.controleerHashKeten(" " + genoteerd.toUpperCase() + " ");
+
+        assertThat(genoteerd).isEqualTo(hash(ids.getLast()));
+        assertThat(controle.eerdereHashGevonden()).isTrue();
+        assertThat(controle.klopt()).isTrue();
+    }
+
+    @Test
+    void onbekendeEerdereHash_kloptNiet() {
+        legDrieRegelsVast();
+
+        HashKetenControle controle = auditRaadplegingService.controleerHashKeten("0".repeat(64));
+
+        assertThat(controle.eersteAfwijkingId()).isNull();
+        assertThat(controle.eerdereHashGevonden()).isFalse();
+        assertThat(controle.klopt()).isFalse();
+    }
+
+    @Test
+    void controleren_legtDeControleVast() {
+        legDrieRegelsVast();
+
+        HashKetenControle controle = auditRaadplegingService.controleerHashKeten(null);
+
+        String details = jdbc.queryForObject("SELECT details FROM dossier_audit_log WHERE actie = "
+                + "'HASHKETEN_GECONTROLEERD' AND dossier_uuid IS NULL ORDER BY id DESC LIMIT 1", String.class);
+        assertThat(details).contains(controle.laatsteHash(), "\"klopt\": true");
+    }
+
+    @Test
     void gewijzigdeRegel_breektDeKeten() {
         List<Long> ids = legDrieRegelsVast();
         jdbc.update("UPDATE dossier_audit_log SET medewerker = 'iemand anders' WHERE id = ?", ids.get(1));
 
-        HashKetenControle controle = dossierAuditService.controleerHashKeten();
+        HashKetenControle controle = auditRaadplegingService.controleerHashKeten(null);
 
         assertThat(controle.klopt()).isFalse();
         assertThat(controle.eersteAfwijkingId()).isEqualTo(ids.get(1));
@@ -80,7 +118,7 @@ class HashKetenIntegrationTest {
                 UPDATE dossier_audit_log SET details = '{"wijzigingen": [{"veld": "status"}]}' WHERE id = ?""",
                 ids.get(2));
 
-        assertThat(dossierAuditService.controleerHashKeten().eersteAfwijkingId()).isEqualTo(ids.get(2));
+        assertThat(auditRaadplegingService.controleerHashKeten(null).eersteAfwijkingId()).isEqualTo(ids.get(2));
     }
 
     @Test
@@ -88,7 +126,7 @@ class HashKetenIntegrationTest {
         List<Long> ids = legDrieRegelsVast();
         jdbc.update("DELETE FROM dossier_audit_log WHERE id = ?", ids.get(1));
 
-        assertThat(dossierAuditService.controleerHashKeten().eersteAfwijkingId()).isEqualTo(ids.get(2));
+        assertThat(auditRaadplegingService.controleerHashKeten(null).eersteAfwijkingId()).isEqualTo(ids.get(2));
     }
 
     @Test
@@ -116,7 +154,7 @@ class HashKetenIntegrationTest {
             }
         }
 
-        assertThat(dossierAuditService.controleerHashKeten().klopt()).isTrue();
+        assertThat(auditRaadplegingService.controleerHashKeten(null).klopt()).isTrue();
     }
 
     private List<Long> legDrieRegelsVast() {

@@ -8,6 +8,7 @@ import nl.rotterdam.verbonden.core.features.babs_administration.ui.BabsAdministr
 import nl.rotterdam.verbonden.core.features.babs_administration.ui.BabsCreatePage;
 import nl.rotterdam.verbonden.core.features.betaling_administration.ui.BetalingAdministrationPage;
 import nl.rotterdam.verbonden.core.features.dossier_administration.ui.DossierAdministrationPage;
+import nl.rotterdam.verbonden.core.features.dossier_audit.ui.AuditAdministrationPage;
 import nl.rotterdam.verbonden.core.features.location_administration.ui.LocationAdministrationPage;
 import nl.rotterdam.verbonden.core.features.marriage_type_administration.ui.MarriageTypeAdministrationPage;
 import nl.rotterdam.verbonden.core.features.trouwboekje_administration.ui.TrouwboekjeAdministrationPage;
@@ -74,9 +75,13 @@ class AdministrationAutorisatieTest extends BaseWicketTest {
                 .flatMap(pagina -> Roles.ALLE.stream().map(rol -> Arguments.of(pagina, rol)));
     }
 
-    /** Alle rollen behalve BABS. */
+    /** Alle rollen behalve BABS en AUDIT. */
     static Stream<String> medewerkersrollen() {
-        return Roles.ALLE.stream().filter(rol -> !rol.equals(Roles.BABS));
+        return Roles.ALLE.stream().filter(rol -> !rol.equals(Roles.BABS) && !rol.equals(Roles.AUDIT));
+    }
+
+    static Stream<String> alleRollen() {
+        return Roles.ALLE.stream();
     }
 
     static Stream<Class<?>> beheerPaginas() {
@@ -89,8 +94,9 @@ class AdministrationAutorisatieTest extends BaseWicketTest {
     }
 
     /**
-     * De startpagina is voor iedere rol; het beheer van stamgegevens alleen voor BEHEER en SUPERUSER; alle andere
-     * beheerpagina's voor iedere rol behalve BABS.
+     * Het auditlog is alleen voor AUDIT, en AUDIT mag verder niets. De startpagina is voor iedere andere rol; het
+     * beheer van stamgegevens alleen voor BEHEER en SUPERUSER; alle andere beheerpagina's voor iedere rol behalve
+     * BABS.
      */
     @ParameterizedTest(name = "{0} met rol {1}")
     @MethodSource("paginaEnRol")
@@ -163,7 +169,8 @@ class AdministrationAutorisatieTest extends BaseWicketTest {
                         Map.entry("Dossiers", DossierAdministrationPage.class),
                         Map.entry("Betalingen", BetalingAdministrationPage.class),
                         Map.entry("Trouwboekjes", TrouwboekjeAdministrationPage.class),
-                        Map.entry("Trouwlijst", TrouwlijstAdministrationPage.class))
+                        Map.entry("Trouwlijst", TrouwlijstAdministrationPage.class),
+                        Map.entry("Auditlog", AuditAdministrationPage.class))
                 .filter(item -> verwachtToegang(item.getValue(), rol))
                 .map(Map.Entry::getKey)
                 .toList();
@@ -214,6 +221,54 @@ class AdministrationAutorisatieTest extends BaseWicketTest {
         assertThat(tester.getLastResponse().getStatus()).isEqualTo(404);
     }
 
+    @Test
+    void auditorZietAlleenHetAuditlog() {
+        alsGebruikerMetRol(Roles.AUDIT);
+
+        tester.startPage(AuditAdministrationPage.class);
+
+        tester.assertRenderedPage(AuditAdministrationPage.class);
+        assertThat(menuItems()).containsExactly("Auditlog");
+    }
+
+    @Test
+    void auditorMagDossierJsonNietOpvragen() {
+        alsGebruikerMetRol(Roles.AUDIT);
+
+        tester.executeUrl("beheer/dossiers/" + UUID.randomUUID() + "/json");
+
+        assertThat(tester.getLastResponse().getStatus()).isEqualTo(403);
+    }
+
+    @Test
+    void auditorKrijgtToegangGeweigerdOpDossier() {
+        alsGebruikerMetRol(Roles.AUDIT);
+        tester.setExposeExceptions(false);
+
+        tester.executeUrl("beheer/dossiers/" + UUID.randomUUID());
+
+        assertThat(tester.getLastResponse().getStatus()).isEqualTo(403);
+    }
+
+    /** Na het inloggen komt iedereen op /beheer: de eerste pagina die hij mag openen. */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("alleRollen")
+    void startpaginaStuurtDoorNaarEerstePaginaVoorDeRol(String rol) {
+        alsGebruikerMetRol(rol);
+
+        tester.startPage(BeheerStartPage.class);
+
+        tester.assertRenderedPage(rol.equals(Roles.AUDIT) ? AuditAdministrationPage.class
+                : BabsAdministrationPage.class);
+    }
+
+    @Test
+    void startpaginaZonderMedewerkersrolGeenToegang() {
+        alsGebruikerMetRol("BURGER");
+
+        assertThat(magOpenen(BeheerStartPage.class)).isFalse();
+    }
+
     /** Spring Security dwingt nog steeds inloggen af; de rollen controleert Wicket. */
     @Test
     void nietIngelogdGaatNaarInlogpagina() {
@@ -243,6 +298,12 @@ class AdministrationAutorisatieTest extends BaseWicketTest {
     }
 
     private static boolean verwachtToegang(Class<?> pagina, String rol) {
+        if (pagina.getPackageName().equals(AuditAdministrationPage.class.getPackageName())) {
+            return rol.equals(Roles.AUDIT);
+        }
+        if (rol.equals(Roles.AUDIT)) {
+            return false;
+        }
         if (pagina == BabsAdministrationPage.class) {
             return true;
         }

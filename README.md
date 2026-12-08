@@ -124,9 +124,10 @@ Je wordt doorgestuurd naar het inlogscherm.
 
 Standaard inloggegevens voor lokaal gebruik (geconfigureerd in `application.properties`):
 
-| Gebruikersnaam | Wachtwoord |
-|----------------|-----------|
-| `beheerder` | `rotterdam` |
+| Gebruikersnaam | Wachtwoord | Rol |
+|----------------|-----------|-----|
+| `beheerder` | `rotterdam` | `BEHEER` |
+| `auditor` | `rotterdam` | `AUDIT`: ziet alleen het auditlog |
 
 Extra beheerders kun je toevoegen via de eigenschap `beheer.gebruikers` in
 `app-local/src/main/resources/application.properties`:
@@ -136,6 +137,8 @@ Extra beheerders kun je toevoegen via de eigenschap `beheer.gebruikers` in
 # Gebruik in productie een {bcrypt}-hash als wachtwoord:
 #   beheer.gebruikers=alice:{bcrypt}$2a$10$…
 beheer.gebruikers=beheerder:rotterdam
+# Auditors (rol AUDIT), zelfde formaat:
+beheer.auditors=auditor:rotterdam
 ```
 
 ### 4. Burgerpagina's

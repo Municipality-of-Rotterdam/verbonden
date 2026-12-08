@@ -22,7 +22,8 @@ public class DossierAuditEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "dossier_uuid", nullable = false, updatable = false)
+    /** {@code null} bij het gebruik van het auditlog zelf (doorzoeken, exporteren, controleren). */
+    @Column(name = "dossier_uuid", updatable = false)
     private UUID dossierUuid;
 
     @Column(name = "medewerker", nullable = false, updatable = false)
@@ -55,6 +56,22 @@ public class DossierAuditEntity {
         this.tijdstip = tijdstip;
         this.details = details;
         this.hash = hash;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public UUID getDossierUuid() {
+        return dossierUuid;
+    }
+
+    public AuditActie getActie() {
+        return actie;
+    }
+
+    public LocalDateTime getTijdstip() {
+        return tijdstip;
     }
 
     public String getMedewerker() {

@@ -31,7 +31,7 @@ final class HashKeten {
                        LocalDateTime tijdstip, String details) {
         ArrayNode inhoud = JSON.createArrayNode()
                 .add(vorigeHash)
-                .add(dossierUuid.toString())
+                .add(dossierUuid == null ? null : dossierUuid.toString())
                 .add(medewerker)
                 .add(actie.name())
                 .add(DateTimeFormatter.ISO_LOCAL_DATE_TIME.format(tijdstip));

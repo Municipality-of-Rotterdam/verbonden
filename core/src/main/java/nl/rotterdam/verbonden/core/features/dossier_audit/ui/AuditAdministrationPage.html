@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html xmlns:wicket="http://wicket.apache.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Auditlog</title>
+</head>
+<body>
+<wicket:extend>
+    <h1>Auditlog</h1>
+
+    <p>Zoek op dossier, medewerker of periode. Elke zoekopdracht en export wordt zelf ook in het auditlog vastgelegd.</p>
+
+    <p><a wicket:id="hashKetenLink" class="utrecht-button utrecht-button--secondary-action">Hash-keten controleren</a></p>
+
+    <div wicket:id="feedback"></div>
+
+    <form wicket:id="zoekForm" class="d-flex flex-column gap-3 mb-3">
+        <div wicket:id="dossier"></div>
+        <div wicket:id="medewerker"></div>
+        <div wicket:id="van"></div>
+        <div wicket:id="tot"></div>
+        <div class="d-flex gap-2">
+            <button wicket:id="zoekButton" type="submit"></button>
+            <button wicket:id="exporteerButton" type="submit"></button>
+        </div>
+    </form>
+
+    <div wicket:id="resultaat">
+        <p wicket:id="aantal"></p>
+        <table wicket:id="regelTable"></table>
+    </div>
+</wicket:extend>
+</body>
+</html>

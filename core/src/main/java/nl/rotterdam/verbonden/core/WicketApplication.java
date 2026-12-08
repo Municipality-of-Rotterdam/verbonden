@@ -1,6 +1,9 @@
 package nl.rotterdam.verbonden.core;
 
+import nl.rotterdam.verbonden.core.administration_common.BeheerStartPage;
 import nl.rotterdam.verbonden.core.burger_common.BurgerAccessDeniedPage;
+import nl.rotterdam.verbonden.core.features.dossier_audit.ui.AuditAdministrationPage;
+import nl.rotterdam.verbonden.core.features.dossier_audit.ui.HashKetenPage;
 import nl.rotterdam.verbonden.core.burger_common.BurgerErrorPage;
 import nl.rotterdam.verbonden.core.burger_common.BurgerInternalErrorPage;
 import nl.rotterdam.verbonden.core.burger_common.BurgerPageExpiredPage;
@@ -217,7 +220,8 @@ public class WicketApplication extends WicketBootStandardWebApplication {
         mountPage("/beheer/huwelijkstypen", MarriageTypeAdministrationPage.class);
         mountPage("/beheer/huwelijkstypen/nieuw", MarriageTypeCreatePage.class);
         mountPage("/beheer/huwelijkstypen/${id}", MarriageTypeUpdatePage.class);
-        mountPage("/beheer", BabsAdministrationPage.class);
+        mountPage("/beheer", BeheerStartPage.class);
+        mountPage("/beheer/babs", BabsAdministrationPage.class);
         mountPage("/beheer/babs/nieuw", BabsCreatePage.class);
         mountPage("/beheer/babs/${id}", BabsUpdatePage.class);
 
@@ -250,6 +254,8 @@ public class WicketApplication extends WicketBootStandardWebApplication {
         mountPage("/beheer/betalingen", BetalingAdministrationPage.class);
         mountResource("/beheer/dossiers/${dossierId}/json", new DossierJsonResourceReference());
         mountPage("/beheer/trouwlijst", TrouwlijstAdministrationPage.class);
+        mountPage("/beheer/audit", AuditAdministrationPage.class);
+        mountPage("/beheer/audit/hashketen", HashKetenPage.class);
         mountPage("/beheer/extras", TrouwboekjeAdministrationPage.class);
         mountPage("/beheer/extras/nieuw", TrouwboekjeCreatePage.class);
         mountPage("/beheer/extras/${id}", TrouwboekjeUpdatePage.class);
