@@ -140,6 +140,12 @@
     }
 }
 
+@media (min-width: 1024px) {
+    .rd-intake-columns .datum-kiezen__form {
+        overflow-x: auto;
+    }
+}
+
 @media (min-width: 1024px) and (max-width: 1243.98px) {
     .rd-intake-layout:has(.datum-kiezen__form) {
         max-width: 1320px;
@@ -174,6 +180,7 @@
 
     .rd-intake-columns:has(.datum-kiezen__form) .rd-intake-content {
         grid-area: 4 / 1 / 5 / 3;
+        margin-top: 1.5rem;
     }
 
     .rd-intake-columns:has(.datum-kiezen__form) .rd-verder-nav {
