@@ -49,7 +49,7 @@ class DossierStatusTest {
         Map<DossierStatus, Eigenschappen> eigenschappen = Map.of(
                 CONCEPT, new Eigenschappen(true, false),
                 INGEDIEND, new Eigenschappen(true, true),
-                TOEGEWEZEN, new Eigenschappen(true, false),
+                TOEGEWEZEN, new Eigenschappen(true, true),
                 IN_BEHANDELING, new Eigenschappen(true, true),
                 WACHT_OP_AANVULLING, new Eigenschappen(true, true),
                 WACHT_OP_BETALING, new Eigenschappen(true, true),
@@ -62,10 +62,10 @@ class DossierStatusTest {
             Eigenschappen verwacht = eigenschappen.get(status);
             assertThat(status.isActief()).as("%s actief", status).isEqualTo(verwacht.actief());
             assertThat(status.kanToewijzen()).as("%s toewijsbaar", status).isEqualTo(verwacht.toewijsbaar());
-            assertThat(status.isActief()).as("%s in ACTIEF", status)
+            assertThat(DossierStatus.ACTIEVE_STATUSSEN.contains(status)).as("%s in ACTIEVE_STATUSSEN", status)
                     .isEqualTo(verwacht.actief());
         }
-        assertThatThrownBy(() -> DossierStatus.ACTIEF.add(GEANNULEERD))
+        assertThatThrownBy(() -> DossierStatus.ACTIEVE_STATUSSEN.add(GEANNULEERD))
                 .isInstanceOf(UnsupportedOperationException.class);
     }
 

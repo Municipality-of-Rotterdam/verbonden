@@ -47,8 +47,7 @@ class DossierWorkflowPaginaTest extends BaseWicketTest {
         toewijzen("nieuw");
         assertThat(workflowService.findWorkflow(id).behandelaar()).isEqualTo("nieuw");
         assertThat(workflowService.findWorkflow(id).status()).isEqualTo(DossierStatus.TOEGEWEZEN);
-        assertThat(tester.getLastResponseAsString()).contains("nieuw", "Toegewezen", "In behandeling")
-                .doesNotContain("Toekennen");
+        assertThat(tester.getLastResponseAsString()).contains("nieuw", "Toegewezen", "In behandeling", "Toekennen");
 
         FormTester form = formTester("workflowForm");
         zelfdeOorsprong();
