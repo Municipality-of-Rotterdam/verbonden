@@ -127,10 +127,6 @@
 }
 
 @media (min-width: 1200px) {
-    .rd-intake-layout:has(.datum-kiezen__form) {
-        max-width: 1320px;
-    }
-
     .rd-intake-columns:has(.datum-kiezen__form) > .col-lg-9 {
         width: calc(100% - 220px);
     }
@@ -141,16 +137,16 @@
 }
 
 @media (min-width: 1024px) {
+    .rd-intake-layout:has(.datum-kiezen__form) {
+        max-width: 1440px;
+    }
+
     .rd-intake-columns .datum-kiezen__form {
         overflow-x: auto;
     }
 }
 
-@media (min-width: 1024px) and (max-width: 1243.98px) {
-    .rd-intake-layout:has(.datum-kiezen__form) {
-        max-width: 1320px;
-    }
-
+@media (min-width: 1024px) and (max-width: 1399.98px) {
     .rd-intake-columns:has(.datum-kiezen__form) {
         display: grid;
         grid-template-columns: minmax(0, 1fr) 220px;
