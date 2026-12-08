@@ -8,12 +8,47 @@
 <wicket:extend>
     <h1>Auditlog</h1>
 
-    <p>Zoek op dossier, medewerker of periode. Elke zoekopdracht en export wordt zelf ook in het auditlog vastgelegd.</p>
+    <p>Elke zoekopdracht en export wordt zelf ook in het auditlog vastgelegd.</p>
 
     <p><a wicket:id="hashKetenLink" class="utrecht-button utrecht-button--secondary-action">Hash-keten controleren</a></p>
 
     <div wicket:id="feedback"></div>
 
+    <h2>Dossier opzoeken</h2>
+    <p>Bijvoorbeeld bij de vraag van een burger wie er in zijn dossier heeft gekeken.</p>
+    <form wicket:id="dossierZoekForm" class="d-flex flex-column gap-3 mb-4">
+        <div wicket:id="zoekterm"></div>
+        <div>
+            <button wicket:id="dossierZoekButton" type="submit"></button>
+        </div>
+        <div wicket:id="dossiers">
+            <p wicket:id="geenDossiers"></p>
+            <table class="utrecht-table">
+                <thead class="utrecht-table__header">
+                <tr class="utrecht-table__row">
+                    <th class="utrecht-table__header-cell">Dossier</th>
+                    <th class="utrecht-table__header-cell">Partner 1</th>
+                    <th class="utrecht-table__header-cell">Partner 2</th>
+                    <th class="utrecht-table__header-cell">Aangemaakt op</th>
+                    <th class="utrecht-table__header-cell">Status</th>
+                    <th class="utrecht-table__header-cell"></th>
+                </tr>
+                </thead>
+                <tbody class="utrecht-table__body">
+                <tr wicket:id="dossier" class="utrecht-table__row">
+                    <td class="utrecht-table__cell" wicket:id="dossierId"></td>
+                    <td class="utrecht-table__cell" wicket:id="partner1"></td>
+                    <td class="utrecht-table__cell" wicket:id="partner2"></td>
+                    <td class="utrecht-table__cell" wicket:id="aangemaaktOp"></td>
+                    <td class="utrecht-table__cell" wicket:id="status"></td>
+                    <td class="utrecht-table__cell"><button wicket:id="toonRegels" type="submit"></button></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </form>
+
+    <h2>Auditregels zoeken</h2>
     <form wicket:id="zoekForm" class="d-flex flex-column gap-3 mb-3">
         <div wicket:id="dossier"></div>
         <div wicket:id="medewerker"></div>

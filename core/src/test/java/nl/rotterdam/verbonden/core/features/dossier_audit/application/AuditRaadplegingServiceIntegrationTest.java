@@ -2,11 +2,13 @@ package nl.rotterdam.verbonden.core.features.dossier_audit.application;
 
 import nl.rotterdam.verbonden.core.features.dossier_audit.domain.AuditActie;
 import nl.rotterdam.verbonden.core.features.dossier_audit.domain.AuditDetails;
+import nl.rotterdam.verbonden.core.features.dossier_audit.domain.AuditDossierDto;
 import nl.rotterdam.verbonden.core.features.dossier_audit.domain.AuditRegelDto;
 import nl.rotterdam.verbonden.core.features.dossier_audit.domain.AuditZoekopdracht;
 import nl.rotterdam.verbonden.core.features.dossier_audit.domain.AuditZoekresultaat;
 import nl.rotterdam.verbonden.core.features.dossier_audit.repository.DossierAuditRepository;
 import nl.rotterdam.verbonden.core.identity.Roles;
+import nl.rotterdam.verbonden.core.integration_test.CompleetDossierTestData;
 import nl.rotterdam.verbonden.core.integration_test.InstelbareKlok;
 import nl.rotterdam.verbonden.core.integration_test.VerbondenIntegrationTest;
 import nl.rotterdam.verbonden.core.persistence.DossierAuditEntity;
@@ -50,6 +52,9 @@ class AuditRaadplegingServiceIntegrationTest {
     @Autowired
     private InstelbareKlok klok;
 
+    @Autowired
+    private CompleetDossierTestData testData;
+
     @AfterEach
     void ruimOp() {
         klok.zetTerug();
@@ -71,6 +76,35 @@ class AuditRaadplegingServiceIntegrationTest {
                 .isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> auditRaadplegingService.controleerHashKeten(null))
                 .isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> auditRaadplegingService.zoekDossiers("999990020"))
+                .isInstanceOf(AccessDeniedException.class);
+        assertThat(auditgebruik()).isEmpty();
+    }
+
+    @Test
+    void zoekDossiers_opBsn_vindtHetDossierEnLegtHetZoekenVastZonderZoekterm() {
+        UUID dossierId = testData.maakConceptDossier();
+        alsGebruiker("auditor", Roles.AUDIT);
+
+        List<AuditDossierDto> dossiers = auditRaadplegingService.zoekDossiers(
+                " " + CompleetDossierTestData.BSN_PARTNER_1.getValue() + " ");
+
+        assertThat(dossiers).extracting(AuditDossierDto::dossierId).contains(dossierId);
+        assertThat(dossiers).filteredOn(dossier -> dossier.dossierId().equals(dossierId)).singleElement()
+                .satisfies(dossier -> assertThat(dossier.naamPartner1()).isNotBlank());
+        assertThat(auditgebruik()).singleElement().satisfies(regel -> {
+            assertThat(regel.getActie()).isEqualTo(AuditActie.AUDIT_DOSSIERS_GEZOCHT);
+            assertThat(regel.getDossierUuid()).isNull();
+            assertThat(regel.getDetails()).contains(dossierId.toString())
+                    .doesNotContain(CompleetDossierTestData.BSN_PARTNER_1.getValue());
+        });
+    }
+
+    @Test
+    void zoekDossiers_legeZoekterm_geeftNietsEnLegtNietsVast() {
+        alsGebruiker("auditor", Roles.AUDIT);
+
+        assertThat(auditRaadplegingService.zoekDossiers(" ")).isEmpty();
         assertThat(auditgebruik()).isEmpty();
     }
 
@@ -182,7 +216,7 @@ class AuditRaadplegingServiceIntegrationTest {
     /** De regels die het gebruik van het auditlog zelf vastleggen, in volgorde. */
     private List<DossierAuditEntity> auditgebruik() {
         return dossierAuditRepository.findAll().stream()
-                .filter(regel -> regel.getActie().name().startsWith("AUDITLOG")
+                .filter(regel -> regel.getActie().name().startsWith("AUDIT")
                         || regel.getActie() == AuditActie.HASHKETEN_GECONTROLEERD)
                 .filter(regel -> regel.getMedewerker().equals("auditor") || regel.getMedewerker().equals("medewerker"))
                 .sorted(Comparator.comparing(DossierAuditEntity::getId))

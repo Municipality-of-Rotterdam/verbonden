@@ -1,7 +1,9 @@
 package nl.rotterdam.verbonden.core.features.dossier_audit.application;
 
 import jakarta.persistence.criteria.Predicate;
+import nl.rotterdam.verbonden.core.features.dossier_administration.application.DossierAdministrationService;
 import nl.rotterdam.verbonden.core.features.dossier_audit.domain.AuditActie;
+import nl.rotterdam.verbonden.core.features.dossier_audit.domain.AuditDossierDto;
 import nl.rotterdam.verbonden.core.features.dossier_audit.domain.AuditRegelDto;
 import nl.rotterdam.verbonden.core.features.dossier_audit.domain.AuditZoekopdracht;
 import nl.rotterdam.verbonden.core.features.dossier_audit.domain.AuditZoekresultaat;
@@ -35,12 +37,37 @@ class AuditRaadplegingServiceImpl implements AuditRaadplegingService {
     private final DossierAuditRepository dossierAuditRepository;
     private final AuditLogSchrijver auditLogSchrijver;
     private final CurrentUserProvider currentUserProvider;
+    private final DossierAdministrationService dossierAdministrationService;
 
     AuditRaadplegingServiceImpl(DossierAuditRepository dossierAuditRepository, AuditLogSchrijver auditLogSchrijver,
-                                CurrentUserProvider currentUserProvider) {
+                                CurrentUserProvider currentUserProvider,
+                                DossierAdministrationService dossierAdministrationService) {
         this.dossierAuditRepository = dossierAuditRepository;
         this.auditLogSchrijver = auditLogSchrijver;
         this.currentUserProvider = currentUserProvider;
+        this.dossierAdministrationService = dossierAdministrationService;
+    }
+
+    @Override
+    @Transactional
+    public List<AuditDossierDto> zoekDossiers(String zoekterm) {
+        controleerRol();
+        if (zoekterm == null || zoekterm.isBlank()) {
+            return List.of();
+        }
+        List<AuditDossierDto> dossiers = dossierAdministrationService.search(zoekterm.strip(),
+                        PageRequest.of(0, MAX_DOSSIERS, Sort.by(Sort.Direction.DESC, "aangemaaktOp")))
+                .stream()
+                .map(dossier -> new AuditDossierDto(dossier.dossierId(), dossier.naamPartner1(),
+                        dossier.naamPartner2(), dossier.aangemaaktOp(),
+                        dossier.status() == null ? "" : dossier.status().getLabel()))
+                .toList();
+        // Zonder de zoekterm (die kan een BSN zijn); de gevonden dossiers laten zien wie er is opgezocht
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("aantal", dossiers.size());
+        details.put("dossiers", dossiers.stream().map(dossier -> dossier.dossierId().toString()).toList());
+        auditLogSchrijver.schrijf(null, AuditActie.AUDIT_DOSSIERS_GEZOCHT, details);
+        return dossiers;
     }
 
     @Override

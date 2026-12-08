@@ -6,6 +6,7 @@ import nl.rotterdam.nl_design_system.wicket.components.form_field_text_input.RdF
 import nl.rotterdam.nl_design_system.wicket.components.table.RdDataTable;
 import nl.rotterdam.verbonden.core.administration_common.AdministrationBasePage;
 import nl.rotterdam.verbonden.core.features.dossier_audit.application.AuditRaadplegingService;
+import nl.rotterdam.verbonden.core.features.dossier_audit.domain.AuditDossierDto;
 import nl.rotterdam.verbonden.core.features.dossier_audit.domain.AuditRegelDto;
 import nl.rotterdam.verbonden.core.features.dossier_audit.domain.AuditZoekopdracht;
 import nl.rotterdam.verbonden.core.features.dossier_audit.domain.AuditZoekresultaat;
@@ -19,6 +20,8 @@ import org.apache.wicket.markup.html.WebMarkupContainer;
 import org.apache.wicket.markup.html.basic.Label;
 import org.apache.wicket.markup.html.form.Form;
 import org.apache.wicket.markup.html.link.BookmarkablePageLink;
+import org.apache.wicket.markup.html.list.ListItem;
+import org.apache.wicket.markup.html.list.ListView;
 import org.apache.wicket.markup.html.panel.FeedbackPanel;
 import org.apache.wicket.markup.repeater.Item;
 import org.apache.wicket.model.IModel;
@@ -43,13 +46,15 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Het auditlog doorzoeken en exporteren, op dossier, medewerker en periode. Alleen voor de rol AUDIT; de service
+ * Het auditlog doorzoeken en exporteren, op dossier, medewerker en periode. Een dossier is op te zoeken op naam of
+ * BSN van een partner, voor een vraag als "wie heeft in ons dossier gekeken?". Alleen voor de rol AUDIT; de service
  * controleert dat ook zelf. Elke zoekopdracht en export komt zelf ook in het auditlog.
  */
 @AuthorizeInstantiation(Roles.AUDIT)
 public class AuditAdministrationPage extends AdministrationBasePage {
 
     private static final DateTimeFormatter TIJDSTIP = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss");
+    private static final DateTimeFormatter DATUM = DateTimeFormatter.ofPattern("dd-MM-yyyy");
 
     @SpringBean
     private AuditRaadplegingService auditRaadplegingService;
@@ -58,6 +63,11 @@ public class AuditAdministrationPage extends AdministrationBasePage {
 
     /** {@code null} zolang er niet is gezocht: de pagina openen is nog geen zoekopdracht. */
     private AuditZoekresultaat resultaat;
+
+    private final Model<String> dossierZoekterm = Model.of("");
+
+    /** {@code null} zolang er geen dossier is opgezocht. */
+    private List<AuditDossierDto> gevondenDossiers;
 
     public AuditAdministrationPage() {
         WebMarkupContainer resultaatContainer = new WebMarkupContainer("resultaat") {
@@ -74,9 +84,72 @@ public class AuditAdministrationPage extends AdministrationBasePage {
         pageBody.add(
                 new BookmarkablePageLink<>("hashKetenLink", HashKetenPage.class),
                 new FeedbackPanel("feedback"),
+                new DossierZoekForm("dossierZoekForm"),
                 new ZoekForm("zoekForm"),
                 resultaatContainer
         );
+    }
+
+    /** Zoekt toegankelijke dossiers op naam of BSN, om daarna de auditregels van het juiste dossier te tonen. */
+    private class DossierZoekForm extends Form<Void> {
+
+        DossierZoekForm(String id) {
+            super(id);
+        }
+
+        @Override
+        protected void onInitialize() {
+            super.onInitialize();
+            WebMarkupContainer dossiers = new WebMarkupContainer("dossiers") {
+                @Override
+                protected void onConfigure() {
+                    super.onConfigure();
+                    setVisible(gevondenDossiers != null);
+                }
+            };
+            dossiers.add(
+                    new Label("geenDossiers", "Geen dossiers gevonden.") {
+                        @Override
+                        protected void onConfigure() {
+                            super.onConfigure();
+                            setVisible(gevondenDossiers != null && gevondenDossiers.isEmpty());
+                        }
+                    },
+                    new ListView<>("dossier", LambdaModel.of(() -> gevondenDossiers == null ? List.of() : gevondenDossiers)) {
+                        @Override
+                        protected void populateItem(ListItem<AuditDossierDto> item) {
+                            AuditDossierDto dossier = item.getModelObject();
+                            item.add(
+                                    new Label("dossierId", dossier.dossierId().toString()),
+                                    new Label("partner1", dossier.naamPartner1()),
+                                    new Label("partner2", dossier.naamPartner2()),
+                                    new Label("aangemaaktOp", dossier.aangemaaktOp() == null ? ""
+                                            : dossier.aangemaaktOp().format(DATUM)),
+                                    new Label("status", dossier.status()),
+                                    new RdButton("toonRegels", Model.of("Auditregels tonen")) {
+                                        @Override
+                                        public void onSubmit() {
+                                            zoekForm.setDossier(dossier.dossierId().toString());
+                                            resultaat = auditRaadplegingService.zoek(
+                                                    new AuditZoekopdracht(dossier.dossierId(), null, null, null));
+                                        }
+                                    }.setDefaultFormProcessing(false)
+                            );
+                        }
+                    }
+            );
+            add(
+                    new RdFormFieldTextInput<>("zoekterm", dossierZoekterm,
+                            Model.of("BSN, persoonsnummer of gekozen achternaam van een partner, of het dossier-ID")),
+                    new RdButton("dossierZoekButton", Model.of("Dossier opzoeken")) {
+                        @Override
+                        public void onSubmit() {
+                            gevondenDossiers = auditRaadplegingService.zoekDossiers(dossierZoekterm.getObject());
+                        }
+                    },
+                    dossiers
+            );
+        }
     }
 
     private String aantalTekst() {

@@ -71,6 +71,9 @@ public enum AuditActie {
     /** Een betaalmutatie van het dossier verwijderd. */
     BETAALMUTATIE_VERWIJDERD,
 
+    /** Dossiers opgezocht om het auditlog ervan te bekijken (rol AUDIT). Hoort niet bij één dossier. */
+    AUDIT_DOSSIERS_GEZOCHT,
+
     /** Het auditlog doorzocht (rol AUDIT). Hoort niet bij één dossier. */
     AUDITLOG_DOORZOCHT,
 

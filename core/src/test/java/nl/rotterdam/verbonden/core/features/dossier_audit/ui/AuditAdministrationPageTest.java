@@ -4,6 +4,7 @@ import nl.rotterdam.verbonden.core.features.dossier_audit.application.DossierAud
 import nl.rotterdam.verbonden.core.features.dossier_audit.domain.AuditActie;
 import nl.rotterdam.verbonden.core.identity.Roles;
 import nl.rotterdam.verbonden.core.integration_test.BaseWicketTest;
+import nl.rotterdam.verbonden.core.integration_test.CompleetDossierTestData;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -24,6 +25,9 @@ class AuditAdministrationPageTest extends BaseWicketTest {
 
     @Autowired
     private JdbcTemplate jdbc;
+
+    @Autowired
+    private CompleetDossierTestData testData;
 
     @Test
     void openen_isNogGeenZoekopdracht() {
@@ -53,6 +57,28 @@ class AuditAdministrationPageTest extends BaseWicketTest {
         assertThat(tester.getLastResponseAsString()).contains("1 regel gevonden.", "Dossier bekeken",
                 dossierId.toString());
         assertThat(aantalKeerGezocht()).isEqualTo(1);
+        assertPaginaSerialiseerbaar();
+    }
+
+    @Test
+    void dossierOpzoeken_enAuditregelsTonen() {
+        UUID dossierId = testData.maakConceptDossier();
+        dossierAuditService.registreer(dossierId, AuditActie.DOSSIER_BEKEKEN);
+        tester.startPage(AuditAdministrationPage.class);
+
+        tester.getRequest().setHeader("Origin", "http://localhost");
+        FormTester form = formTester("dossierZoekForm");
+        form.setValue(veld("dossierZoekForm", "zoekterm"), dossierId.toString());
+        form.submit(veld("dossierZoekForm", "dossierZoekButton"));
+
+        assertThat(tester.getLastResponseAsString()).contains(dossierId.toString(), "Auditregels tonen");
+        tester.assertInvisible(pad("resultaat"));
+
+        tester.getRequest().setHeader("Origin", "http://localhost");
+        formTester("dossierZoekForm").submit(veld("dossierZoekForm", "toonRegels"));
+
+        tester.assertVisible(pad("resultaat"));
+        assertThat(tester.getLastResponseAsString()).contains("1 regel gevonden.", "Dossier bekeken");
         assertPaginaSerialiseerbaar();
     }
 
