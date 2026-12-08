@@ -126,6 +126,12 @@
     padding: 0;
 }
 
+@media (min-width: 1200px) {
+    .row:has(> .col-lg-9 .datum-kiezen__form) > .col-lg-9 {
+        width: 100%;
+    }
+}
+
 .rd-ceremonie-kaart .rd-ceremony-heading {
     margin-top: 0;
 }
