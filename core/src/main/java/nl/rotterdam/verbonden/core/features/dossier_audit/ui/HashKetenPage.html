@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html xmlns:wicket="http://wicket.apache.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Hash-keten controleren</title>
+</head>
+<body>
+<wicket:extend>
+    <h1>Hash-keten controleren</h1>
+
+    <p><a wicket:id="terugLink" class="utrecht-button utrecht-button--secondary-action">Terug naar auditlog</a></p>
+
+    <p>Elke regel in het auditlog bevat een hash van zichzelf en van de regel ervoor. Wordt een regel buiten de
+        applicatie om gewijzigd of verwijderd, dan klopt de keten niet meer.</p>
+    <p>Iemand met toegang tot de database kan de hele keten wel opnieuw berekenen. Noteer daarom na elke controle
+        de laatste hash buiten deze applicatie, bijvoorbeeld in uw controleverslag. Vul die bij de volgende controle
+        hieronder in.</p>
+
+    <form wicket:id="controleForm" class="d-flex flex-column gap-3 mb-3">
+        <div wicket:id="eerdereHash"></div>
+        <div>
+            <button wicket:id="controleerButton" type="submit"></button>
+        </div>
+    </form>
+
+    <div wicket:id="uitkomst">
+        <p><strong wicket:id="oordeel"></strong></p>
+        <dl>
+            <dt>Gecontroleerde regels</dt>
+            <dd wicket:id="gecontroleerd"></dd>
+            <dt>Regels van vóór de hash-keten</dt>
+            <dd wicket:id="zonderHash"></dd>
+            <div wicket:id="hashOmTeNoteren">
+                <dt>Laatste hash (noteer deze)</dt>
+                <dd><code wicket:id="laatsteHash"></code></dd>
+            </div>
+        </dl>
+        <p wicket:id="nietNoteren">Noteer nu geen nieuwe hash: die zou een gewijzigd auditlog bevestigen. Zoek eerst
+            uit wat er is gebeurd, en bewaar de hash van de vorige controle.</p>
+    </div>
+</wicket:extend>
+</body>
+</html>

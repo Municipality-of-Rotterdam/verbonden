@@ -4,6 +4,7 @@ import nl.rotterdam.verbonden.core.WicketApplication;
 import nl.rotterdam.verbonden.core.features.babs_administration.ui.BabsAdministrationPage;
 import nl.rotterdam.verbonden.core.features.betaling_administration.ui.BetalingAdministrationPage;
 import nl.rotterdam.verbonden.core.features.dossier_administration.ui.DossierAdministrationPage;
+import nl.rotterdam.verbonden.core.features.dossier_audit.ui.AuditAdministrationPage;
 import nl.rotterdam.verbonden.core.features.location_administration.ui.LocationAdministrationPage;
 import nl.rotterdam.verbonden.core.features.marriage_type_administration.ui.MarriageTypeAdministrationPage;
 import nl.rotterdam.verbonden.core.identity.Roles;
@@ -38,8 +39,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Basis voor alle beheerpagina's. Standaard mogen alle medewerkersrollen behalve {@code BABS} een beheerpagina
- * openen; een pagina die ook (of juist alleen) voor andere rollen is, overschrijft dit met een eigen
+ * Basis voor alle beheerpagina's. Standaard mogen alle medewerkersrollen behalve {@code BABS} en {@code AUDIT} een
+ * beheerpagina openen; een pagina die ook (of juist alleen) voor andere rollen is, overschrijft dit met een eigen
  * {@link AuthorizeInstantiation}. De rolnamen staan in {@link Roles}.
  */
 @AuthorizeInstantiation({Roles.BEHEER, Roles.SUPERUSER, Roles.KEYUSER, Roles.WERKVERDELER, Roles.PLANNER,
@@ -61,7 +62,8 @@ public abstract class AdministrationBasePage extends VerbondenBasePage {
             new NavigationItem("Dossiers", RotterdamIconType.DOCUMENT, DossierAdministrationPage.class),
             new NavigationItem("Betalingen", RotterdamIconType.MONEY, BetalingAdministrationPage.class),
             new NavigationItem("Trouwboekjes", RotterdamIconType.FILE, TrouwboekjeAdministrationPage.class),
-            new NavigationItem("Trouwlijst", RotterdamIconType.CALENDAR, TrouwlijstAdministrationPage.class)
+            new NavigationItem("Trouwlijst", RotterdamIconType.CALENDAR, TrouwlijstAdministrationPage.class),
+            new NavigationItem("Auditlog", RotterdamIconType.HISTORY, AuditAdministrationPage.class)
     );
 
     protected final RdPageBodyBorder pageBody;

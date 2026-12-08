@@ -54,6 +54,13 @@ public class SecurityConfig {
     @Value("${beheer.gebruikers:}")
     private String gebruikersConfig;
 
+    /**
+     * Comma-separated list of {@code gebruikersnaam:wachtwoord} pairs for auditors (role {@code AUDIT}): they only
+     * see the audit log, not the administration itself. No fallback account.
+     */
+    @Value("${beheer.auditors:}")
+    private String auditorsConfig;
+
     private final ObjectProvider<ClientRegistrationRepository> clientRegistrationRepositoryProvider;
     private final ObjectProvider<BurgerSecurityCustomizer> burgerSecurityCustomizerProvider;
     private final ObjectProvider<AdminSecurityCustomizer> adminSecurityCustomizerProvider;
@@ -188,30 +195,11 @@ public class SecurityConfig {
 
     @Bean
     public UserDetailsService userDetailsService() {
-        List<UserDetails> users = new ArrayList<>();
+        List<UserDetails> users = new ArrayList<>(gebruikers(gebruikersConfig, Roles.BEHEER));
+        boolean geenBeheerders = users.isEmpty();
+        users.addAll(gebruikers(auditorsConfig, Roles.AUDIT));
 
-        if (gebruikersConfig != null && !gebruikersConfig.isBlank()) {
-            for (String entry : gebruikersConfig.split(",")) {
-                String[] parts = entry.trim().split(":", 2);
-                if (parts.length == 2 && !parts[0].isBlank() && !parts[1].isBlank()) {
-                    // Passwords may carry an encoding prefix ({noop}, {bcrypt}, …).
-                    // Plain passwords without a prefix are treated as {noop} (clear text),
-                    // which is acceptable for local development.  Use {bcrypt} hashes in
-                    // production; e.g. beheer.gebruikers=alice:{bcrypt}$2a$10$…
-                    String rawPassword = parts[1].trim();
-                    String encodedPassword = rawPassword.startsWith("{")
-                            ? rawPassword
-                            : "{noop}" + rawPassword;
-                    users.add(User.builder()
-                            .username(parts[0].trim())
-                            .password(encodedPassword)
-                            .roles(Roles.BEHEER)
-                            .build());
-                }
-            }
-        }
-
-        if (users.isEmpty()) {
+        if (geenBeheerders) {
             // Default fallback account for development – always override via beheer.gebruikers.
             log.warn("No beheer.gebruikers configured – falling back to default development "
                     + "account 'beheerder'. Do NOT use this in production.");
@@ -223,5 +211,31 @@ public class SecurityConfig {
         }
 
         return new InMemoryUserDetailsManager(users);
+    }
+
+    private static List<UserDetails> gebruikers(String config, String rol) {
+        List<UserDetails> users = new ArrayList<>();
+        if (config == null || config.isBlank()) {
+            return users;
+        }
+        for (String entry : config.split(",")) {
+            String[] parts = entry.trim().split(":", 2);
+            if (parts.length == 2 && !parts[0].isBlank() && !parts[1].isBlank()) {
+                // Passwords may carry an encoding prefix ({noop}, {bcrypt}, …).
+                // Plain passwords without a prefix are treated as {noop} (clear text),
+                // which is acceptable for local development.  Use {bcrypt} hashes in
+                // production; e.g. beheer.gebruikers=alice:{bcrypt}$2a$10$…
+                String rawPassword = parts[1].trim();
+                String encodedPassword = rawPassword.startsWith("{")
+                        ? rawPassword
+                        : "{noop}" + rawPassword;
+                users.add(User.builder()
+                        .username(parts[0].trim())
+                        .password(encodedPassword)
+                        .roles(rol)
+                        .build());
+            }
+        }
+        return users;
     }
 }

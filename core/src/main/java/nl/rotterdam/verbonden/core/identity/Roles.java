@@ -41,9 +41,16 @@ public final class Roles {
      */
     public static final String BABS = "BABS";
 
+    /**
+     * Controleert het gebruik van burgergegevens: doorzoekt, exporteert en controleert het auditlog. Alleen deze rol
+     * ziet het auditlog, en deze rol ziet verder niets: geen dossiers en geen beheer. Geef hem alleen aan wie vanuit
+     * zijn functie die controle uitvoert.
+     */
+    public static final String AUDIT = "AUDIT";
+
     /** Alle rollen hierboven. Voeg een nieuwe rol ook hier toe, zodat de autorisatietests hem meenemen. */
     public static final List<String> ALLE =
-            List.of(BEHEER, SUPERUSER, KEYUSER, WERKVERDELER, PLANNER, MEDEWERKER, BABS);
+            List.of(BEHEER, SUPERUSER, KEYUSER, WERKVERDELER, PLANNER, MEDEWERKER, BABS, AUDIT);
 
     private Roles() {
     }

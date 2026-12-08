@@ -2,7 +2,6 @@ package nl.rotterdam.verbonden.core.features.dossier_audit.application;
 
 import nl.rotterdam.verbonden.core.features.dossier_audit.domain.AuditActie;
 import nl.rotterdam.verbonden.core.features.dossier_audit.domain.AuditDetails;
-import nl.rotterdam.verbonden.core.features.dossier_audit.domain.HashKetenControle;
 
 import java.util.UUID;
 
@@ -24,10 +23,4 @@ public interface DossierAuditService {
      */
     void registreer(UUID dossierId, AuditActie actie, AuditDetails details);
 
-    /**
-     * Rekent de hash-keten van het hele auditlog na. Een regel die buiten de applicatie om is gewijzigd of
-     * verwijderd, breekt de keten. Wie ook de hashes van alle latere regels opnieuw berekent, valt alleen op door
-     * de {@link HashKetenControle#laatsteHash()} van een eerdere controle te vergelijken met de keten van nu.
-     */
-    HashKetenControle controleerHashKeten();
 }

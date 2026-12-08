@@ -1,7 +1,9 @@
 package nl.rotterdam.verbonden.core.features.dossier_audit.domain;
 
+import java.util.Locale;
+
 /**
- * Wat een medewerker met een dossier heeft gedaan; vastgelegd in het auditlog. Voeg alleen waarden toe: bestaande
+ * Wat een medewerker met een dossier, of met het auditlog zelf, heeft gedaan; vastgelegd in het auditlog. Voeg alleen waarden toe: bestaande
  * regels in het auditlog verwijzen naar deze namen.
  */
 public enum AuditActie {
@@ -67,5 +69,24 @@ public enum AuditActie {
     BETAALMUTATIE_TOEGEVOEGD,
 
     /** Een betaalmutatie van het dossier verwijderd. */
-    BETAALMUTATIE_VERWIJDERD
+    BETAALMUTATIE_VERWIJDERD,
+
+    /** Dossiers opgezocht om het auditlog ervan te bekijken (rol AUDIT). Hoort niet bij één dossier. */
+    DOSSIERS_OPGEZOCHT_VOOR_AUDIT,
+
+    /** Het auditlog doorzocht (rol AUDIT). Hoort niet bij één dossier. */
+    AUDITLOG_DOORZOCHT,
+
+    /** Regels uit het auditlog geëxporteerd (rol AUDIT). Hoort niet bij één dossier. */
+    AUDITLOG_GEEXPORTEERD,
+
+    /** De hash-keten van het auditlog gecontroleerd (rol AUDIT). Hoort niet bij één dossier. */
+    HASHKETEN_GECONTROLEERD;
+
+    /** De naam leesbaar, bijvoorbeeld "Dossier bekeken". */
+    public String getLabel() {
+        String tekst = name().replace('_', ' ').toLowerCase(Locale.ROOT)
+                .replace("geexporteerd", "geëxporteerd");
+        return Character.toUpperCase(tekst.charAt(0)) + tekst.substring(1);
+    }
 }
