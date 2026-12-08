@@ -17,8 +17,8 @@ public class BeschikbaarheidFormDto implements Serializable {
     private LocalTime eindTijd = null;
     private int duurInMinuten = 30;
     private Bedrag prijs = Bedrag.ZERO;
-    private LocalDate ingangsdatum = LocalDate.of(2026, 1, 1);
-    private LocalDate einddatum = LocalDate.of(2026, 12, 31);
+    private LocalDate ingangsdatum;
+    private LocalDate einddatum;
 
     public CeremonieSoort getCeremonieSoort() {
         return ceremonieSoort;
@@ -84,8 +84,12 @@ public class BeschikbaarheidFormDto implements Serializable {
         this.einddatum = einddatum;
     }
 
-    public static BeschikbaarheidFormDto leeg() {
-        return new BeschikbaarheidFormDto();
+    /** Een nieuwe beschikbaarheid geldt standaard voor het hele jaar van {@code vandaag}. */
+    public static BeschikbaarheidFormDto leeg(LocalDate vandaag) {
+        BeschikbaarheidFormDto form = new BeschikbaarheidFormDto();
+        form.setIngangsdatum(vandaag.withDayOfYear(1));
+        form.setEinddatum(vandaag.withMonth(12).withDayOfMonth(31));
+        return form;
     }
 
     public static BeschikbaarheidFormDto vanDto(ChangeBeschikbaarheidDto dto) {
