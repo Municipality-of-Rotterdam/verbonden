@@ -43,8 +43,22 @@ public class HashKetenPage extends AdministrationBasePage {
                 new Label("oordeel", LambdaModel.of(this::oordeel)),
                 new Label("gecontroleerd", LambdaModel.of(() -> controle == null ? "" : controle.gecontroleerd())),
                 new Label("zonderHash", LambdaModel.of(() -> controle == null ? "" : controle.zonderHash())),
-                new Label("laatsteHash", LambdaModel.of(() -> controle == null || controle.laatsteHash() == null
-                        ? "-" : controle.laatsteHash()))
+                // Alleen na een goede controle: een hash van een gewijzigd log mag niet het nieuwe anker worden
+                new WebMarkupContainer("hashOmTeNoteren") {
+                    @Override
+                    protected void onConfigure() {
+                        super.onConfigure();
+                        setVisible(controle != null && controle.klopt());
+                    }
+                }.add(new Label("laatsteHash", LambdaModel.of(() -> controle == null || controle.laatsteHash() == null
+                        ? "-" : controle.laatsteHash()))),
+                new WebMarkupContainer("nietNoteren") {
+                    @Override
+                    protected void onConfigure() {
+                        super.onConfigure();
+                        setVisible(controle != null && !controle.klopt());
+                    }
+                }
         );
 
         Form<Void> form = new Form<>("controleForm");

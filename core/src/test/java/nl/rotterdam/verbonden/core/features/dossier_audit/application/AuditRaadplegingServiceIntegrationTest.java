@@ -26,7 +26,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -93,7 +95,8 @@ class AuditRaadplegingServiceIntegrationTest {
         assertThat(dossiers).filteredOn(dossier -> dossier.dossierId().equals(dossierId)).singleElement()
                 .satisfies(dossier -> assertThat(dossier.naamPartner1()).isNotBlank());
         assertThat(auditgebruik()).singleElement().satisfies(regel -> {
-            assertThat(regel.getActie()).isEqualTo(AuditActie.AUDIT_DOSSIERS_GEZOCHT);
+            assertThat(regel.getActie()).isEqualTo(AuditActie.DOSSIERS_OPGEZOCHT_VOOR_AUDIT);
+            assertThat(regel.getActie().getLabel()).isEqualTo("Dossiers opgezocht voor audit");
             assertThat(regel.getDossierUuid()).isNull();
             assertThat(regel.getDetails()).contains(dossierId.toString())
                     .doesNotContain(CompleetDossierTestData.BSN_PARTNER_1.getValue());
@@ -214,10 +217,12 @@ class AuditRaadplegingServiceIntegrationTest {
     }
 
     /** De regels die het gebruik van het auditlog zelf vastleggen, in volgorde. */
+    private static final Set<AuditActie> AUDITGEBRUIK = EnumSet.of(AuditActie.DOSSIERS_OPGEZOCHT_VOOR_AUDIT,
+            AuditActie.AUDITLOG_DOORZOCHT, AuditActie.AUDITLOG_GEEXPORTEERD, AuditActie.HASHKETEN_GECONTROLEERD);
+
     private List<DossierAuditEntity> auditgebruik() {
         return dossierAuditRepository.findAll().stream()
-                .filter(regel -> regel.getActie().name().startsWith("AUDIT")
-                        || regel.getActie() == AuditActie.HASHKETEN_GECONTROLEERD)
+                .filter(regel -> AUDITGEBRUIK.contains(regel.getActie()))
                 .filter(regel -> regel.getMedewerker().equals("auditor") || regel.getMedewerker().equals("medewerker"))
                 .sorted(Comparator.comparing(DossierAuditEntity::getId))
                 .toList();

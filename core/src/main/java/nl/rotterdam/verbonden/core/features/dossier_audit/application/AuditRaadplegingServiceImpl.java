@@ -66,7 +66,7 @@ class AuditRaadplegingServiceImpl implements AuditRaadplegingService {
         Map<String, Object> details = new LinkedHashMap<>();
         details.put("aantal", dossiers.size());
         details.put("dossiers", dossiers.stream().map(dossier -> dossier.dossierId().toString()).toList());
-        auditLogSchrijver.schrijf(null, AuditActie.AUDIT_DOSSIERS_GEZOCHT, details);
+        auditLogSchrijver.schrijf(null, AuditActie.DOSSIERS_OPGEZOCHT_VOOR_AUDIT, details);
         return dossiers;
     }
 
