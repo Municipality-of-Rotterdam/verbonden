@@ -113,7 +113,7 @@ class BeschikbareSlotsIntegrationTest {
     @Test
     void wisselenVanCeremonieSoort_wistDeGekozenDatumEnTijd() {
         long locatieId = vindGekoppeldeLocatieId(CeremonieSoort.KLEIN);
-        maakBeschikbaarheid(locatieId, HuwelijksType.GRATIS, DayOfWeek.MONDAY,
+        maakBeschikbaarheid(locatieId, CeremonieSoort.KLEIN, DayOfWeek.MONDAY,
                 LocalTime.of(9, 0), LocalTime.of(10, 0), 10);
         UUID dossierId = maakDossier(CeremonieSoort.KLEIN);
         marriageIntakeService.slaAfspraakOp(dossierId, volgendeWeekdag(DayOfWeek.MONDAY), LocalTime.of(9, 0));
@@ -121,7 +121,7 @@ class BeschikbareSlotsIntegrationTest {
 
         marriageIntakeService.updateIntake(dossierId,
                 new nl.rotterdam.verbonden.core.features.marriage_intake.domain.ChangeIntakeDto(
-                        RegistratieType.HUWELIJK, CeremonieSoort.MIDDELGROOT, null));
+                        RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.MIDDELGROOT), null));
 
         assertThat(marriageIntakeService.findDatumTijdHuwelijk(dossierId)).isNull();
     }
@@ -129,14 +129,14 @@ class BeschikbareSlotsIntegrationTest {
     @Test
     void zelfdeCeremonieSoortKiezen_behoudtDeGekozenDatumEnTijd() {
         long locatieId = vindGekoppeldeLocatieId(CeremonieSoort.KLEIN);
-        maakBeschikbaarheid(locatieId, HuwelijksType.GRATIS, DayOfWeek.MONDAY,
+        maakBeschikbaarheid(locatieId, CeremonieSoort.KLEIN, DayOfWeek.MONDAY,
                 LocalTime.of(9, 0), LocalTime.of(10, 0), 10);
         UUID dossierId = maakDossier(CeremonieSoort.KLEIN);
         marriageIntakeService.slaAfspraakOp(dossierId, volgendeWeekdag(DayOfWeek.MONDAY), LocalTime.of(9, 0));
 
         marriageIntakeService.updateIntake(dossierId,
                 new nl.rotterdam.verbonden.core.features.marriage_intake.domain.ChangeIntakeDto(
-                        RegistratieType.HUWELIJK, CeremonieSoort.KLEIN, null));
+                        RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), null));
 
         assertThat(marriageIntakeService.findDatumTijdHuwelijk(dossierId)).isNotNull();
     }

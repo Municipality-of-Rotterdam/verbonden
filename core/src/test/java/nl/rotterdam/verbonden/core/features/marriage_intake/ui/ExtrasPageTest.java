@@ -160,7 +160,7 @@ class ExtrasPageTest extends BaseWicketTest {
     @WithMockUser(username = "999990007")
     void kleineCeremonieToontVastAantalEnGaatVerderZonderInvoer(CeremonieTaal taal, int aantal) {
         UUID dossierId = marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, CeremonieSoort.KLEIN, null,
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), null,
                         new BurgerServiceNummer("999990007")));
         marriageIntakeService.slaTaalOp(dossierId, taal);
         tester.startPage(ExtrasPage.class, new PageParameters().add("dossierId", dossierId.toString()));
@@ -187,7 +187,7 @@ class ExtrasPageTest extends BaseWicketTest {
     @WithMockUser(username = "999990007")
     void oudeExtrasPaginaOverschrijftGewijzigdeTolkkeuzeNiet() {
         UUID dossierId = marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, CeremonieSoort.KLEIN, null,
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), null,
                         new BurgerServiceNummer("999990007")));
         marriageIntakeService.slaTaalOp(dossierId, CeremonieTaal.NEDERLANDS);
         tester.startPage(ExtrasPage.class, new PageParameters().add("dossierId", dossierId.toString()));

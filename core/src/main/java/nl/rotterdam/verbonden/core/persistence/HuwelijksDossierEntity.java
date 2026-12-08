@@ -289,7 +289,7 @@ public class HuwelijksDossierEntity {
 
     public void wijzigTaal(CeremonieTaal taal) {
         this.taal = taal;
-        if (ceremonieSoort == CeremonieSoort.KLEIN) {
+        if (getCeremonieSoort() == CeremonieSoort.KLEIN) {
             stelAantalBezoekersKleinIn();
         }
     }

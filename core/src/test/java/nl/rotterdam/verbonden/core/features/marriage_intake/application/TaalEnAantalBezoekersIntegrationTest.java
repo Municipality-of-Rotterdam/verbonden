@@ -154,7 +154,7 @@ class TaalEnAantalBezoekersIntegrationTest {
         marriageIntakeService.slaAantalBezoekersOp(dossierId, 8);
 
         marriageIntakeService.updateIntake(dossierId,
-                new ChangeIntakeDto(RegistratieType.HUWELIJK, CeremonieSoort.KLEIN, null));
+                new ChangeIntakeDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), null));
         assertThat(marriageIntakeService.findByDossierId(dossierId).aantalBezoekers()).isEqualTo(5);
 
         marriageIntakeService.slaTaalOp(dossierId, CeremonieTaal.NEDERLANDS);

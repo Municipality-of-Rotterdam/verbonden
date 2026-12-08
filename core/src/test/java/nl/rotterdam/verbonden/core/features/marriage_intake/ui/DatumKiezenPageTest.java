@@ -218,11 +218,11 @@ class DatumKiezenPageTest extends BaseWicketTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"KLEIN, GRATIS", "MIDDELGROOT, EENVOUDIG"})
+    @CsvSource({"KLEIN", "MIDDELGROOT"})
     @WithMockUser(username = "999990007", roles = "BURGER")
-    void dagstapBevestigtDatumEnGaatNaarGegevens(CeremonieSoort soort, HuwelijksType type) {
+    void dagstapBevestigtDatumEnGaatNaarGegevens(CeremonieSoort soort) {
         long locatieId = vindGekoppeldeLocatieId(soort);
-        maakBeschikbaarheid(locatieId, type, DayOfWeek.MONDAY,
+        maakBeschikbaarheid(locatieId, soort, DayOfWeek.MONDAY,
                 LocalTime.of(9, 0), LocalTime.of(10, 0), 10);
         UUID dossierId = maakDossier(soort);
         LocalDateTime geboekt = marriageIntakeService.findAllBeschikbareSlots(dossierId).iterator().next();
