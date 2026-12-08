@@ -3,6 +3,7 @@ package nl.rotterdam.verbonden.core.features.dossier_audit.application;
 import nl.rotterdam.verbonden.core.features.dossier_audit.domain.AuditActie;
 import nl.rotterdam.verbonden.core.features.dossier_audit.domain.AuditDetails;
 import nl.rotterdam.verbonden.core.features.dossier_audit.domain.AuditWijziging;
+import nl.rotterdam.verbonden.core.features.dossier_audit.repository.DossierAuditRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,9 +17,17 @@ import java.util.UUID;
 class DossierAuditServiceImpl implements DossierAuditService {
 
     private final AuditLogSchrijver auditLogSchrijver;
+    private final DossierAuditRepository dossierAuditRepository;
 
-    DossierAuditServiceImpl(AuditLogSchrijver auditLogSchrijver) {
+    DossierAuditServiceImpl(AuditLogSchrijver auditLogSchrijver, DossierAuditRepository dossierAuditRepository) {
         this.auditLogSchrijver = auditLogSchrijver;
+        this.dossierAuditRepository = dossierAuditRepository;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public long telRegistraties(UUID dossierId) {
+        return dossierAuditRepository.countByDossierUuid(Objects.requireNonNull(dossierId));
     }
 
     @Override

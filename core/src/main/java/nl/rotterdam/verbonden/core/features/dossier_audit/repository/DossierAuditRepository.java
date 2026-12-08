@@ -17,6 +17,8 @@ public interface DossierAuditRepository extends JpaRepository<DossierAuditEntity
 
     List<DossierAuditEntity> findByDossierUuidAndActie(UUID dossierUuid, AuditActie actie);
 
+    long countByDossierUuid(UUID dossierUuid);
+
     /**
      * Wacht tot geen andere transactie meer aan de hash-keten schrijft, en houdt dat zo tot het einde van deze
      * transactie. Zo krijgt elke regel de hash van de regel die als laatste is vastgelegd, en volgen de ids de keten.

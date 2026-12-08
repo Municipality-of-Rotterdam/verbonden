@@ -29,6 +29,7 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListBe
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierBestandDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierMailDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierNotitieDto;
+import nl.rotterdam.verbonden.core.features.dossier_audit.application.DossierAuditService;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierNietCompleetException;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.PartnerGegevensDto;
@@ -56,6 +57,7 @@ import org.apache.wicket.model.IModel;
 import org.apache.wicket.model.LambdaModel;
 import org.apache.wicket.model.Model;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
+import org.apache.wicket.spring.injection.annot.SpringBean;
 import org.apache.wicket.request.resource.AbstractResource;
 import org.apache.wicket.request.resource.ContentDisposition;
 import org.apache.wicket.util.lang.Bytes;
@@ -81,6 +83,9 @@ public class DossierDetailPage extends DossierBeheerBasePage {
     /** De tab die bij het openen van de pagina gekozen was; acties in de samenvatting keren daarnaar terug. */
     private final DossierTab gekozenTab;
 
+    @SpringBean
+    private DossierAuditService dossierAuditService;
+
     public DossierDetailPage(PageParameters params) {
         super(params);
         gekozenTab = DossierTab.vanParameterwaarde(params.get(TAB).toOptionalString());
@@ -103,6 +108,8 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                 new Label("nietCompleet", "Nog niet alles is ingevuld; het dossier kan nog niet worden ingediend.")
                         .setVisible(dossier.status() == DossierStatus.CONCEPT && !dossier.compleet()),
                 new ActiesForm("actiesForm"),
+                // Na het laden geteld, dus inclusief het openen van zojuist: de medewerker ziet de teller oplopen
+                new Label("auditregistraties", dossierAuditService.telRegistraties(dossierId)),
 
                 new DossierTabbedPanel("tabs", dossierId, tabs, gekozenTab)
         );

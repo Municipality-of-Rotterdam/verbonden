@@ -164,6 +164,18 @@ class AuditRaadplegingServiceIntegrationTest {
     }
 
     @Test
+    void telRegistraties_teltAlleenHetDossierEnNietHetGebruikVanHetAuditlog() {
+        UUID dossierId = UUID.randomUUID();
+        legVast("jan", dossierId, AuditActie.DOSSIER_BEKEKEN);
+        legVast("jan", dossierId, AuditActie.NOTITIE_TOEGEVOEGD);
+        legVast("jan", UUID.randomUUID(), AuditActie.DOSSIER_BEKEKEN);
+        alsGebruiker("auditor", Roles.AUDIT);
+        auditRaadplegingService.zoek(new AuditZoekopdracht(dossierId, null, null, null));
+
+        assertThat(dossierAuditService.telRegistraties(dossierId)).isEqualTo(2);
+    }
+
+    @Test
     void zoekenDoorAuditor_teltNietMeeBijHetDossier() {
         UUID dossierId = UUID.randomUUID();
         legVast("jan", dossierId, AuditActie.DOSSIER_BEKEKEN);

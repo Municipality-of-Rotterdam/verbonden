@@ -23,4 +23,11 @@ public interface DossierAuditService {
      */
     void registreer(UUID dossierId, AuditActie actie, AuditDetails details);
 
+    /**
+     * Het aantal regels in het auditlog over dit dossier, voor de teller op de detailpagina. Alleen het aantal: wie,
+     * wanneer en wat ziet alleen de rol AUDIT. Het gebruik van het auditlog zelf telt niet mee, want die regels horen
+     * niet bij een dossier.
+     */
+    long telRegistraties(UUID dossierId);
+
 }
