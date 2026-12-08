@@ -26,6 +26,7 @@ Dit project heeft de status: **development** (proof-of-concept). Zie
 - [Applicatie-architectuur](docs/applicatie-architectuur.md)
 - [Beoogde koppelingen](docs/beoogde-koppelingen.md)
 - [Online betalen](docs/online-betalen.md)
+- [Auditlogging](docs/auditlogging.md)
 - [Checklist organisatorische stappen open source publicatie](docs/open-source-publicatie-checklist.md)
 
 ## Modules

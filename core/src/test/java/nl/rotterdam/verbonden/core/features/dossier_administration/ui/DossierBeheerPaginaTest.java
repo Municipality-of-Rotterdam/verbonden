@@ -167,6 +167,50 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
     }
 
     @Test
+    void auditteller_teltDeZojuistVastgelegdeInzageMee() {
+        UUID dossierId = maakDossierMetPartnerZonderBsn();
+
+        tester.startPage(DossierDetailPage.class, DossierBeheerBasePage.parametersVoor(dossierId));
+
+        long inLog = dossierAuditRepository.countByDossierUuid(dossierId);
+        assertThat(inLog).isPositive();
+        assertThat(auditteller()).isEqualTo(String.valueOf(inLog));
+        assertThat(tester.getLastResponseAsString()).contains("Auditregistraties: <span")
+                .contains("Elke keer dat iemand dit dossier bekijkt of wijzigt, wordt dat vastgelegd.");
+    }
+
+    @Test
+    void auditteller_looptOpBijVerversen() {
+        UUID dossierId = maakDossierMetPartnerZonderBsn();
+        tester.startPage(DossierDetailPage.class, DossierBeheerBasePage.parametersVoor(dossierId));
+        long voor = Long.parseLong(auditteller());
+
+        tester.executeUrl("beheer/dossiers/" + dossierId + "?" + tester.getLastRenderedPage().getPageId());
+
+        assertThat(auditteller()).isEqualTo(String.valueOf(voor + 1));
+    }
+
+    @Test
+    void auditteller_looptOpNaEenWijziging() {
+        UUID dossierId = maakDossierMetPartnerZonderBsn();
+        tester.startPage(DossierDetailPage.class, DossierBeheerBasePage.parametersVoor(dossierId));
+        long voor = Long.parseLong(auditteller());
+
+        dossierAdministrationService.createNotitie(dossierId, new CreateDossierNotitieDto("Gebeld met partner 1"));
+        tester.startPage(DossierDetailPage.class, DossierBeheerBasePage.parametersVoor(dossierId));
+
+        // De notitie en het opnieuw openen
+        assertThat(auditteller()).isEqualTo(String.valueOf(voor + 2));
+    }
+
+    /** Alleen een getal: wie, wanneer en wat staat niet op de pagina. */
+    private String auditteller() {
+        String teller = tester.getComponentFromLastRenderedPage(pad("auditregistraties")).getDefaultModelObjectAsString();
+        assertThat(teller).matches("\\d+");
+        return teller;
+    }
+
+    @Test
     void verversen_legtOpnieuwInzageVast() {
         UUID dossierId = maakDossierMetPartnerZonderBsn();
         tester.startPage(DossierDetailPage.class, DossierBeheerBasePage.parametersVoor(dossierId));
