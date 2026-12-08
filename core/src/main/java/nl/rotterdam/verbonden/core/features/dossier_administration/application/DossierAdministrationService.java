@@ -21,7 +21,6 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.domain.Partne
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierNietWijzigbaarException;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.TrouwboekjeKeuzeDto;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
 import java.time.LocalDate;
@@ -35,7 +34,7 @@ import java.util.UUID;
  */
 public interface DossierAdministrationService {
 
-    Page<ListDossierDto> search(String zoekterm, Pageable pageable);
+    List<ListDossierDto> search(String zoekterm, Pageable pageable);
 
     long count(String zoekterm);
 

@@ -1,9 +1,11 @@
 package nl.rotterdam.verbonden.core.features.dossier_administration.ui;
 
+import nl.rotterdam.verbonden.core.features.dossier_administration.application.DossierAdministrationService;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
 import nl.rotterdam.verbonden.core.identity.Roles;
 import nl.rotterdam.verbonden.core.integration_test.BaseWicketTest;
 import nl.rotterdam.verbonden.core.integration_test.CompleetDossierTestData;
+import org.apache.wicket.extensions.markup.html.repeater.data.table.DataTable;
 import org.apache.wicket.markup.html.form.TextField;
 import org.apache.wicket.util.visit.IVisit;
 import org.junit.jupiter.api.Test;
@@ -11,7 +13,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -24,6 +30,9 @@ class DossierAdministrationPageTest extends BaseWicketTest {
 
     @Autowired
     private MarriageIntakeService marriageIntakeService;
+
+    @Autowired
+    private DossierAdministrationService dossierAdministrationService;
 
     @Test
     void ingediendDossier_actiesStaanOpDetailpagina() {
@@ -54,6 +63,35 @@ class DossierAdministrationPageTest extends BaseWicketTest {
                 .doesNotContain("Accepteren")
                 .doesNotContain("Afwijzen");
         assertThat(tableRows).doesNotContain("999990020").doesNotContain("999990032");
+    }
+
+    @Test
+    void overzichtToontOpAllePaginasSamenElkDossierPreciesEenKeer() {
+        // Zorg dat de laatste pagina 7 dossiers heeft: 7 deelt de offset van die pagina niet.
+        while (dossierAdministrationService.count("") < 21 || dossierAdministrationService.count("") % 20 != 7) {
+            testData.maakConceptDossier();
+        }
+        long aantal = dossierAdministrationService.count("");
+
+        DossierAdministrationPage page = tester.startPage(DossierAdministrationPage.class);
+        DataTable<?, ?> tabel = page.visitChildren(DataTable.class, (DataTable<?, ?> t, IVisit<DataTable<?, ?>> visit) -> visit.stop(t));
+        List<String> getoond = new ArrayList<>();
+        for (long pagina = 0; pagina < tabel.getPageCount(); pagina++) {
+            tabel.setCurrentPage(pagina);
+            tester.startPage(page);
+            getoond.addAll(dossierIds(tester.getLastResponseAsString()));
+        }
+
+        assertThat(getoond).hasSize((int) aantal).doesNotHaveDuplicates();
+    }
+
+    private static List<String> dossierIds(String html) {
+        Matcher matcher = Pattern.compile(">([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})<").matcher(html);
+        List<String> ids = new ArrayList<>();
+        while (matcher.find()) {
+            ids.add(matcher.group(1));
+        }
+        return ids;
     }
 
     private void startPageMetZoekterm(String zoekterm) {

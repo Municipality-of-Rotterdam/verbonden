@@ -49,6 +49,7 @@ import nl.rotterdam.verbonden.core.features.location_administration.repository.L
 import nl.rotterdam.verbonden.core.features.trouwboekje_administration.repository.TrouwboekjeRepository;
 import nl.rotterdam.verbonden.core.identity.AuthenticatedUser;
 import nl.rotterdam.verbonden.core.identity.CurrentUserProvider;
+import nl.rotterdam.verbonden.core.identity.PersonInfo;
 import nl.rotterdam.verbonden.core.identity.PersonLookupService;
 import nl.rotterdam.verbonden.core.persistence.DossierBestandEntity;
 import nl.rotterdam.verbonden.core.persistence.DossierInzageEntity;
@@ -64,7 +65,6 @@ import nl.rotterdam.verbonden.core.persistence.HuwelijksDossiersPartnerEntity;
 import nl.rotterdam.verbonden.core.persistence.MarriageTypeEntity;
 import nl.rotterdam.verbonden.core.persistence.TrouwlocatieEntity;
 import org.springframework.dao.OptimisticLockingFailureException;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -134,26 +134,34 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<ListDossierDto> search(String zoekterm, Pageable pageable) {
-        return dossierAdministrationRepository.search(zoekterm == null ? "" : zoekterm, pageable)
+    public List<ListDossierDto> search(String zoekterm, Pageable pageable) {
+        return dossierAdministrationRepository.search(zoekterm == null ? "" : zoekterm, pageable).stream()
                 .map(resultaat -> new ListDossierDto(
                         resultaat.dossierId(),
-                        naamPartner(resultaat.bsnPartner1(), resultaat.voornamenPartner1(),
-                                resultaat.achternaamPartner1()),
-                        naamPartner(resultaat.bsnPartner2(), resultaat.voornamenPartner2(),
-                                resultaat.achternaamPartner2()),
+                        naamPartner(resultaat.bsnPartner1(), resultaat.brpNaamPartner1(),
+                                resultaat.voornamenPartner1(), resultaat.achternaamPartner1()),
+                        naamPartner(resultaat.bsnPartner2(), resultaat.brpNaamPartner2(),
+                                resultaat.voornamenPartner2(), resultaat.achternaamPartner2()),
                         resultaat.registratieType(),
                         resultaat.ceremonieSoort(),
                         resultaat.kanaal(),
                         resultaat.aangemaaktOp(),
                         resultaat.status(),
-                        resultaat.ingediendOp()));
+                        resultaat.ingediendOp()))
+                .toList();
     }
 
-    private String naamPartner(BurgerServiceNummer bsn, String voornamen, String achternaam) {
+    /**
+     * De BRP wordt alleen bevraagd voor een partner met BSN van wie de naam niet is vastgelegd (zie
+     * {@link HuwelijksDossiersPartnerEntity#getBrpNaam()}), zodat de lijst niet per rij op de BRP wacht.
+     */
+    private String naamPartner(BurgerServiceNummer bsn, String brpNaam, String voornamen, String achternaam) {
+        if (brpNaam != null) {
+            return brpNaam;
+        }
         if (bsn != null) {
             return personLookupService.findByBsn(bsn)
-                    .map(persoon -> naam(persoon.voornamen(), persoon.achternaam()))
+                    .map(PersonInfo::naam)
                     .orElse("Onbekend");
         }
         return naam(voornamen, achternaam);
@@ -307,7 +315,8 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
         if (dto.kanaal() == AanmaakKanaal.ONLINE) {
             throw new IllegalArgumentException("Een medewerker maakt een dossier aan via de balie of video, niet online");
         }
-        controleerNieuwePartner(dto.bsnPartner1());
+        PersonInfo persoon1 = controleerNieuwePartner(dto.bsnPartner1());
+        PersonInfo persoon2 = null;
         boolean partner2HeeftBsn = dto.bsnPartner2() != null;
         if (partner2HeeftBsn == (dto.persoonsnummerPartner2() != null)) {
             throw new IllegalArgumentException("Partner 2 heeft óf een BSN, óf een buitenlands persoonsnummer");
@@ -316,7 +325,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
             if (dto.bsnPartner2().equals(dto.bsnPartner1())) {
                 throw new IllegalArgumentException("De partners moeten verschillende BSN's hebben");
             }
-            controleerNieuwePartner(dto.bsnPartner2());
+            persoon2 = controleerNieuwePartner(dto.bsnPartner2());
         } else {
             controleerPersoonsgegevens(dto.persoonsgegevensPartner2());
         }
@@ -350,9 +359,9 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
         if (vrijeLocatie) {
             dossier.kiesVrijeTrouwlocatie(locatie, dto.vrijeTrouwlocatie());
         }
-        dossier.voegPartnerToe(dto.bsnPartner1(), medewerker);
+        dossier.voegPartnerToe(dto.bsnPartner1(), persoon1.naam(), medewerker);
         if (partner2HeeftBsn) {
-            dossier.voegPartnerToe(dto.bsnPartner2(), medewerker);
+            dossier.voegPartnerToe(dto.bsnPartner2(), persoon2.naam(), medewerker);
         } else {
             HuwelijksDossiersPartnerEntity partner2 = dossier.voegPartnerZonderBsnToe(dto.persoonsnummerPartner2(), medewerker);
             neemPersoonsgegevensOver(partner2, dto.persoonsgegevensPartner2());
@@ -360,13 +369,13 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
         return dossierAdministrationRepository.save(dossier).getUuid();
     }
 
-    private void controleerNieuwePartner(BurgerServiceNummer bsn) {
-        if (personLookupService.findByBsn(bsn).isEmpty()) {
-            throw new PartnerNietInBrpException(bsn);
-        }
+    private PersonInfo controleerNieuwePartner(BurgerServiceNummer bsn) {
+        PersonInfo persoon = personLookupService.findByBsn(bsn)
+                .orElseThrow(() -> new PartnerNietInBrpException(bsn));
         if (dossierAdministrationRepository.existsByPartners_BsnAndStatusIn(bsn, DossierStatus.ACTIEF)) {
             throw new PartnerHeeftAlDossierException(bsn);
         }
+        return persoon;
     }
 
     private static void controleerPersoonsgegevens(PersoonsgegevensDto persoonsgegevens) {
