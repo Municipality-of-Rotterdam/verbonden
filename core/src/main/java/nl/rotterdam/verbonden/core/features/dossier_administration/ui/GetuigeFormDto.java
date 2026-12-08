@@ -1,8 +1,9 @@
 package nl.rotterdam.verbonden.core.features.dossier_administration.ui;
 
+import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
+import nl.rotterdam.verbonden.core.domain.Postcode;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ChangeGetuigeDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DetailGetuigeDto;
-import nl.rotterdam.verbonden.core.domain.Postcode;
 
 import java.io.Serializable;
 import java.time.LocalDate;
@@ -17,6 +18,7 @@ public class GetuigeFormDto implements Serializable {
     private Postcode postcode;
     private String woonplaats;
     private String land = ChangeGetuigeDto.NEDERLAND;
+    private BurgerServiceNummer bsn;
 
     public GetuigeFormDto(int volgnummer) {
         this.volgnummer = volgnummer;
@@ -30,6 +32,7 @@ public class GetuigeFormDto implements Serializable {
         form.setGeboortedatum(dto.geboortedatum());
         form.setPostcode(dto.postcode());
         form.setWoonplaats(dto.woonplaats());
+        form.setBsn(dto.bsn());
         if (dto.land() != null) {
             form.setLand(dto.land());
         }
@@ -37,7 +40,8 @@ public class GetuigeFormDto implements Serializable {
     }
 
     public ChangeGetuigeDto naarDto() {
-        return new ChangeGetuigeDto(volgnummer, naam, voornamen, achternaam, geboortedatum, postcode, woonplaats, land);
+        return new ChangeGetuigeDto(volgnummer, naam, voornamen, achternaam, geboortedatum, postcode, woonplaats,
+                land, bsn);
     }
 
     public int getVolgnummer() {
@@ -98,5 +102,13 @@ public class GetuigeFormDto implements Serializable {
 
     public void setLand(String land) {
         this.land = land;
+    }
+
+    public BurgerServiceNummer getBsn() {
+        return bsn;
+    }
+
+    public void setBsn(BurgerServiceNummer bsn) {
+        this.bsn = bsn;
     }
 }

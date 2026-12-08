@@ -2,7 +2,7 @@ package nl.rotterdam.verbonden.core.persistence;
 
 import jakarta.persistence.*;
 import nl.rotterdam.verbonden.core.domain.Bedrag;
-import nl.rotterdam.verbonden.core.features.location_administration.domain.HuwelijksType;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -21,8 +21,8 @@ public class LocatieBeschikbaarheidEntity {
     private TrouwlocatieEntity locatie;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private HuwelijksType huwelijkstype;
+    @Column(name = "ceremonie_soort", nullable = false)
+    private CeremonieSoort ceremonieSoort;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "dag_van_de_week", nullable = false)
@@ -59,12 +59,12 @@ public class LocatieBeschikbaarheidEntity {
         this.locatie = locatie;
     }
 
-    public HuwelijksType getHuwelijkstype() {
-        return huwelijkstype;
+    public CeremonieSoort getCeremonieSoort() {
+        return ceremonieSoort;
     }
 
-    public void setHuwelijkstype(HuwelijksType huwelijkstype) {
-        this.huwelijkstype = huwelijkstype;
+    public void setCeremonieSoort(CeremonieSoort ceremonieSoort) {
+        this.ceremonieSoort = ceremonieSoort;
     }
 
     public DayOfWeek getDagVanDeWeek() {

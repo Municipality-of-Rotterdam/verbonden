@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static nl.rotterdam.verbonden.core.integration_test.HuwelijkstypeTestData.huwelijkstypeId;
 
 class ContactGegevensFormTest extends BaseWicketTest {
 
@@ -44,7 +45,7 @@ class ContactGegevensFormTest extends BaseWicketTest {
     @WithMockUser(username = "999990007")
     void testContactGegevensAutoSavesOnFieldChange() {
         createdDossierId = marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, CeremonieSoort.GROOT, null, new BurgerServiceNummer("999990007")));
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.GROOT), null, new BurgerServiceNummer("999990007")));
 
         PageParameters params = new PageParameters();
         params.add("dossierId", createdDossierId.toString());
@@ -86,7 +87,7 @@ class ContactGegevensFormTest extends BaseWicketTest {
     @WithMockUser(username = "999990019")
     void partnerKanContactGegevensVanDeAnderWijzigen() {
         createdDossierId = marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, CeremonieSoort.GROOT, null, PARTNER_1));
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.GROOT), null, PARTNER_1));
         marriageIntakeService.acceptInvitation(createdDossierId, PARTNER_2);
         startJullieGegevensPage();
 
@@ -100,7 +101,7 @@ class ContactGegevensFormTest extends BaseWicketTest {
     @WithMockUser(username = "999990019")
     void gelijktijdigeWijzigingDoorPartnerOverschrijftNietMaarToontActueleGegevens() {
         createdDossierId = marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, CeremonieSoort.GROOT, null, PARTNER_1));
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.GROOT), null, PARTNER_1));
         marriageIntakeService.acceptInvitation(createdDossierId, PARTNER_2);
         startJullieGegevensPage();
 

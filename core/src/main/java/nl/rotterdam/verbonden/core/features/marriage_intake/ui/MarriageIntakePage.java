@@ -100,12 +100,13 @@ public class MarriageIntakePage extends IntakeBasePage {
             return () -> {
                 DossierSamenvattingDto d = marriageIntakeService.findByDossierId(dossierId);
                 return new DossierSamenvattingDto(d.id(), registratieType, d.taal(), d.aantalBezoekers(), d.ceremonieSoort(),
+                        d.huwelijkstypeTitel(),
                         d.prijs(), d.datumTijdHuwelijk(), d.huwelijksLocatie(),
                         d.gegevensBevestigd(), d.getuigenBevestigd(), d.getuigenGedeeltelijkIngevuld(), d.extras(), d.extrasDoorlopen(),
                         d.aantalGekozenAchternamen(), d.partnerGekoppeld(), d.totalPrijs(), d.status(), d.ingediendOp(), d.ontbrekendeOnderdelen());
             };
         }
-        return () -> new DossierSamenvattingDto(null, registratieType, taal, null, CeremonieSoort.KLEIN, null, null, null, false, false, false, List.of(), false, 0, false, null,
+        return () -> new DossierSamenvattingDto(null, registratieType, taal, null, CeremonieSoort.KLEIN, null, null, null, null, false, false, false, List.of(), false, 0, false, null,
                 DossierStatus.CONCEPT, null, List.of());
     }
 
@@ -188,10 +189,10 @@ public class MarriageIntakePage extends IntakeBasePage {
                     public void onSubmit() {
                         if (dossierId != null) {
                             marriageIntakeService.updateIntake(dossierId,
-                                    new ChangeIntakeDto(registratieType, dto.soort(), dto.locatieId()));
+                                    new ChangeIntakeDto(registratieType, dto.id(), dto.locatieId()));
                         } else {
                             dossierId = marriageIntakeService.create(
-                                    new CreateDossierDto(registratieType, dto.soort(), dto.locatieId(), getCurrentBsn()));
+                                    new CreateDossierDto(registratieType, dto.id(), dto.locatieId(), getCurrentBsn()));
                         }
 
                         marriageIntakeService.slaTaalOp(dossierId, taal);

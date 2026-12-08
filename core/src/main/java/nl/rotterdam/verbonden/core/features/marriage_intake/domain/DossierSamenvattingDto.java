@@ -13,6 +13,8 @@ public record DossierSamenvattingDto(
         CeremonieTaal taal,
         Integer aantalBezoekers,
         CeremonieSoort ceremonieSoort,
+        /* De titel van het gekozen huwelijkstype, zoals de burger die in de intake ziet. */
+        String huwelijkstypeTitel,
         Bedrag prijs,
         LocalDateTime datumTijdHuwelijk,
         String huwelijksLocatie,

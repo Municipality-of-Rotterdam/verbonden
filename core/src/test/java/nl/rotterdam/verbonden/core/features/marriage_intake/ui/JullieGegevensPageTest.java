@@ -19,6 +19,7 @@ import java.util.UUID;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static nl.rotterdam.verbonden.core.integration_test.HuwelijkstypeTestData.huwelijkstypeId;
 
 class JullieGegevensPageTest extends BaseWicketTest {
 
@@ -44,7 +45,7 @@ class JullieGegevensPageTest extends BaseWicketTest {
     @WithMockUser(username = "999990007")
     void testRender() {
         createdDossierId = marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, CeremonieSoort.GROOT, null, new BurgerServiceNummer("999990007")));
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.GROOT), null, new BurgerServiceNummer("999990007")));
 
         PageParameters params = new PageParameters();
         params.add("dossierId", createdDossierId.toString());
@@ -56,7 +57,7 @@ class JullieGegevensPageTest extends BaseWicketTest {
     @WithMockUser(username = "999990007")
     void toontKopieerbareUitnodigingslinkZolangPartnerNietIsGekoppeld() {
         createdDossierId = marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, CeremonieSoort.GROOT, null, new BurgerServiceNummer("999990007")));
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.GROOT), null, new BurgerServiceNummer("999990007")));
 
         PageParameters params = new PageParameters();
         params.add("dossierId", createdDossierId.toString());
@@ -75,7 +76,7 @@ class JullieGegevensPageTest extends BaseWicketTest {
     @WithMockUser(username = "999990007")
     void sidebarLinkNaarJullieGegevensWerktVanafGetuigenPagina() {
         createdDossierId = marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, CeremonieSoort.GROOT, null, new BurgerServiceNummer("999990007")));
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.GROOT), null, new BurgerServiceNummer("999990007")));
 
         PageParameters params = new PageParameters();
         params.add("dossierId", createdDossierId.toString());
@@ -94,7 +95,7 @@ class JullieGegevensPageTest extends BaseWicketTest {
     @WithMockUser(username = "999990007")
     void sidebarLinkAlgemeenNavigeertNaarMijnDag() {
         createdDossierId = marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, CeremonieSoort.GROOT, null,
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.GROOT), null,
                         new BurgerServiceNummer("999990007")));
         PageParameters params = new PageParameters().add("dossierId", createdDossierId.toString());
         tester.startPage(DeGetuigenPage.class, params);
@@ -110,7 +111,7 @@ class JullieGegevensPageTest extends BaseWicketTest {
     @WithMockUser(username = "999990007")
     void sidebarLinkDatumEnTijdNavigeertNaarDeDag() {
         createdDossierId = marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, CeremonieSoort.GROOT, null,
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.GROOT), null,
                         new BurgerServiceNummer("999990007")));
         PageParameters params = new PageParameters().add("dossierId", createdDossierId.toString());
         tester.startPage(DeGetuigenPage.class, params);
@@ -126,7 +127,7 @@ class JullieGegevensPageTest extends BaseWicketTest {
     @WithMockUser(username = "999990007")
     void zijbalkHerinnertAanPartnerZonderLink() {
         createdDossierId = marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, CeremonieSoort.GROOT, null, new BurgerServiceNummer("999990007")));
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.GROOT), null, new BurgerServiceNummer("999990007")));
 
         PageParameters params = new PageParameters();
         params.add("dossierId", createdDossierId.toString());
@@ -146,7 +147,7 @@ class JullieGegevensPageTest extends BaseWicketTest {
     @WithMockUser(username = "999990007")
     void sidebarToontStatusPerStapMetAndereMarkeringVoorHuidigeStap() {
         createdDossierId = marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, CeremonieSoort.GROOT, null, new BurgerServiceNummer("999990007")));
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.GROOT), null, new BurgerServiceNummer("999990007")));
         marriageIntakeService.slaTaalOp(createdDossierId, CeremonieTaal.NEDERLANDS);
 
         PageParameters params = new PageParameters();
@@ -167,7 +168,7 @@ class JullieGegevensPageTest extends BaseWicketTest {
     @WithMockUser(username = "999990007")
     void sidebarToontLegeTekstenTotNamenZijnIngevuld() {
         createdDossierId = marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, CeremonieSoort.GROOT, null, new BurgerServiceNummer("999990007")));
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.GROOT), null, new BurgerServiceNummer("999990007")));
 
         PageParameters params = new PageParameters();
         params.add("dossierId", createdDossierId.toString());
@@ -184,7 +185,7 @@ class JullieGegevensPageTest extends BaseWicketTest {
     @WithMockUser(username = "999990093")
     void sidebarToontGekozenAchternaamEnGetuigenAlsGewoneTekst() {
         createdDossierId = marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, CeremonieSoort.GROOT, null, new BurgerServiceNummer("999990093")));
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.GROOT), null, new BurgerServiceNummer("999990093")));
         marriageIntakeService.slaPartnerGegevensOp(createdDossierId, 1, "Buitelaar");
         marriageIntakeService.slaGetuigeOp(createdDossierId, new SaveGetuigenDto(1, "Anna van Bergen"));
 
@@ -213,7 +214,7 @@ class JullieGegevensPageTest extends BaseWicketTest {
     @WithMockUser(username = "999990007")
     void zijbalkToontGeenHerinneringAlsPartnerGekoppeldIs() {
         createdDossierId = marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, CeremonieSoort.GROOT, null, new BurgerServiceNummer("999990007")));
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.GROOT), null, new BurgerServiceNummer("999990007")));
         marriageIntakeService.acceptInvitation(createdDossierId, new BurgerServiceNummer("999990019"));
 
         PageParameters params = new PageParameters();
@@ -229,7 +230,7 @@ class JullieGegevensPageTest extends BaseWicketTest {
         BurgerServiceNummer partner1 = new BurgerServiceNummer("999990007");
         BurgerServiceNummer partner2 = new BurgerServiceNummer("999990019");
         createdDossierId = marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, CeremonieSoort.GROOT, null, partner1));
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.GROOT), null, partner1));
         marriageIntakeService.acceptInvitation(createdDossierId, partner2);
 
         PageParameters params = new PageParameters();

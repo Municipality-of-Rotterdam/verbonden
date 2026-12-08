@@ -69,6 +69,7 @@ class LocationAdministrationServiceImpl implements LocationAdministrationService
         entity.setFotoUrl(dto.fotoUrl());
         entity.setOmschrijving(dto.omschrijving());
         entity.setDetailUrl(dto.detailUrl());
+        entity.setVrijeLocatie(dto.vrijeLocatie());
         return locatieRepository.save(entity).getId();
     }
 
@@ -81,6 +82,7 @@ class LocationAdministrationServiceImpl implements LocationAdministrationService
         entity.setFotoUrl(dto.fotoUrl());
         entity.setOmschrijving(dto.omschrijving());
         entity.setDetailUrl(dto.detailUrl());
+        entity.setVrijeLocatie(dto.vrijeLocatie());
         locatieRepository.save(entity);
     }
 
@@ -115,7 +117,7 @@ class LocationAdministrationServiceImpl implements LocationAdministrationService
                 .orElseThrow(() -> new IllegalArgumentException("Trouwlocatie niet gevonden: " + dto.locatieId()));
         LocatieBeschikbaarheidEntity entity = new LocatieBeschikbaarheidEntity();
         entity.setLocatie(locatie);
-        entity.setHuwelijkstype(dto.huwelijkstype());
+        entity.setCeremonieSoort(dto.ceremonieSoort());
         entity.setDagVanDeWeek(dto.dagVanDeWeek());
         entity.setStartTijd(dto.startTijd());
         entity.setEindTijd(dto.eindTijd());
@@ -131,7 +133,7 @@ class LocationAdministrationServiceImpl implements LocationAdministrationService
     public void updateBeschikbaarheid(ChangeBeschikbaarheidDto dto) {
         LocatieBeschikbaarheidEntity entity = beschikbaarheidRepository.findById(dto.id())
                 .orElseThrow(() -> new IllegalArgumentException("Beschikbaarheid niet gevonden: " + dto.id()));
-        entity.setHuwelijkstype(dto.huwelijkstype());
+        entity.setCeremonieSoort(dto.ceremonieSoort());
         entity.setDagVanDeWeek(dto.dagVanDeWeek());
         entity.setStartTijd(dto.startTijd());
         entity.setEindTijd(dto.eindTijd());
@@ -194,13 +196,13 @@ class LocationAdministrationServiceImpl implements LocationAdministrationService
 
     private ChangeLocatieDto toChangeDto(TrouwlocatieEntity entity) {
         return new ChangeLocatieDto(entity.getId(), entity.getNaam(), entity.getFotoUrl(),
-                entity.getOmschrijving(), entity.getDetailUrl());
+                entity.getOmschrijving(), entity.getDetailUrl(), entity.isVrijeLocatie());
     }
 
     private ChangeBeschikbaarheidDto toChangeBeschikbaarheidDto(LocatieBeschikbaarheidEntity entity) {
         return new ChangeBeschikbaarheidDto(
                 entity.getId(),
-                entity.getHuwelijkstype(),
+                entity.getCeremonieSoort(),
                 entity.getDagVanDeWeek(),
                 entity.getStartTijd(),
                 entity.getEindTijd(),

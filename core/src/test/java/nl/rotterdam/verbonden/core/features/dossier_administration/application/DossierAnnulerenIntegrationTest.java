@@ -5,6 +5,7 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.domain.Create
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.AanmaakKanaal;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieTaal;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CreateDossierDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierAccessOutcome;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierNietWijzigbaarException;
@@ -24,6 +25,7 @@ import java.util.UUID;
 import static nl.rotterdam.verbonden.core.integration_test.CompleetDossierTestData.BSN_PARTNER_1;
 import static nl.rotterdam.verbonden.core.integration_test.CompleetDossierTestData.BSN_PARTNER_2;
 import static org.assertj.core.api.Assertions.assertThat;
+import static nl.rotterdam.verbonden.core.integration_test.HuwelijkstypeTestData.huwelijkstypeId;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
@@ -89,7 +91,8 @@ class DossierAnnulerenIntegrationTest {
         dossierAdministrationService.annuleer(oudDossier);
 
         UUID nieuwDossier = dossierAdministrationService.create(new CreateBalieDossierDto(AanmaakKanaal.BALIE,
-                RegistratieType.HUWELIJK, CeremonieSoort.KLEIN, BSN_PARTNER_1, BSN_PARTNER_2, null, null));
+                RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), BSN_PARTNER_1, BSN_PARTNER_2,
+                null, null, null, null, CeremonieTaal.NEDERLANDS, 4));
 
         assertThat(marriageIntakeService.findDossierIdByBsn(BSN_PARTNER_2)).contains(nieuwDossier);
     }
@@ -106,6 +109,6 @@ class DossierAnnulerenIntegrationTest {
 
     private UUID maakDossier(BurgerServiceNummer bsn) {
         return marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, CeremonieSoort.KLEIN, null, bsn));
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), null, bsn));
     }
 }

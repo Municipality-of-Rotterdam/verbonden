@@ -177,6 +177,23 @@ De tests gebruiken een embedded PostgreSQL 18 database
 (via [embedded-database-spring-test](https://github.com/zonkyio/embedded-database-spring-test))
 en vereisen geen draaiende Docker-container.
 
+### Bekende waarschuwingen bij tests
+
+- De `BeanPostProcessorChecker`-waarschuwing over `flywayDatabaseExtension` komt uit
+  embedded-database-spring-test 2.8.0. De
+  [upstream-oplossing](https://github.com/zonkyio/embedded-database-spring-test/commit/48b95b2914a48db0c3f19369ca76fa87d8a53e0f)
+  maakt de betrokken bean-factorymethoden statisch; werk de dependency bij zodra een
+  release met die oplossing beschikbaar is.
+- Mockito's inline mock maker koppelt nu tijdens de tests een Java-agent aan de JVM.
+  Een toekomstige JDK kan dit standaard weigeren. De aanbevolen oplossing is Mockito
+  bij het starten van de test-JVM als `-javaagent` te laden; zie de
+  [Mockito-documentatie](https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3)
+  voor Maven-configuratie. Alternatieven zijn de subclass mock maker (zonder ondersteuning
+  voor onder meer final en statische mocks) of `-XX:+EnableDynamicAgentLoading`.
+  Die laatste optie staat dynamisch laden toe, maar vermijdt de afhankelijkheid daarvan niet.
+  De JVM-melding over class-data sharing komt door de aangepaste bootstrap-classpath;
+  `-Xshare:off` verbergt die melding maar schakelt class-data sharing uit.
+
 ## Bijdragen
 
 Leuk dat je overweegt om bij te dragen aan dit project. Lees onze

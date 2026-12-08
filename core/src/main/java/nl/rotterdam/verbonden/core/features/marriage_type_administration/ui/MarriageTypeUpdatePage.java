@@ -7,6 +7,7 @@ import nl.rotterdam.verbonden.core.features.location_administration.domain.ListL
 import nl.rotterdam.verbonden.core.features.marriage_type_administration.application.MarriageTypeAdministrationService;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
 import nl.rotterdam.verbonden.core.features.marriage_type_administration.domain.ChangeMarriageTypeDto;
+import nl.rotterdam.verbonden.core.features.marriage_type_administration.domain.HuwelijkstypeInGebruikException;
 import nl.rotterdam.verbonden.core.identity.Roles;
 import nl.rotterdam.nl_design_system.wicket.components.button.RdButton;
 import nl.rotterdam.nl_design_system.wicket.components.form_field_checkbox.RdFormFieldCheckbox;
@@ -112,17 +113,21 @@ public class MarriageTypeUpdatePage extends AdministrationBasePage {
         @Override
         protected void onSubmit() {
             MarriageTypeFormDto f = getModelObject();
-            marriageTypeAdministrationService.update(new ChangeMarriageTypeDto(
-                    marriageTypeId,
-                    f.getSoort(),
-                    f.getTitel(),
-                    f.getTekst(),
-                    f.getPrijs(),
-                    f.getUrl(),
-                    f.getLocatie() != null ? f.getLocatie().id() : null,
-                    f.isActive()
-            ));
-            setResponsePage(MarriageTypeAdministrationPage.class);
+            try {
+                marriageTypeAdministrationService.update(new ChangeMarriageTypeDto(
+                        marriageTypeId,
+                        f.getSoort(),
+                        f.getTitel(),
+                        f.getTekst(),
+                        f.getPrijs(),
+                        f.getUrl(),
+                        f.getLocatie() != null ? f.getLocatie().id() : null,
+                        f.isActive()
+                ));
+                setResponsePage(MarriageTypeAdministrationPage.class);
+            } catch (HuwelijkstypeInGebruikException e) {
+                error(e.getMessage());
+            }
         }
     }
 }

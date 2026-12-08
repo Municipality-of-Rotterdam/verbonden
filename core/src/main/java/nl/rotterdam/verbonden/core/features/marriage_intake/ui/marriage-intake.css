@@ -184,6 +184,20 @@
     }
 }
 
+.rd-intake-step-layout .rd-trouwlocatie {
+    border: 1px solid #b9c9ce;
+    background: #fff;
+    padding: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.rd-intake-step-layout .rd-trouwlocatie__foto {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin-bottom: 1rem;
+}
+
 .rd-ceremonie-kaart .rd-ceremony-heading {
     margin-top: 0;
 }
@@ -585,6 +599,19 @@ a.rd-keuze-card--niet-beschikbaar:hover .rd-keuze-card__overlay {
 
 .rd-keuzes-item__label {
     flex: 1;
+}
+
+.rd-keuzes-datum-verwijderen,
+.rd-keuzes-datum-verwijderen:visited {
+    color: #c00 !important;
+    font-size: 0.75rem !important;
+    line-height: 1;
+    text-decoration: none !important;
+}
+
+.rd-keuzes-datum-verwijderen:hover {
+    color: #900 !important;
+    text-decoration: underline !important;
 }
 
 .rd-keuzes-item__prijs {

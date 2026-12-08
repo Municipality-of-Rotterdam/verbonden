@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static nl.rotterdam.verbonden.core.integration_test.HuwelijkstypeTestData.huwelijkstypeId;
 
 @Transactional
 class DeGetuigenPageTest extends BaseWicketTest {
@@ -32,7 +33,7 @@ class DeGetuigenPageTest extends BaseWicketTest {
     @WithMockUser(username = "999990202")
     void renderGrootHuwelijk_toontVierGetuigenBlokken() {
         UUID dossierId = marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, CeremonieSoort.GROOT, null, new BurgerServiceNummer("999990202")));
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.GROOT), null, new BurgerServiceNummer("999990202")));
 
         PageParameters params = new PageParameters();
         params.add("dossierId", dossierId.toString());
@@ -49,7 +50,7 @@ class DeGetuigenPageTest extends BaseWicketTest {
     @WithMockUser(username = "999990202")
     void paginaToontGedeeldeStapindeling() {
         UUID dossierId = marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, CeremonieSoort.KLEIN, null, new BurgerServiceNummer("999990202")));
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), null, new BurgerServiceNummer("999990202")));
         tester.startPage(DeGetuigenPage.class, new PageParameters().add("dossierId", dossierId.toString()));
 
         String html = tester.getLastResponseAsString();
@@ -77,7 +78,7 @@ class DeGetuigenPageTest extends BaseWicketTest {
     @WithMockUser(username = "999990202")
     void renderKleinHuwelijk_toontTweeGetuigenBlokken() {
         UUID dossierId = marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, CeremonieSoort.KLEIN, null, new BurgerServiceNummer("999990202")));
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), null, new BurgerServiceNummer("999990202")));
 
         PageParameters params = new PageParameters();
         params.add("dossierId", dossierId.toString());
@@ -94,7 +95,7 @@ class DeGetuigenPageTest extends BaseWicketTest {
     @WithMockUser(username = "999990202")
     void paginaToontBestaandeNaamAlsGetuigeAlIngevuld() {
         UUID dossierId = marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, CeremonieSoort.KLEIN, null, new BurgerServiceNummer("999990202")));
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), null, new BurgerServiceNummer("999990202")));
         marriageIntakeService.slaGetuigenOp(dossierId,
                 List.of(new SaveGetuigenDto(1, "Kwik van Willegenburgh")));
 
@@ -110,7 +111,7 @@ class DeGetuigenPageTest extends BaseWicketTest {
     @WithMockUser(username = "999990202")
     void slaGetuigenOp_persisteertNamenCorrect() {
         UUID dossierId = marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, CeremonieSoort.GROOT, null, new BurgerServiceNummer("999990202")));
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.GROOT), null, new BurgerServiceNummer("999990202")));
 
         List<SaveGetuigenDto> getuigen = List.of(
                 new SaveGetuigenDto(1, "Kwik van Willegenburgh"),
@@ -130,7 +131,7 @@ class DeGetuigenPageTest extends BaseWicketTest {
     @WithMockUser(username = "999990202")
     void slaGetuigeOp_persisteertEnkeleGetuige() {
         UUID dossierId = marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, CeremonieSoort.GROOT, null, new BurgerServiceNummer("999990202")));
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.GROOT), null, new BurgerServiceNummer("999990202")));
 
         marriageIntakeService.slaGetuigeOp(dossierId, new SaveGetuigenDto(2, "Anna van Bergen"));
 
@@ -144,7 +145,7 @@ class DeGetuigenPageTest extends BaseWicketTest {
     @WithMockUser(username = "999990202")
     void slaGetuigeOp_updatesBestaandeGetuigeZonderDuplicaat() {
         UUID dossierId = marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, CeremonieSoort.GROOT, null, new BurgerServiceNummer("999990202")));
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.GROOT), null, new BurgerServiceNummer("999990202")));
         marriageIntakeService.slaGetuigeOp(dossierId, new SaveGetuigenDto(1, "Kwik van Willegenburgh"));
 
         marriageIntakeService.slaGetuigeOp(dossierId, new SaveGetuigenDto(1, "Kwek van Willegenburgh"));
@@ -158,7 +159,7 @@ class DeGetuigenPageTest extends BaseWicketTest {
     @WithMockUser(username = "999990202")
     void slaGetuigenOp_negerteBlanckeNamen() {
         UUID dossierId = marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, CeremonieSoort.GROOT, null, new BurgerServiceNummer("999990202")));
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.GROOT), null, new BurgerServiceNummer("999990202")));
 
         marriageIntakeService.slaGetuigenOp(dossierId, List.of(
                 new SaveGetuigenDto(1, "Anna van Bergen"),
@@ -175,7 +176,7 @@ class DeGetuigenPageTest extends BaseWicketTest {
     @WithMockUser(username = "999990202")
     void findGetuigen_retourneertGeorderdOpVolgnummer() {
         UUID dossierId = marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, CeremonieSoort.GROOT, null, new BurgerServiceNummer("999990202")));
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.GROOT), null, new BurgerServiceNummer("999990202")));
         marriageIntakeService.slaGetuigenOp(dossierId, List.of(
                 new SaveGetuigenDto(3, "Derde Getuige"),
                 new SaveGetuigenDto(1, "Eerste Getuige"),
@@ -191,7 +192,7 @@ class DeGetuigenPageTest extends BaseWicketTest {
     @WithMockUser(username = "999990202")
     void sidebarToontGedeeltelijkIcoontjeAlsNietAlleGetuigenIngevuld() {
         UUID dossierId = marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, CeremonieSoort.GROOT, null, new BurgerServiceNummer("999990202")));
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.GROOT), null, new BurgerServiceNummer("999990202")));
 
         marriageIntakeService.slaGetuigenOp(dossierId,
                 List.of(new SaveGetuigenDto(1, "Eerste Getuige")));
@@ -205,7 +206,7 @@ class DeGetuigenPageTest extends BaseWicketTest {
     @WithMockUser(username = "999990202")
     void sidebarToontGroenVinkjeAlsAlleGetuigenIngevuld() {
         UUID dossierId = marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, CeremonieSoort.KLEIN, null, new BurgerServiceNummer("999990202")));
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), null, new BurgerServiceNummer("999990202")));
 
         marriageIntakeService.slaGetuigenOp(dossierId, List.of(
                 new SaveGetuigenDto(1, "Getuige Een"),
@@ -221,7 +222,7 @@ class DeGetuigenPageTest extends BaseWicketTest {
     @WithMockUser(username = "999990202")
     void sidebarToontGeenBevestigingAlsGeenGetuigenIngevuld() {
         UUID dossierId = marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, CeremonieSoort.GROOT, null, new BurgerServiceNummer("999990202")));
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.GROOT), null, new BurgerServiceNummer("999990202")));
 
         var samenvatting = marriageIntakeService.findByDossierId(dossierId);
         assertThat(samenvatting.getuigenBevestigd()).isFalse();
@@ -232,7 +233,7 @@ class DeGetuigenPageTest extends BaseWicketTest {
     @WithMockUser(username = "999990202")
     void getuigeOpslaanViaAjax_herlaadtDePaginaNiet() {
         UUID dossierId = marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, CeremonieSoort.KLEIN, null, new BurgerServiceNummer("999990202")));
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), null, new BurgerServiceNummer("999990202")));
         tester.startPage(DeGetuigenPage.class, new PageParameters().add("dossierId", dossierId.toString()));
 
         FormComponent<?> naam = naamveldVanGetuige(1);
@@ -253,7 +254,7 @@ class DeGetuigenPageTest extends BaseWicketTest {
     @WithMockUser(username = "999990202")
     void getuigeOpslaanViaAjax_toontFoutBijOngeldigeTekens() {
         UUID dossierId = marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, CeremonieSoort.KLEIN, null, new BurgerServiceNummer("999990202")));
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), null, new BurgerServiceNummer("999990202")));
         tester.startPage(DeGetuigenPage.class, new PageParameters().add("dossierId", dossierId.toString()));
 
         FormComponent<?> naam = naamveldVanGetuige(1);
@@ -271,7 +272,7 @@ class DeGetuigenPageTest extends BaseWicketTest {
     @WithMockUser(username = "999990202")
     void sidebarEscapetOngeldigeTekensUitBestaandeGetuigennaam() {
         UUID dossierId = marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, CeremonieSoort.KLEIN, null, new BurgerServiceNummer("999990202")));
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), null, new BurgerServiceNummer("999990202")));
         marriageIntakeService.slaGetuigeOp(dossierId, new SaveGetuigenDto(1, "<script>"));
 
         tester.startPage(DeGetuigenPage.class, new PageParameters().add("dossierId", dossierId.toString()));

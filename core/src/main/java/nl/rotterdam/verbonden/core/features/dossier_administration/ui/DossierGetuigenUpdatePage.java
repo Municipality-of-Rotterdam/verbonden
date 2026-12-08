@@ -2,10 +2,13 @@ package nl.rotterdam.verbonden.core.features.dossier_administration.ui;
 
 import nl.rotterdam.nl_design_system.wicket.components.button.RdButton;
 import nl.rotterdam.nl_design_system.wicket.components.form_field_text_input.RdFormFieldTextInput;
+import nl.rotterdam.verbonden.core.administration_common.RdFormFieldSelect;
+import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
 import nl.rotterdam.verbonden.core.domain.Postcode;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ChangeGetuigeDto;
 import org.apache.wicket.markup.html.basic.Label;
 import org.apache.wicket.markup.html.form.Form;
+import org.apache.wicket.markup.html.form.LambdaChoiceRenderer;
 import org.apache.wicket.markup.html.link.BookmarkablePageLink;
 import org.apache.wicket.markup.html.list.ListItem;
 import org.apache.wicket.markup.html.list.ListView;
@@ -19,17 +22,24 @@ import org.apache.wicket.request.mapper.parameter.PageParameters;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 
 public class DossierGetuigenUpdatePage extends DossierBeheerBasePage {
 
     private static final DateTimeFormatter DATUM = DateTimeFormatter.ofPattern("dd-MM-yyyy");
+    private static final Locale NEDERLANDS = Locale.forLanguageTag("nl");
+    private static final List<String> LANDEN = Arrays.stream(Locale.getISOCountries())
+            .map(code -> Locale.of("", code).getDisplayCountry(NEDERLANDS))
+            .sorted()
+            .toList();
 
     public DossierGetuigenUpdatePage(PageParameters params) {
         super(params);
         pageBody.add(
                 new Label("titel", "Getuigen wijzigen - dossier " + dossierId),
-                new BookmarkablePageLink<>("terugLink", DossierDetailPage.class, parametersVoor(dossierId)),
+                new BookmarkablePageLink<>("terugLink", DossierDetailPage.class, parametersVoor(dossierId, DossierTab.GETUIGEN)),
                 new Label("aantal", "Bij een " + dossier.ceremonieSoort().getLabel().toLowerCase()
                         + " ceremonie horen " + dossier.ceremonieSoort().getAantalGetuigen() + " getuigen. "
                         + "Een getuige moet op de dag van de ceremonie minstens "
@@ -93,9 +103,15 @@ public class DossierGetuigenUpdatePage extends DossierBeheerBasePage {
                             new RdFormFieldTextInput<>("woonplaats",
                                     LambdaModel.of(model, GetuigeFormDto::getWoonplaats, GetuigeFormDto::setWoonplaats),
                                     Model.of("Woonplaats")),
-                            new RdFormFieldTextInput<>("land",
+                            new RdFormFieldSelect<>("land",
                                     LambdaModel.of(model, GetuigeFormDto::getLand, GetuigeFormDto::setLand),
-                                    Model.of("Land"))
+                                    Model.of("Land"),
+                                    LANDEN,
+                                    new LambdaChoiceRenderer<>(land -> land, land -> land)),
+                            new RdFormFieldTextInput<>("bsn",
+                                    LambdaModel.of(model, GetuigeFormDto::getBsn, GetuigeFormDto::setBsn),
+                                    Model.of("BSN"))
+                                    .setModelType(BurgerServiceNummer.class)
                     );
                 }
             };
@@ -119,7 +135,7 @@ public class DossierGetuigenUpdatePage extends DossierBeheerBasePage {
             }
             dossierAdministrationService.updateGetuigen(dossierId, getuigen);
             waarschuwVoorTeJongeGetuigen(getuigen);
-            naarDetailPagina();
+            naarDetailPagina(DossierTab.GETUIGEN);
         }
 
         /**

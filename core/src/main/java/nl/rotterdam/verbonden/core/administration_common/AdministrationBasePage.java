@@ -35,6 +35,7 @@ import org.apache.wicket.request.resource.PackageResourceReference;
 
 import java.io.Serializable;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Basis voor alle beheerpagina's. Standaard mogen alle medewerkersrollen behalve {@code BABS} een beheerpagina
@@ -47,6 +48,9 @@ public abstract class AdministrationBasePage extends VerbondenBasePage {
 
     private static final CssReferenceHeaderItem ADMINISTRATION_BASE_PAGE_HEADER_ITEM =
             CssHeaderItem.forReference(new PackageResourceReference(AdministrationBasePage.class, "AdministrationBasePage.css"));
+
+    /** Beheer is altijd Nederlands, ongeacht de taal van de browser of van de sessie. */
+    private static final Locale NEDERLANDS = Locale.of("nl", "NL");
 
     private static final String SIDEBAR_UITGEKLAPT_SESSION_KEY = "administrationSidebarUitgeklapt";
 
@@ -61,6 +65,16 @@ public abstract class AdministrationBasePage extends VerbondenBasePage {
     );
 
     protected final RdPageBodyBorder pageBody;
+
+    /**
+     * Medewerkers werken altijd in het Nederlands. De taal staat op de pagina en niet op de sessie: een burger kan
+     * in dezelfde browser de burgerpagina's gebruiken, die later ook in het Engels kunnen. Wicket gebruikt deze
+     * locale voor alle componenten op de pagina, dus ook voor validatiemeldingen en conversie van invoer.
+     */
+    @Override
+    public Locale getLocale() {
+        return NEDERLANDS;
+    }
 
     public AdministrationBasePage() {
         add(new WebMarkupContainer("brandLogo")

@@ -11,6 +11,11 @@ import org.apache.wicket.util.tester.WicketTester;
 import org.apache.wicket.util.visit.IVisit;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.springframework.test.web.servlet.client.RestTestClient;
+
+import java.net.http.HttpClient;
 
 @VerbondenIntegrationTest
 public abstract class BaseWicketTest {
@@ -19,6 +24,16 @@ public abstract class BaseWicketTest {
     @Autowired
     protected WicketApplication application;
     protected WicketTester tester;
+
+    @LocalServerPort
+    private int port;
+
+    protected RestTestClient restTestClient() {
+        HttpClient client = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NEVER).build();
+        return RestTestClient.bindToServer(new JdkClientHttpRequestFactory(client))
+                .baseUrl("http://localhost:" + port)
+                .build();
+    }
 
     @BeforeEach
     public void setup() {

@@ -4,11 +4,12 @@ import nl.rotterdam.verbonden.core.administration_common.AdministrationBasePage;
 import nl.rotterdam.verbonden.core.administration_common.RdFormFieldSelect;
 import nl.rotterdam.verbonden.core.features.location_administration.application.LocationAdministrationService;
 import nl.rotterdam.verbonden.core.features.location_administration.domain.CreateBeschikbaarheidDto;
-import nl.rotterdam.verbonden.core.features.location_administration.domain.HuwelijksType;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
 import nl.rotterdam.verbonden.core.identity.Roles;
 import nl.rotterdam.nl_design_system.wicket.components.button.RdButton;
 import nl.rotterdam.nl_design_system.wicket.components.form_field_text_input.RdFormFieldTextInput;
 import org.apache.wicket.authroles.authorization.strategies.role.annotations.AuthorizeInstantiation;
+import org.apache.wicket.markup.html.form.LambdaChoiceRenderer;
 import org.apache.wicket.markup.html.form.EnumChoiceRenderer;
 import org.apache.wicket.markup.html.form.Form;
 import org.apache.wicket.markup.html.link.BookmarkablePageLink;
@@ -63,12 +64,12 @@ public class BeschikbaarheidCreatePage extends AdministrationBasePage {
             super.onInitialize();
             IModel<BeschikbaarheidFormDto> model = getModel();
             add(
-                    new RdFormFieldSelect<>("huwelijkstype",
-                            LambdaModel.of(model, BeschikbaarheidFormDto::getHuwelijkstype,
-                                    BeschikbaarheidFormDto::setHuwelijkstype),
-                            Model.of("Huwelijkstype"),
-                            Arrays.asList(HuwelijksType.values()),
-                            new EnumChoiceRenderer<>(this))
+                    new RdFormFieldSelect<>("ceremonieSoort",
+                            LambdaModel.of(model, BeschikbaarheidFormDto::getCeremonieSoort,
+                                    BeschikbaarheidFormDto::setCeremonieSoort),
+                            Model.of("Ceremonie"),
+                            Arrays.asList(CeremonieSoort.values()),
+                            new LambdaChoiceRenderer<>(CeremonieSoort::getLabel, CeremonieSoort::name))
                             .setRequired(true),
                     new RdFormFieldSelect<>("dagVanDeWeek",
                             LambdaModel.of(model, BeschikbaarheidFormDto::getDagVanDeWeek,
@@ -111,7 +112,7 @@ public class BeschikbaarheidCreatePage extends AdministrationBasePage {
             BeschikbaarheidFormDto f = getModelObject();
             locationAdministrationService.createBeschikbaarheid(new CreateBeschikbaarheidDto(
                     locatieId,
-                    f.getHuwelijkstype(),
+                    f.getCeremonieSoort(),
                     f.getDagVanDeWeek(),
                     f.getStartTijd(),
                     f.getEindTijd(),

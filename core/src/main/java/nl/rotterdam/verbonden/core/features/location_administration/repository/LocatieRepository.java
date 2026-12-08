@@ -9,22 +9,25 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface LocatieRepository extends JpaRepository<TrouwlocatieEntity, Long> {
 
     @Query("""
             SELECT new nl.rotterdam.verbonden.core.features.location_administration.domain.ListLocatieDto(
-                l.id, l.naam, l.fotoUrl, l.omschrijving, l.detailUrl)
+                l.id, l.naam, l.fotoUrl, l.omschrijving, l.detailUrl, l.vrijeLocatie)
             FROM TrouwlocatieEntity l
             """)
     Page<ListLocatieDto> findAllProjected(Pageable pageable);
 
     @Query("""
             SELECT new nl.rotterdam.verbonden.core.features.location_administration.domain.ListLocatieDto(
-                l.id, l.naam, l.fotoUrl, l.omschrijving, l.detailUrl)
+                l.id, l.naam, l.fotoUrl, l.omschrijving, l.detailUrl, l.vrijeLocatie)
             FROM TrouwlocatieEntity l
             ORDER BY l.naam ASC
             """)
     List<ListLocatieDto> findAllProjectedUnpaged();
+
+    Optional<TrouwlocatieEntity> findFirstByVrijeLocatieTrue();
 }

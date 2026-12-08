@@ -16,5 +16,7 @@ updates:
       # the plugin supports 3.10.
       - dependency-name: "org.apache.maven:apache-maven"
         versions: [">= 3.10.0"]
+      - dependency-name: "de.agilecoders.wicket.webjars:wicket-webjars"
+        update-types: ["version-update:semver-major"]
       - dependency-name: "io.zonky.test.postgres:embedded-postgres-binaries-bom"
         update-types: ["version-update:semver-major"]
