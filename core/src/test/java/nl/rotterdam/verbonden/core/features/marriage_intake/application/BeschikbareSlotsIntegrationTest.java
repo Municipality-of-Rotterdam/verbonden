@@ -110,6 +110,37 @@ class BeschikbareSlotsIntegrationTest {
                         "Geen locatie gekoppeld aan " + soort));
     }
 
+    @Test
+    void wisselenVanCeremonieSoort_wistDeGekozenDatumEnTijd() {
+        long locatieId = vindGekoppeldeLocatieId(CeremonieSoort.KLEIN);
+        maakBeschikbaarheid(locatieId, CeremonieSoort.KLEIN, DayOfWeek.MONDAY,
+                LocalTime.of(9, 0), LocalTime.of(10, 0), 10);
+        UUID dossierId = maakDossier(CeremonieSoort.KLEIN);
+        marriageIntakeService.slaAfspraakOp(dossierId, volgendeWeekdag(DayOfWeek.MONDAY), LocalTime.of(9, 0));
+        assertThat(marriageIntakeService.findDatumTijdHuwelijk(dossierId)).isNotNull();
+
+        marriageIntakeService.updateIntake(dossierId,
+                new nl.rotterdam.verbonden.core.features.marriage_intake.domain.ChangeIntakeDto(
+                        RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.MIDDELGROOT), null));
+
+        assertThat(marriageIntakeService.findDatumTijdHuwelijk(dossierId)).isNull();
+    }
+
+    @Test
+    void zelfdeCeremonieSoortKiezen_behoudtDeGekozenDatumEnTijd() {
+        long locatieId = vindGekoppeldeLocatieId(CeremonieSoort.KLEIN);
+        maakBeschikbaarheid(locatieId, CeremonieSoort.KLEIN, DayOfWeek.MONDAY,
+                LocalTime.of(9, 0), LocalTime.of(10, 0), 10);
+        UUID dossierId = maakDossier(CeremonieSoort.KLEIN);
+        marriageIntakeService.slaAfspraakOp(dossierId, volgendeWeekdag(DayOfWeek.MONDAY), LocalTime.of(9, 0));
+
+        marriageIntakeService.updateIntake(dossierId,
+                new nl.rotterdam.verbonden.core.features.marriage_intake.domain.ChangeIntakeDto(
+                        RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), null));
+
+        assertThat(marriageIntakeService.findDatumTijdHuwelijk(dossierId)).isNotNull();
+    }
+
     // ──────────────────────────────────────────────────────────────────────────
     // Scenario 1: Geen huwelijken gepland — alle slots beschikbaar
     // ──────────────────────────────────────────────────────────────────────────

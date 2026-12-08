@@ -1,0 +1,117 @@
+package nl.rotterdam.verbonden.core.features.marriage_intake.ui;
+
+import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
+import nl.rotterdam.nl_design_system.wicket.components.button.RdButton;
+import nl.rotterdam.nl_design_system.wicket.components.date_picker.RdDatePicker;
+import org.apache.wicket.markup.head.IHeaderResponse;
+import org.apache.wicket.markup.head.OnDomReadyHeaderItem;
+import org.apache.wicket.markup.html.form.Form;
+import org.apache.wicket.markup.html.panel.Panel;
+import org.apache.wicket.model.IModel;
+import org.apache.wicket.model.LoadableDetachableModel;
+import org.apache.wicket.model.ResourceModel;
+import org.apache.wicket.spring.injection.annot.SpringBean;
+
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.util.Collection;
+import java.util.UUID;
+
+import static nl.rotterdam.verbonden.core.features.marriage_intake.ui.DossierPageParameterUtil.makeDossierPageParameters;
+
+class DatumKiezenPanel extends Panel {
+
+    @SpringBean
+    private MarriageIntakeService marriageIntakeService;
+
+    private final UUID dossierId;
+    private final boolean directVerder;
+
+    DatumKiezenPanel(String id, UUID dossierId, boolean directVerder) {
+        super(id);
+        this.dossierId = dossierId;
+        this.directVerder = directVerder;
+    }
+
+    @Override
+    protected void onInitialize() {
+        super.onInitialize();
+        add(new DatumKiezenForm());
+    }
+
+    private class DatumKiezenForm extends Form<LocalDateTime> {
+
+        private final IModel<LocalDateTime> selectedModel = LoadableDetachableModel.of(
+                () -> marriageIntakeService.findDatumTijdHuwelijk(dossierId));
+
+        private DatumKiezenForm() {
+            super("datumKiezenForm");
+            setModel(selectedModel);
+        }
+
+        @Override
+        protected void onInitialize() {
+            super.onInitialize();
+            IModel<Collection<LocalDateTime>> beschikbareSlots = LoadableDetachableModel.of(
+                    () -> marriageIntakeService.findAllBeschikbareSlots(dossierId));
+            RdDatePicker datePicker = new RdDatePicker("datePicker", selectedModel) {
+                @Override
+                public String getInput() {
+                    var input = super.getInput();
+                    if (input != null && input.endsWith("Z")) {
+                        ZonedDateTime zoned = ZonedDateTime.parse(input);
+                        input = zoned.withZoneSameInstant(ZoneId.of("Europe/Amsterdam")).toLocalDateTime().toString();
+                    }
+                    return input;
+                }
+            }.withAvailableDateTimes(beschikbareSlots);
+            datePicker.setType(LocalDateTime.class);
+            add(datePicker, new RdButton("bevestigButton", new ResourceModel("datum.kiezen.kalender.bevestig")));
+        }
+
+        @Override
+        protected void onSubmit() {
+            LocalDateTime gekozen = selectedModel.getObject();
+            if (gekozen == null) {
+                return;
+            }
+            marriageIntakeService.slaAfspraakOp(dossierId, gekozen.toLocalDate(), gekozen.toLocalTime());
+            if (directVerder) {
+                setResponsePage(JullieGegevensPage.class, makeDossierPageParameters(dossierId));
+            } else {
+                DeDagPage.respond(dossierId);
+            }
+        }
+    }
+
+    @Override
+    public void renderHead(IHeaderResponse response) {
+        super.renderHead(response);
+        response.render(OnDomReadyHeaderItem.forScript("""
+                const datePicker = document.querySelector("rods-date-picker");
+                if (datePicker) {
+                    datePicker.i18n = {
+                        ...datePicker.i18n,
+                        nl: {
+                            ...datePicker.i18n.nl,
+                            afspraakLocale: "%s",
+                            chooseDatumLabelLocale: "%s",
+                            descriptionLocale: "%s",
+                            selectLocale: "%s",
+                            selectTimeLocale: "%s",
+                            timeDescLocale: "%s",
+                            confirmLocale: "%s"
+                        }
+                    };
+                }
+                """.formatted(
+                new ResourceModel("datum.kiezen.kalender.samenvatting.label").getObject(),
+                new ResourceModel("datum.kiezen.kalender.title").getObject(),
+                new ResourceModel("datum.kiezen.kalender.subtitle").getObject(),
+                new ResourceModel("datum.kiezen.kalender.title").getObject(),
+                new ResourceModel("datum.kiezen.kalender.tijdslot.title").getObject(),
+                new ResourceModel("datum.kiezen.kalender.tijdslot.subtitle.prefix").getObject(),
+                new ResourceModel("datum.kiezen.kalender.bevestig").getObject())));
+    }
+}

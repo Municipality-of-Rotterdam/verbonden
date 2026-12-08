@@ -13,6 +13,8 @@ import nl.rotterdam.verbonden.core.integration_test.BaseWicketTest;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -212,6 +214,25 @@ class DatumKiezenPageTest extends BaseWicketTest {
         formTester("datumKiezenForm").submit();
 
         tester.assertRenderedPage(DeDagPage.class);
+        assertThat(marriageIntakeService.findDatumTijdHuwelijk(dossierId)).isEqualTo(geboekt);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"KLEIN", "MIDDELGROOT"})
+    @WithMockUser(username = "999990007", roles = "BURGER")
+    void dagstapBevestigtDatumEnGaatNaarGegevens(CeremonieSoort soort) {
+        long locatieId = vindGekoppeldeLocatieId(soort);
+        maakBeschikbaarheid(locatieId, soort, DayOfWeek.MONDAY,
+                LocalTime.of(9, 0), LocalTime.of(10, 0), 10);
+        UUID dossierId = maakDossier(soort);
+        LocalDateTime geboekt = marriageIntakeService.findAllBeschikbareSlots(dossierId).iterator().next();
+        marriageIntakeService.slaAfspraakOp(dossierId, geboekt.toLocalDate(), geboekt.toLocalTime());
+
+        tester.startPage(DeDagPage.class, dossierParams(dossierId));
+        tester.getRequest().setHeader("Origin", "http://localhost");
+        formTester("datumKiezenForm").submit();
+
+        tester.assertRenderedPage(JullieGegevensPage.class);
         assertThat(marriageIntakeService.findDatumTijdHuwelijk(dossierId)).isEqualTo(geboekt);
     }
 

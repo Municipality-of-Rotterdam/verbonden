@@ -4,6 +4,7 @@ import nl.rotterdam.verbonden.core.domain.Bedrag;
 import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieTaal;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CreateDossierDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.InternationaleAkteTarief;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieType;
@@ -144,22 +145,64 @@ class ExtrasPageTest extends BaseWicketTest {
     @WithMockUser(username = "999990020")
     void aantalBezoekersToontMinimumEnMaximumVanDeCeremonie() {
         UUID dossierId = marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), null,
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.MIDDELGROOT), null,
                         new BurgerServiceNummer("999990020")));
 
         tester.startPage(ExtrasPage.class, new PageParameters().add("dossierId", dossierId.toString()));
 
         assertThat(tester.getLastResponseAsString())
-                .contains("Dat zijn er minimaal 4 en maximaal 8. U, uw partner, de getuigen en eventueel de tolk tellen mee.")
+                .contains("Dat zijn er minimaal 6 en maximaal 16. U, uw partner, de getuigen en eventueel de tolk tellen mee.")
                 .doesNotContain("{0}");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"NEDERLANDS, 4", "ANDERS, 5"})
+    @WithMockUser(username = "999990007")
+    void kleineCeremonieToontVastAantalEnGaatVerderZonderInvoer(CeremonieTaal taal, int aantal) {
+        UUID dossierId = marriageIntakeService.create(
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), null,
+                        new BurgerServiceNummer("999990007")));
+        marriageIntakeService.slaTaalOp(dossierId, taal);
+        tester.startPage(ExtrasPage.class, new PageParameters().add("dossierId", dossierId.toString()));
+
+        tester.assertInvisible(FORM_PAD + ":bezoekersSection:aantalBezoekersInput");
+        if ( taal != CeremonieTaal.ANDERS ) {
+            assertThat(tester.getLastResponseAsString())
+                 .contains("Bij een gratis huwelijk kunnen enkel u, uw partner en uw 2 getuigen naar de ceremonie komen.")
+                 .doesNotContain("Hoeveel mensen komen er naar de ceremonie?");
+        } else {
+            assertThat(tester.getLastResponseAsString())
+                    .contains("Bij een gratis huwelijk kunnen enkel u, uw partner, uw 2 getuigen en de tolk naar de ceremonie komen.")
+                    .doesNotContain("Hoeveel mensen komen er naar de ceremonie?");
+        }
+        FormTester formTester = tester.newFormTester(FORM_PAD, false);
+        tester.getRequest().setHeader("Origin", "http://localhost");
+        formTester.submitLink(PAGE_BODY + ":volgendeStapContainer:volgendeStap", true);
+
+        tester.assertRenderedPage(ControlerenPage.class);
+        assertThat(marriageIntakeService.findByDossierId(dossierId).aantalBezoekers()).isEqualTo(aantal);
+    }
+
+    @Test
+    @WithMockUser(username = "999990007")
+    void oudeExtrasPaginaOverschrijftGewijzigdeTolkkeuzeNiet() {
+        UUID dossierId = marriageIntakeService.create(
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), null,
+                        new BurgerServiceNummer("999990007")));
+        marriageIntakeService.slaTaalOp(dossierId, CeremonieTaal.NEDERLANDS);
+        tester.startPage(ExtrasPage.class, new PageParameters().add("dossierId", dossierId.toString()));
+        marriageIntakeService.slaTaalOp(dossierId, CeremonieTaal.ANDERS);
+
+        FormTester formTester = tester.newFormTester(FORM_PAD, false);
+        tester.getRequest().setHeader("Origin", "http://localhost");
+        formTester.submitLink(PAGE_BODY + ":volgendeStapContainer:volgendeStap", true);
+
+        tester.assertRenderedPage(ControlerenPage.class);
+        assertThat(marriageIntakeService.findByDossierId(dossierId).aantalBezoekers()).isEqualTo(5);
     }
 
     @ParameterizedTest(name = "{0}: {1} bezoekers geldig = {2}")
     @CsvSource({
-            "KLEIN, 3, false",
-            "KLEIN, 4, true",
-            "KLEIN, 8, true",
-            "KLEIN, 9, false",
             "MIDDELGROOT, 5, false",
             "MIDDELGROOT, 6, true",
             "MIDDELGROOT, 16, true",
@@ -187,11 +230,11 @@ class ExtrasPageTest extends BaseWicketTest {
     }
 
     @ParameterizedTest(name = "aantal bezoekers \"{0}\" blokkeert de volgende stap")
-    @CsvSource(value = {"''", "3", "9", "abc"})
+    @CsvSource(value = {"''", "5", "17", "abc"})
     @WithMockUser(username = "999990007")
     void volgendeStapBlijftOpExtrasZonderGeldigAantalBezoekers(String aantal) {
         UUID dossierId = marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), null,
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.MIDDELGROOT), null,
                         new BurgerServiceNummer("999990007")));
         tester.startPage(ExtrasPage.class, new PageParameters().add("dossierId", dossierId.toString()));
 
@@ -206,14 +249,14 @@ class ExtrasPageTest extends BaseWicketTest {
     @WithMockUser(username = "999990007")
     void volgendeStapSlaatGeldigAantalBezoekersOpEnGaatNaarControleren() {
         UUID dossierId = marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), null,
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.MIDDELGROOT), null,
                         new BurgerServiceNummer("999990007")));
         tester.startPage(ExtrasPage.class, new PageParameters().add("dossierId", dossierId.toString()));
 
-        klikVolgendeStapMetAantalBezoekers("5");
+        klikVolgendeStapMetAantalBezoekers("6");
 
         tester.assertRenderedPage(ControlerenPage.class);
-        assertThat(marriageIntakeService.findByDossierId(dossierId).aantalBezoekers()).isEqualTo(5);
+        assertThat(marriageIntakeService.findByDossierId(dossierId).aantalBezoekers()).isEqualTo(6);
         assertThat(marriageIntakeService.findByDossierId(dossierId).extrasDoorlopen()).isTrue();
     }
 
