@@ -187,7 +187,7 @@ class AuditRaadplegingServiceIntegrationTest {
                 StandardCharsets.UTF_8);
 
         List<String> regels = csv.lines().toList();
-        assertThat(regels.getFirst()).isEqualTo("﻿id;tijdstip;medewerker;actie;dossier;details;hash");
+        assertThat(regels.getFirst()).isEqualTo("\uFEFFid;tijdstip;medewerker;actie;dossier;details;hash");
         assertThat(regels).hasSize(3);
         assertThat(regels.get(1)).contains(";jan;DOSSIER_BEKEKEN;" + dossierId + ";;");
         // Aanhalingstekens in de JSON verdubbeld, het veld ertussen

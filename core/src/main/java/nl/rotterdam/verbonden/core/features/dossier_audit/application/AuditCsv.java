@@ -15,7 +15,7 @@ import java.util.stream.Stream;
  */
 final class AuditCsv {
 
-    private static final String BOM = "﻿";
+    private static final String BOM = "\uFEFF";
     private static final DateTimeFormatter TIJDSTIP = DateTimeFormatter.ISO_LOCAL_DATE_TIME;
 
     private AuditCsv() {
