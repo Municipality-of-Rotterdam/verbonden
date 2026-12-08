@@ -12,11 +12,14 @@ import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 @Repository
 public interface AfspraakRepository extends JpaRepository<AfspraakEntity, Long> {
 
     Optional<AfspraakEntity> findFirstByDossier_Id(long dossierId);
+
+    Optional<AfspraakEntity> findFirstByDossier_Uuid(UUID dossierId);
 
     @Query("""
             SELECT new nl.rotterdam.verbonden.core.features.marriage_intake.domain.BezetTijdslot(

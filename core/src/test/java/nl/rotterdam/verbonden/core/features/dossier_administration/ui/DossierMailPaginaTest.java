@@ -2,9 +2,9 @@ package nl.rotterdam.verbonden.core.features.dossier_administration.ui;
 
 import nl.rotterdam.verbonden.core.domain.Emailadres;
 import nl.rotterdam.verbonden.core.features.dossier_administration.application.DossierAdministrationService;
-import nl.rotterdam.verbonden.core.features.dossier_administration.domain.InzageActie;
+import nl.rotterdam.verbonden.core.features.dossier_audit.domain.AuditActie;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierMailDto;
-import nl.rotterdam.verbonden.core.features.dossier_administration.repository.DossierInzageRepository;
+import nl.rotterdam.verbonden.core.features.dossier_audit.repository.DossierAuditRepository;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
 import nl.rotterdam.verbonden.core.identity.Roles;
 import nl.rotterdam.verbonden.core.integration_test.BaseWicketTest;
@@ -29,7 +29,7 @@ class DossierMailPaginaTest extends BaseWicketTest {
     private MarriageIntakeService marriageIntakeService;
 
     @Autowired
-    private DossierInzageRepository dossierInzageRepository;
+    private DossierAuditRepository dossierAuditRepository;
 
     @Autowired
     private CompleetDossierTestData testData;
@@ -76,7 +76,7 @@ class DossierMailPaginaTest extends BaseWicketTest {
                 // de HTML van de mail staat veilig als attribuutwaarde, niet als markup in de beheerpagina
                 .contains("srcdoc=\"&lt;!DOCTYPE html&gt;")
                 .contains("Kwik van Willegenburgh");
-        assertThat(dossierInzageRepository.findByDossierUuidAndActie(dossierId, InzageActie.EMAIL_BEKEKEN))
+        assertThat(dossierAuditRepository.findByDossierUuidAndActie(dossierId, AuditActie.EMAIL_BEKEKEN))
                 .hasSize(1);
     }
 

@@ -633,7 +633,7 @@ public class DossierDetailPage extends DossierBeheerBasePage {
 
     /**
      * Levert de inhoud van een bestand pas bij het downloaden, zodat de inhoud niet in de pagina (en de
-     * Wicket-sessie) terechtkomt, en elke download in het inzagelog komt.
+     * Wicket-sessie) terechtkomt, en elke download in het auditlog komt.
      */
     private class BestandResource extends AbstractResource {
 

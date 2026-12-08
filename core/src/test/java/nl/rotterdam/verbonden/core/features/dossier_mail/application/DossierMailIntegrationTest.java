@@ -7,9 +7,9 @@ import nl.rotterdam.verbonden.core.domain.Emailadres;
 import nl.rotterdam.verbonden.core.features.dossier_administration.application.DossierAdministrationService;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierMailDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierMailPogingDto;
-import nl.rotterdam.verbonden.core.features.dossier_administration.domain.InzageActie;
+import nl.rotterdam.verbonden.core.features.dossier_audit.domain.AuditActie;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierMailDto;
-import nl.rotterdam.verbonden.core.features.dossier_administration.repository.DossierInzageRepository;
+import nl.rotterdam.verbonden.core.features.dossier_audit.repository.DossierAuditRepository;
 import nl.rotterdam.verbonden.core.features.dossier_mail.domain.DossierMailPogingStatus;
 import nl.rotterdam.verbonden.core.features.dossier_mail.domain.DossierMailStatus;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
@@ -57,7 +57,7 @@ class DossierMailIntegrationTest {
     private MarriageIntakeService marriageIntakeService;
 
     @Autowired
-    private DossierInzageRepository dossierInzageRepository;
+    private DossierAuditRepository dossierAuditRepository;
 
     @Autowired
     private CompleetDossierTestData testData;
@@ -251,7 +251,7 @@ class DossierMailIntegrationTest {
 
         dossierAdministrationService.findMail(dossierId, mailId);
 
-        assertThat(dossierInzageRepository.findByDossierUuidAndActie(dossierId, InzageActie.EMAIL_BEKEKEN))
+        assertThat(dossierAuditRepository.findByDossierUuidAndActie(dossierId, AuditActie.EMAIL_BEKEKEN))
                 .hasSize(1);
         assertThatThrownBy(() -> dossierAdministrationService.findMail(UUID.randomUUID(), mailId))
                 .isInstanceOf(IllegalArgumentException.class);

@@ -32,6 +32,8 @@ import java.util.UUID;
 /**
  * Dossierbeheer door medewerkers. Anders dan de burger mag een medewerker een dossier in elke status wijzigen,
  * bijvoorbeeld wanneer het paar na het indienen nog iets aan het huwelijk wil veranderen.
+ *
+ * <p>Elke wijziging, elke inzage en elke export komt in het auditlog, in dezelfde transactie.
  */
 public interface DossierAdministrationService {
 
@@ -40,12 +42,20 @@ public interface DossierAdministrationService {
     long count(String zoekterm);
 
     /**
-     * Alle gegevens van een dossier. Legt in het inzagelog vast dat de ingelogde medewerker het dossier heeft
-     * bekeken (AVG).
+     * Alle gegevens van een dossier. Legt in het auditlog vast dat de ingelogde medewerker het dossier heeft
+     * bekeken.
      *
      * @throws IllegalArgumentException wanneer het dossier niet bestaat
      */
     DossierDetailDto findDetail(UUID dossierId);
+
+    /**
+     * Alle gegevens van een dossier, om te exporteren. Legt in het auditlog vast dat de ingelogde medewerker het
+     * dossier heeft geëxporteerd.
+     *
+     * @throws IllegalArgumentException wanneer het dossier niet bestaat
+     */
+    DossierDetailDto exporteerDetail(UUID dossierId);
 
     /**
      * Maakt een dossier aan voor twee partners die aan de balie of in een videogesprek aanwezig zijn. Beide
@@ -135,8 +145,8 @@ public interface DossierAdministrationService {
     long createBestand(UUID dossierId, CreateDossierBestandDto dto);
 
     /**
-     * Een bestand van het dossier, met inhoud. Legt in het inzagelog vast dat de ingelogde medewerker het
-     * bestand heeft gedownload (AVG).
+     * Een bestand van het dossier, met inhoud. Legt in het auditlog vast dat de ingelogde medewerker het
+     * bestand heeft gedownload.
      *
      * @throws IllegalArgumentException wanneer het bestand niet bij dit dossier hoort
      */
@@ -166,8 +176,8 @@ public interface DossierAdministrationService {
     List<ListDossierMailDto> findMails(UUID dossierId);
 
     /**
-     * Een e-mail van het dossier met inhoud en verzendpogingen. Legt in het inzagelog vast dat de ingelogde
-     * medewerker de e-mail heeft bekeken (AVG).
+     * Een e-mail van het dossier met inhoud en verzendpogingen. Legt in het auditlog vast dat de ingelogde
+     * medewerker de e-mail heeft bekeken.
      *
      * @throws IllegalArgumentException wanneer het dossier of de e-mail niet bestaat
      */

@@ -74,6 +74,7 @@ import org.apache.wicket.markup.html.SecurePackageResourceGuard;
 import org.apache.wicket.protocol.http.WebApplication;
 import org.apache.wicket.request.Request;
 import org.apache.wicket.request.Response;
+import org.apache.wicket.request.cycle.PageRequestHandlerTracker;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -188,6 +189,9 @@ public class WicketApplication extends WicketBootStandardWebApplication {
                 roles -> roles.stream().anyMatch(currentUserProvider.getCurrentUser()::hasRole)));
         // Kiest bij een /beheer-request de beheervariant van bovenstaande foutpagina's
         setExceptionMapperProvider(VerbondenExceptionMapper::new);
+        // Onthoudt de eerste handler van een request; zo ziet een dossierpagina of hij ververst wordt (zie
+        // DossierBeheerBasePage)
+        getRequestCycleListeners().add(new PageRequestHandlerTracker());
 
         // Wicket staat webp standaard niet toe als package resource (avif wel); nodig voor o.a. de foto's
         // op de keuzekaarten van DeDagPage, die naast marriage-intake.css staan.

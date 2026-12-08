@@ -20,7 +20,8 @@ public interface TrouwlijstAdministrationService {
     List<ListTrouwlijstDossierDto> findBevestigdeDossiers(LocalDate van, LocalDate tot);
 
     /**
-     * De trouwlijst als Excel-bestand (xlsx), gegroepeerd per datum en locatie.
+     * De trouwlijst als Excel-bestand (xlsx), gegroepeerd per datum en locatie. Legt bij elk dossier op de lijst in
+     * het auditlog vast dat de ingelogde medewerker het heeft geëxporteerd.
      */
     byte[] exporteer(LocalDate van, LocalDate tot);
 }
