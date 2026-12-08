@@ -140,6 +140,47 @@
     }
 }
 
+@media (min-width: 1024px) and (max-width: 1243.98px) {
+    .rd-intake-layout:has(.datum-kiezen__form) {
+        max-width: 1320px;
+    }
+
+    .rd-intake-columns:has(.datum-kiezen__form) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 220px;
+    }
+
+    .rd-intake-columns:has(.datum-kiezen__form) > .col-lg-9,
+    .rd-intake-columns:has(.datum-kiezen__form) .rd-intake-step {
+        display: contents;
+    }
+
+    .rd-intake-columns:has(.datum-kiezen__form) > .col-lg-3 {
+        grid-area: 1 / 2 / 4 / 3;
+        width: 100%;
+    }
+
+    .rd-intake-columns:has(.datum-kiezen__form) .rd-intake-step__header {
+        grid-area: 1 / 1;
+    }
+
+    .rd-intake-columns:has(.datum-kiezen__form) .rd-vorige-nav {
+        grid-area: 2 / 1;
+    }
+
+    .rd-intake-columns:has(.datum-kiezen__form) .rd-intake-step__title {
+        grid-area: 3 / 1;
+    }
+
+    .rd-intake-columns:has(.datum-kiezen__form) .rd-intake-content {
+        grid-area: 4 / 1 / 5 / 3;
+    }
+
+    .rd-intake-columns:has(.datum-kiezen__form) .rd-verder-nav {
+        grid-area: 5 / 1 / 6 / 3;
+    }
+}
+
 .rd-ceremonie-kaart .rd-ceremony-heading {
     margin-top: 0;
 }
