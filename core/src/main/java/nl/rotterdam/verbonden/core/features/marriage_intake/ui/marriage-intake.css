@@ -127,8 +127,16 @@
 }
 
 @media (min-width: 1200px) {
-    .row:has(> .col-lg-9 .datum-kiezen__form) > .col-lg-9 {
-        width: 100%;
+    .rd-intake-layout:has(.datum-kiezen__form) {
+        max-width: 1320px;
+    }
+
+    .rd-intake-columns:has(.datum-kiezen__form) > .col-lg-9 {
+        width: calc(100% - 220px);
+    }
+
+    .rd-intake-columns:has(.datum-kiezen__form) > .col-lg-3 {
+        width: 220px;
     }
 }
 
