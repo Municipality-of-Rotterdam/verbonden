@@ -30,9 +30,13 @@
             <dd wicket:id="gecontroleerd"></dd>
             <dt>Regels van vóór de hash-keten</dt>
             <dd wicket:id="zonderHash"></dd>
-            <dt>Laatste hash (noteer deze)</dt>
-            <dd><code wicket:id="laatsteHash"></code></dd>
+            <div wicket:id="hashOmTeNoteren">
+                <dt>Laatste hash (noteer deze)</dt>
+                <dd><code wicket:id="laatsteHash"></code></dd>
+            </div>
         </dl>
+        <p wicket:id="nietNoteren">Noteer nu geen nieuwe hash: die zou een gewijzigd auditlog bevestigen. Zoek eerst
+            uit wat er is gebeurd, en bewaar de hash van de vorige controle.</p>
     </div>
 </wicket:extend>
 </body>

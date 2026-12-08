@@ -72,7 +72,7 @@ public enum AuditActie {
     BETAALMUTATIE_VERWIJDERD,
 
     /** Dossiers opgezocht om het auditlog ervan te bekijken (rol AUDIT). Hoort niet bij één dossier. */
-    AUDIT_DOSSIERS_GEZOCHT,
+    DOSSIERS_OPGEZOCHT_VOOR_AUDIT,
 
     /** Het auditlog doorzocht (rol AUDIT). Hoort niet bij één dossier. */
     AUDITLOG_DOORZOCHT,

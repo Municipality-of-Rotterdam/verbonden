@@ -39,6 +39,7 @@ class HashKetenPageTest extends BaseWicketTest {
         formTester("controleForm").submit(veld("controleForm", "controleerButton"));
 
         tester.assertVisible(pad("uitkomst"));
+        tester.assertInvisible(pad("nietNoteren"));
         assertThat(tester.getLastResponseAsString()).contains("De keten klopt.", laatsteHash);
         assertPaginaSerialiseerbaar();
     }
@@ -57,5 +58,23 @@ class HashKetenPageTest extends BaseWicketTest {
         form.submit(veld("controleForm", "controleerButton"));
 
         assertThat(tester.getLastResponseAsString()).contains("de hash van de vorige controle staat er niet in");
+    }
+
+    @Test
+    void gewijzigdeKeten_toontGeenHashOmTeNoteren() {
+        dossierAuditService.registreer(UUID.randomUUID(), AuditActie.DOSSIER_BEKEKEN);
+        dossierAuditService.registreer(UUID.randomUUID(), AuditActie.DOSSIER_BEKEKEN);
+        // Zoals iemand met toegang tot de database: een regel buiten de applicatie om wijzigen
+        jdbc.update("UPDATE dossier_audit_log SET medewerker = 'iemand_anders' "
+                + "WHERE id = (SELECT max(id) - 1 FROM dossier_audit_log)");
+        tester.startPage(HashKetenPage.class);
+
+        // Zoals een browser: anders weigert Wicket's CSRF-bescherming de POST
+        tester.getRequest().setHeader("Origin", "http://localhost");
+        formTester("controleForm").submit(veld("controleForm", "controleerButton"));
+
+        assertThat(tester.getLastResponseAsString()).contains("De keten klopt niet vanaf regel",
+                "Noteer nu geen nieuwe hash");
+        tester.assertInvisible(pad("hashOmTeNoteren"));
     }
 }
