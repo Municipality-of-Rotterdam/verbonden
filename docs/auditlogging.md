@@ -96,10 +96,11 @@ Iemand met schrijftoegang tot de database kan de hele keten wel opnieuw berekene
 een notitie buiten de applicatie:
 
 1. De auditor opent *Hash-keten controleren* en controleert de keten.
-2. Het scherm toont de **laatste hash**. De auditor noteert die buiten Verbonden, bijvoorbeeld in zijn
-   controleverslag.
-3. Bij de volgende controle vult hij die hash in. Staat die niet meer in de keten, dan is het log mogelijk
-   opnieuw opgebouwd.
+2. Klopt de keten, dan toont het scherm de **laatste hash**. De auditor noteert die buiten Verbonden,
+   bijvoorbeeld in het controleverslag. Klopt de keten niet, dan toont het scherm geen hash: eerst moet worden
+   uitgezocht wat er is gebeurd, en de hash van de vorige controle blijft het vergelijkingspunt.
+3. Bij de volgende controle vult de auditor de genoteerde hash in. Staat die niet meer in de keten, dan is het
+   log mogelijk opnieuw opgebouwd.
 
 Regels van vóór de invoering van de hash-keten hebben geen hash; de keten begint bij de eerste nieuwe regel.
 
