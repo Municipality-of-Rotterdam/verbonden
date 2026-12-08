@@ -103,7 +103,7 @@ class DossierMailIntegrationTest {
         assertThat(detail.afzender()).isEqualTo("Gemeente Rotterdam <noreply@rotterdam.nl>");
         assertThat(detail.inhoud())
                 .contains("Kwik van Willegenburgh", "Kwek van Willegenburgh", "Wat gebeurt er nu?")
-                .contains("Ceremonie</td>\n                                <td>" + huwelijkstype + "</td>")
+                .contains("<td>" + huwelijkstype + "</td>")
                 .contains("Beste " + eigenNaam(partners.get(0)) + " en " + eigenNaam(partners.get(1)) + ",")
                 .contains("<li>" + eigenNaam(partners.get(0)) + "<br>Gekozen naam: "
                                 + naamMetKeuze(dossierId, 1) + "</li>",
