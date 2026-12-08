@@ -14,7 +14,7 @@ import java.util.stream.Collectors;
 public enum DossierStatus {
     CONCEPT("Concept", true, false, false),
     INGEDIEND("Ingediend", true, true, true),
-    TOEGEWEZEN("Toegewezen", true, false, true),
+    TOEGEWEZEN("Toegewezen", true, true, true),
     IN_BEHANDELING("In behandeling", true, true, true),
     WACHT_OP_AANVULLING("Wacht op aanvulling", true, true, true),
     WACHT_OP_BETALING("Wacht op betaling", true, true, true),
@@ -23,9 +23,10 @@ public enum DossierStatus {
     AKTE_GEPASSEERD("Akte gepasseerd", true, false, false),
     GEANNULEERD("Geannuleerd", false, false, false);
 
-    public static final Set<DossierStatus> ACTIEF = Arrays.stream(values())
+    public static final Set<DossierStatus> ACTIEVE_STATUSSEN = Arrays.stream(values())
             .filter(DossierStatus::isActief)
             .collect(Collectors.toUnmodifiableSet());
+
 
     private static final Map<DossierStatus, Set<DossierStatus>> OVERGANGEN = Map.of(
             CONCEPT, Set.of(INGEDIEND, GEANNULEERD),

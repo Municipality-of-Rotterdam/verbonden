@@ -343,7 +343,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
         if (personLookupService.findByBsn(bsn).isEmpty()) {
             throw new PartnerNietInBrpException(bsn);
         }
-        if (dossierAdministrationRepository.existsByPartners_BsnAndStatusIn(bsn, DossierStatus.ACTIEF)) {
+        if (dossierAdministrationRepository.existsByPartners_BsnAndStatusIn(bsn, DossierStatus.ACTIEVE_STATUSSEN)) {
             throw new PartnerHeeftAlDossierException(bsn);
         }
     }
@@ -574,7 +574,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
         HuwelijksDossierEntity dossier = dossierAdministrationRepository.lockByUuid(dossierId)
                 .orElseThrow(() -> new IllegalArgumentException("Dossier niet gevonden: " + dossierId));
         if (!dossier.getStatus().isActief()) {
-            throw new DossierNietWijzigbaarException(dossierId, dossier.getStatus(), DossierStatus.ACTIEF);
+            throw new DossierNietWijzigbaarException(dossierId, dossier.getStatus(), DossierStatus.ACTIEVE_STATUSSEN);
         }
         workflowService.wijzigStatus(dossierId, DossierStatus.GEANNULEERD);
     }

@@ -291,7 +291,7 @@ class AfspraakPlanningServiceImpl implements AfspraakPlanningService {
                 .collect(toUnmodifiableSet());
         // De afspraak van een geannuleerd dossier blijft bewaard, maar houdt het tijdslot niet bezet
         Map<LocatieDatum, Set<LocalTime>> bezet = afspraakRepository
-                .findBezetteTijdsloten(locatieIds, van, tot, DossierStatus.ACTIEF).stream()
+                .findBezetteTijdsloten(locatieIds, van, tot, DossierStatus.ACTIEVE_STATUSSEN).stream()
                 .filter(b -> eigenDossier == null || eigenDossier.getId() != b.dossierId())
                 .collect(groupingBy(b -> new LocatieDatum(b.locatieId(), b.datum()),
                         mapping(BezetTijdslot::startTijd, toUnmodifiableSet())));
