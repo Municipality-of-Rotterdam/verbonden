@@ -142,6 +142,7 @@ class OnlineBetalenIntegrationTest {
     }
 
     @Test
+    @WithMockUser(username = "beheerder", roles = Roles.BEHEER)
     void geluktBetalingNaAnnulering_blijftBetaaldZonderDossierInTeDienen() {
         UUID dossierId = testData.maakCompleetBetaaldDossier();
         onlineBetalenService.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
