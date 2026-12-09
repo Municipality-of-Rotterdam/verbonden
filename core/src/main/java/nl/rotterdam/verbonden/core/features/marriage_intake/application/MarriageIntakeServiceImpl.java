@@ -41,6 +41,8 @@ import nl.rotterdam.verbonden.core.persistence.HuwelijksDossierEntity;
 import nl.rotterdam.verbonden.core.persistence.HuwelijksDossiersPartnerEntity;
 import nl.rotterdam.verbonden.core.persistence.MarriageTypeEntity;
 import nl.rotterdam.verbonden.core.persistence.TrouwlocatieEntity;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -55,6 +57,8 @@ import java.util.*;
 
 @Service
 class MarriageIntakeServiceImpl implements MarriageIntakeService {
+
+    private static final Logger LOG = LoggerFactory.getLogger(MarriageIntakeServiceImpl.class);
 
     private final DossierRepository dossierRepository;
     private final LocatieRepository locatieRepository;
@@ -128,6 +132,19 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
         return result;
     }
 
+    /**
+     * De naam uit de BRP voor de dossierslijst. Een onbereikbare BRP laat het koppelen van de partner niet mislukken:
+     * de dossierslijst zoekt de naam dan zelf op.
+     */
+    private String brpNaam(BurgerServiceNummer bsn) {
+        try {
+            return personLookupService.findByBsn(bsn).map(PersonInfo::naam).orElse(null);
+        } catch (RuntimeException e) {
+            LOG.warn("Naam van partner niet uit de BRP gehaald; de dossierslijst zoekt hem later op", e);
+            return null;
+        }
+    }
+
     private PartnerGegevensDto convertToDto(HuwelijksDossiersPartnerEntity partner) {
         BurgerServiceNummer bsn = partner.getBsn();
         if (bsn == null) {
@@ -157,7 +174,7 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
                 ? locatieRepository.findById(dto.locatieId()).orElse(null)
                 : null);
         if (dto.bsn1() != null) {
-            entity.voegPartnerToe(dto.bsn1());
+            entity.voegPartnerToe(dto.bsn1(), brpNaam(dto.bsn1()));
         }
         return dossierRepository.save(entity).getUuid();
     }
@@ -287,7 +304,7 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
             throw new IllegalStateException("Toegang geweigerd: BSN is niet uitgenodigd voor dit dossier");
         }
         findActiefDossier(bsn).ifPresent(eigenConcept -> eigenConcept.setStatus(DossierStatus.GEANNULEERD));
-        getDossier(dossierId).voegPartnerToe(bsn);
+        getDossier(dossierId).voegPartnerToe(bsn, brpNaam(bsn));
     }
 
     @Override

@@ -15,9 +15,11 @@ import java.util.UUID;
 public record DossierZoekResultaat(
         UUID dossierId,
         BurgerServiceNummer bsnPartner1,
+        String brpNaamPartner1,
         String voornamenPartner1,
         String achternaamPartner1,
         BurgerServiceNummer bsnPartner2,
+        String brpNaamPartner2,
         String voornamenPartner2,
         String achternaamPartner2,
         RegistratieType registratieType,

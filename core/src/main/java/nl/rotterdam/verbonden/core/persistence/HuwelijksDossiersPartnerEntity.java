@@ -57,6 +57,17 @@ public class HuwelijksDossiersPartnerEntity {
     private String burgerlijkeStaat;
 
     /**
+     * De naam van een partner met BSN zoals die in de BRP stond toen de partner aan het dossier werd gekoppeld.
+     * Alleen voor de dossierslijst, zodat die niet per rij de BRP hoeft te bevragen. {@code null} voor een
+     * partner zonder BSN, of wanneer de BRP de naam niet gaf.
+     *
+     * <p>Valt buiten de optimistic lock: het is een kopie uit de BRP, geen wijziging door een gebruiker.
+     */
+    @OptimisticLock(excluded = true)
+    @Column(name = "brp_naam")
+    private String brpNaam;
+
+    /**
      * De medewerker die de identiteit aan de balie of in een videogesprek heeft gecontroleerd; {@code null}
      * wanneer de partner zich online met DigiD heeft geïdentificeerd.
      */
@@ -93,12 +104,13 @@ public class HuwelijksDossiersPartnerEntity {
      * Alleen via {@link HuwelijksDossierEntity#voegPartnerToe}, dat de volgorde bepaalt.
      */
     HuwelijksDossiersPartnerEntity(HuwelijksDossierEntity dossier, int volgorde, BurgerServiceNummer bsn,
-                                   BuitenlandsPersoonsnummer buitenlandsPersoonsnummer,
+                                   BuitenlandsPersoonsnummer buitenlandsPersoonsnummer, String brpNaam,
                                    String identiteitGecontroleerdDoor) {
         this.dossier = dossier;
         this.volgorde = volgorde;
         this.bsn = bsn;
         this.buitenlandsPersoonsnummer = buitenlandsPersoonsnummer;
+        this.brpNaam = brpNaam;
         this.identiteitGecontroleerdDoor = identiteitGecontroleerdDoor;
         this.identiteitGecontroleerdOp = identiteitGecontroleerdDoor != null ? LocalDateTime.now() : null;
     }
@@ -205,6 +217,14 @@ public class HuwelijksDossiersPartnerEntity {
 
     public void setEmailadres(Emailadres emailadres) {
         this.emailadres = emailadres;
+    }
+
+    public String getBrpNaam() {
+        return brpNaam;
+    }
+
+    public void setBrpNaam(String brpNaam) {
+        this.brpNaam = brpNaam;
     }
 
     public long getVersie() {
