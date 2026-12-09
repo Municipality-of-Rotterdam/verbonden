@@ -3,19 +3,8 @@ ALTER TABLE huwelijksdossiers
 
 ALTER TABLE huwelijksdossiers
     ALTER COLUMN status TYPE VARCHAR(30),
-    ADD COLUMN workflow_status VARCHAR(30) NOT NULL DEFAULT 'NIEUW',
     ADD COLUMN behandelaar VARCHAR(255),
     ADD COLUMN workflow_versie BIGINT NOT NULL DEFAULT 0;
-
-UPDATE huwelijksdossiers
-SET workflow_status = 'GEANNULEERD'
-WHERE status = 'GEANNULEERD';
-
-ALTER TABLE huwelijksdossiers
-    ADD CONSTRAINT huwelijksdossiers_workflow_status_check
-        CHECK (workflow_status IN ('NIEUW', 'TOEGEWEZEN', 'IN_BEHANDELING', 'WACHT_OP_AANVULLING',
-                                   'WACHT_OP_BETALING', 'WACHT_OP_CEREMONIE', 'AKTE_PASSEREN',
-                                   'AKTE_GEPASSEERD', 'GEANNULEERD'));
 
 CREATE TABLE dossier_status (
     id BIGSERIAL PRIMARY KEY,
@@ -33,13 +22,8 @@ UPDATE huwelijksdossiers
 SET status = CASE
     WHEN status = 'CONCEPT' THEN 'CONCEPT'
     WHEN status IN ('GEANNULEERD', 'AFGEWEZEN') THEN 'GEANNULEERD'
-    WHEN workflow_status = 'NIEUW' THEN 'INGEDIEND'
-    ELSE workflow_status
+    ELSE 'INGEDIEND'
 END;
-
-ALTER TABLE huwelijksdossiers
-    DROP CONSTRAINT huwelijksdossiers_workflow_status_check,
-    DROP COLUMN workflow_status;
 
 ALTER TABLE huwelijksdossiers
     ADD CONSTRAINT huwelijksdossiers_status_check

@@ -67,9 +67,7 @@ Statuswijzigingen en toewijzingen worden met actor en kloktijd vastgelegd. Voor 
 actor `burger`, zonder BSN. Bij migratie worden geen historische gebeurtenissen verzonnen.
 Oude afgewezen dossiers worden naar `GEANNULEERD` gemigreerd zodat zij niet opnieuw worden geopend;
 annulering en afwijzing zijn inhoudelijk niet precies hetzelfde. Hun bestaande historie blijft behouden.
-Bij een gemigreerd concept met een bestaande behandelaar blijft die naam behouden. Na indiening blijft
-de status `INGEDIEND` en moet een werkverdeler de bestaande behandelaar bevestigen bij een hertoewijzing
-voordat de behandeling kan beginnen.
+Bij de migratie krijgen bestaande dossiers nog geen behandelaar; de kolom is nieuw.
 
 Rijvergrendeling en een versieveld voorkomen dat gelijktijdige wijzigingen elkaar stilzwijgend overschrijven.
 De trouwlijst toont alleen dossiers met status `WACHT_OP_CEREMONIE`.

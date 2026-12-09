@@ -18,7 +18,7 @@ class DossierStatusMigratieIntegrationTest {
     @Autowired private JdbcTemplate jdbc;
 
     @Test
-    void oudeStatusWordtMetWorkflowVerenigd() {
+    void oudeStatusWordtOmgezetEnNieuweWorkflowveldenZijnLeeg() {
         jdbc.execute("CREATE SCHEMA status_migratie_test");
         jdbc.execute("SET LOCAL search_path TO status_migratie_test");
         jdbc.execute("""
@@ -47,6 +47,8 @@ class DossierStatusMigratieIntegrationTest {
                     .as("%s", status).isEqualTo(verwacht);
         }
         assertThat(jdbc.queryForObject("SELECT count(*) FROM dossier_status", Long.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM huwelijksdossiers "
+                + "WHERE behandelaar IS NOT NULL OR workflow_versie <> 0", Long.class)).isZero();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM information_schema.columns "
                 + "WHERE table_schema = 'status_migratie_test' AND table_name = 'huwelijksdossiers' "
                 + "AND column_name = 'workflow_status'", Integer.class)).isZero();
