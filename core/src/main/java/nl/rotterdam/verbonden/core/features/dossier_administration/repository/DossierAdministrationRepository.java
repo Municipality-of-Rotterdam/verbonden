@@ -51,7 +51,10 @@ public interface DossierAdministrationRepository extends JpaRepository<Huwelijks
             FROM HuwelijksDossierEntity d
             LEFT JOIN HuwelijksDossiersPartnerEntity p1 ON p1.dossier = d AND p1.volgorde = 1
             LEFT JOIN HuwelijksDossiersPartnerEntity p2 ON p2.dossier = d AND p2.volgorde = 2
-            WHERE (:behandelaar IS NULL OR :behandelaar = '' OR d.behandelaar = :behandelaar)
+            WHERE (:behandelaarFilter = 'ALLE_DOSSIERS'
+                OR (:behandelaarFilter = 'GEEN_BEHANDELAAR' AND d.behandelaar IS NULL)
+                OR (:behandelaarFilter = 'ALLE_BEHANDELAARS' AND d.behandelaar IS NOT NULL)
+                OR (:behandelaarFilter = 'SPECIFIEK' AND d.behandelaar = :behandelaar))
               AND (:zoekterm IS NULL OR :zoekterm = ''
                OR EXISTS (SELECT p FROM HuwelijksDossiersPartnerEntity p
                           WHERE p.dossier = d
@@ -62,7 +65,10 @@ public interface DossierAdministrationRepository extends JpaRepository<Huwelijks
             """,
             countQuery = """
             SELECT COUNT(d) FROM HuwelijksDossierEntity d
-            WHERE (:behandelaar IS NULL OR :behandelaar = '' OR d.behandelaar = :behandelaar)
+            WHERE (:behandelaarFilter = 'ALLE_DOSSIERS'
+                OR (:behandelaarFilter = 'GEEN_BEHANDELAAR' AND d.behandelaar IS NULL)
+                OR (:behandelaarFilter = 'ALLE_BEHANDELAARS' AND d.behandelaar IS NOT NULL)
+                OR (:behandelaarFilter = 'SPECIFIEK' AND d.behandelaar = :behandelaar))
               AND (:zoekterm IS NULL OR :zoekterm = ''
                OR EXISTS (SELECT p FROM HuwelijksDossiersPartnerEntity p
                           WHERE p.dossier = d
@@ -71,12 +77,16 @@ public interface DossierAdministrationRepository extends JpaRepository<Huwelijks
                                  OR LOWER(p.gekozenAchternaam) LIKE LOWER(CONCAT('%', :zoekterm, '%'))))
                OR LOWER(CAST(d.uuid AS String)) LIKE LOWER(CONCAT('%', :zoekterm, '%')))
             """)
-    Page<DossierZoekResultaat> search(@Param("zoekterm") String zoekterm, @Param("behandelaar") String behandelaar,
-                                      Pageable pageable);
+    Page<DossierZoekResultaat> search(@Param("zoekterm") String zoekterm,
+                                      @Param("behandelaarFilter") String behandelaarFilter,
+                                      @Param("behandelaar") String behandelaar, Pageable pageable);
 
     @Query("""
             SELECT COUNT(d) FROM HuwelijksDossierEntity d
-            WHERE (:behandelaar IS NULL OR :behandelaar = '' OR d.behandelaar = :behandelaar)
+            WHERE (:behandelaarFilter = 'ALLE_DOSSIERS'
+                OR (:behandelaarFilter = 'GEEN_BEHANDELAAR' AND d.behandelaar IS NULL)
+                OR (:behandelaarFilter = 'ALLE_BEHANDELAARS' AND d.behandelaar IS NOT NULL)
+                OR (:behandelaarFilter = 'SPECIFIEK' AND d.behandelaar = :behandelaar))
               AND (:zoekterm IS NULL OR :zoekterm = ''
                OR EXISTS (SELECT p FROM HuwelijksDossiersPartnerEntity p
                           WHERE p.dossier = d
@@ -85,5 +95,7 @@ public interface DossierAdministrationRepository extends JpaRepository<Huwelijks
                                  OR LOWER(p.gekozenAchternaam) LIKE LOWER(CONCAT('%', :zoekterm, '%'))))
                OR LOWER(CAST(d.uuid AS String)) LIKE LOWER(CONCAT('%', :zoekterm, '%')))
             """)
-    long countByZoekterm(@Param("zoekterm") String zoekterm, @Param("behandelaar") String behandelaar);
+    long countByZoekterm(@Param("zoekterm") String zoekterm,
+                         @Param("behandelaarFilter") String behandelaarFilter,
+                         @Param("behandelaar") String behandelaar);
 }

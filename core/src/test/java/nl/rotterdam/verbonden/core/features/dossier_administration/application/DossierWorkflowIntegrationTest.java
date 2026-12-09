@@ -70,10 +70,56 @@ class DossierWorkflowIntegrationTest {
         intake.dienIn(b);
         workflow.wijsToe(List.of(new ToewijzingDto(a, "100", null), new ToewijzingDto(b, "200", null)));
         assertThat(workflow.findBehandelaars()).contains("100", "200");
-        assertThat(workflow.search("", "100", PageRequest.of(0, 20)).getContent())
+        assertThat(workflow.search("", BehandelaarFilter.SPECIFIEK, "100", PageRequest.of(0, 20)).getContent())
                 .extracting(ListDossierDto::dossierId).containsExactly(a);
-        assertThat(workflow.count("", "100")).isEqualTo(1);
-        assertThat(workflow.search(b.toString(), "100", PageRequest.of(0, 20))).isEmpty();
+        assertThat(workflow.count("", BehandelaarFilter.SPECIFIEK, "100")).isEqualTo(1);
+        assertThat(workflow.search(b.toString(), BehandelaarFilter.SPECIFIEK, "100", PageRequest.of(0, 20))).isEmpty();
+    }
+
+    @Test
+    void behandelaarFilterModesAreExactAndKeepPaginationCountsConsistent() {
+        String zoekterm = "9999";
+        long alleVoor = workflow.count(zoekterm, BehandelaarFilter.ALLE_DOSSIERS, null);
+        long geenVoor = workflow.count(zoekterm, BehandelaarFilter.GEEN_BEHANDELAAR, null);
+        long toegewezenVoor = workflow.count(zoekterm, BehandelaarFilter.ALLE_BEHANDELAARS, null);
+        long sentinelVoor = workflow.count(zoekterm, BehandelaarFilter.SPECIFIEK, "ALLE_DOSSIERS");
+        long geenSentinelVoor = workflow.count(zoekterm, BehandelaarFilter.SPECIFIEK, "GEEN_BEHANDELAAR");
+
+        testData.maakBeschikbaarheidVoorKleinHuwelijk();
+        UUID alleDossiersId = ingediendDossier("999900006", "999900018");
+        UUID geenBehandelaarId = ingediendDossier("999900031", "999900043");
+        UUID specifiekId = ingediendDossier("999900055", "999900067");
+        UUID onbehandeldId = ingediendDossier("999900079", "999900080");
+        workflow.wijsToe(List.of(
+                new ToewijzingDto(alleDossiersId, "ALLE_DOSSIERS", null),
+                new ToewijzingDto(geenBehandelaarId, "GEEN_BEHANDELAAR", null),
+                new ToewijzingDto(specifiekId, "SPECIFIEK", null)));
+
+        assertThat(workflow.count(zoekterm, BehandelaarFilter.ALLE_DOSSIERS, null)).isEqualTo(alleVoor + 4);
+        assertThat(workflow.count(zoekterm, BehandelaarFilter.GEEN_BEHANDELAAR, null)).isEqualTo(geenVoor + 1);
+        assertThat(workflow.count(zoekterm, BehandelaarFilter.ALLE_BEHANDELAARS, null)).isEqualTo(toegewezenVoor + 3);
+        assertThat(workflow.count(zoekterm, BehandelaarFilter.SPECIFIEK, "ALLE_DOSSIERS")).isEqualTo(sentinelVoor + 1);
+        assertThat(workflow.count(zoekterm, BehandelaarFilter.SPECIFIEK, "GEEN_BEHANDELAAR"))
+                .isEqualTo(geenSentinelVoor + 1);
+
+        var firstPage = workflow.search(zoekterm, BehandelaarFilter.ALLE_DOSSIERS, null, PageRequest.of(0, 2));
+        var secondPage = workflow.search(zoekterm, BehandelaarFilter.ALLE_DOSSIERS, null, PageRequest.of(1, 2));
+        assertThat(firstPage.getTotalElements()).isEqualTo(workflow.count(zoekterm, BehandelaarFilter.ALLE_DOSSIERS, null));
+        assertThat(secondPage.getTotalElements()).isEqualTo(firstPage.getTotalElements());
+        assertThat(firstPage.getContent()).hasSize(2);
+        assertThat(secondPage.getContent()).hasSize(2);
+        assertThat(firstPage.getContent()).extracting(ListDossierDto::dossierId)
+                .doesNotContainAnyElementsOf(secondPage.getContent().stream().map(ListDossierDto::dossierId).toList());
+
+        assertThat(workflow.search(alleDossiersId.toString(), BehandelaarFilter.SPECIFIEK, "ALLE_DOSSIERS",
+                PageRequest.of(0, 20)).getContent()).extracting(ListDossierDto::dossierId).containsExactly(alleDossiersId);
+        assertThat(workflow.search(geenBehandelaarId.toString(), BehandelaarFilter.SPECIFIEK, "GEEN_BEHANDELAAR",
+                PageRequest.of(0, 20)).getContent()).extracting(ListDossierDto::dossierId).containsExactly(geenBehandelaarId);
+        assertThat(workflow.search(specifiekId.toString(), BehandelaarFilter.ALLE_BEHANDELAARS, null,
+                PageRequest.of(0, 20)).getContent()).extracting(ListDossierDto::dossierId).containsExactly(specifiekId);
+        assertThat(workflow.search(onbehandeldId.toString(), BehandelaarFilter.GEEN_BEHANDELAAR, null,
+                PageRequest.of(0, 20)).getContent()).extracting(ListDossierDto::dossierId).containsExactly(onbehandeldId);
+        assertThat(workflow.count(specifiekId.toString(), BehandelaarFilter.SPECIFIEK, "ALLE_DOSSIERS")).isZero();
     }
 
     @Test
@@ -208,6 +254,12 @@ class DossierWorkflowIntegrationTest {
 
     private UUID ingediendDossier() {
         UUID id = testData.maakCompleetDossier();
+        intake.dienIn(id);
+        return id;
+    }
+
+    private UUID ingediendDossier(String bsn1, String bsn2) {
+        UUID id = testData.maakCompleetDossier(new BurgerServiceNummer(bsn1), new BurgerServiceNummer(bsn2));
         intake.dienIn(id);
         return id;
     }

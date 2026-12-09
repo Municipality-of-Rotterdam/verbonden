@@ -10,8 +10,8 @@ import java.util.UUID;
 
 public interface DossierWorkflowService {
     WorkflowDto findWorkflow(UUID id);
-    Page<ListDossierDto> search(String zoekterm, String behandelaar, Pageable pageable);
-    long count(String zoekterm, String behandelaar);
+    Page<ListDossierDto> search(String zoekterm, BehandelaarFilter filter, String behandelaar, Pageable pageable);
+    long count(String zoekterm, BehandelaarFilter filter, String behandelaar);
     List<String> findBehandelaars();
 
     /**

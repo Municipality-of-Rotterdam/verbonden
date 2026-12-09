@@ -1,6 +1,7 @@
 package nl.rotterdam.verbonden.core.features.dossier_administration.ui;
 
 import nl.rotterdam.verbonden.core.features.dossier_administration.application.DossierWorkflowService;
+import nl.rotterdam.verbonden.core.administration_common.RdFormFieldSelect;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ToewijzingDto;
 import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
@@ -151,11 +152,66 @@ class DossierWorkflowPaginaTest extends BaseWicketTest {
     }
 
     @Test
+    void overzicht_filtertOpBehandelaarEnToontStandaardAlleDossiers() {
+        UUID toegewezen = ingediendDossier();
+        UUID andereBehandelaar = tweedeDossier();
+        UUID zonderBehandelaar = testData.maakConceptDossier(new BurgerServiceNummer("999990020"));
+        workflowService.wijsToe(List.of(new ToewijzingDto(toegewezen, "beheerder", null)));
+        workflowService.wijsToe(List.of(new ToewijzingDto(andereBehandelaar, "collega", null)));
+
+        tester.startPage(DossierAdministrationPage.class);
+        assertThat(tester.getLastResponseAsString()).contains(toegewezen.toString(), andereBehandelaar.toString(),
+                zonderBehandelaar.toString(), "- alle dossiers -", "- geen behandelaar -",
+                "- alle behandelaars -", "beheerder", "collega")
+                .containsPattern("<option(?=[^>]*value=\"ALLE_DOSSIERS\")(?=[^>]*selected)[^>]*>");
+        assertPaginaSerialiseerbaar();
+
+        kiesBehandelaarFilter(1);
+        assertThat(tester.getLastResponseAsString()).contains(zonderBehandelaar.toString())
+                .doesNotContain(toegewezen.toString(), andereBehandelaar.toString());
+
+        kiesBehandelaarFilter(2);
+        assertThat(tester.getLastResponseAsString()).contains(toegewezen.toString(), andereBehandelaar.toString())
+                .doesNotContain(zonderBehandelaar.toString());
+
+        kiesBehandelaarFilter(3);
+        assertThat(tester.getLastResponseAsString()).contains(toegewezen.toString())
+                .doesNotContain(zonderBehandelaar.toString(), andereBehandelaar.toString());
+
+        kiesBehandelaarFilter(0);
+        assertThat(tester.getLastResponseAsString()).contains(toegewezen.toString(), andereBehandelaar.toString(),
+                zonderBehandelaar.toString());
+    }
+
+    @Test
+    void overzicht_filterwijzigingZetPagineringTerug() {
+        ingediendDossier();
+        tweedeDossier();
+        DossierAdministrationPage pagina = tester.startPage(DossierAdministrationPage.class);
+        DataTable<?, ?> tabel = (DataTable<?, ?>) tester.getComponentFromLastRenderedPage(pad("dossierTable"));
+        tabel.setItemsPerPage(1);
+        tabel.setCurrentPage(1);
+        tester.startPage(pagina);
+        assertThat(tabel.getCurrentPage()).isEqualTo(1);
+        kiesBehandelaarFilter(1);
+        assertThat(tabel.getCurrentPage()).isZero();
+    }
+
+    private void kiesBehandelaarFilter(int index) {
+        FormTester form = formTester("zoekForm");
+        form.select(veld("zoekForm", "behandelaarFilter"), index);
+        zelfdeOorsprong();
+        tester.executeAjaxEvent(((RdFormFieldSelect<?>) tester.getComponentFromLastRenderedPage(
+                pad("behandelaarFilter"))).getInput(), "change");
+    }
+
+    @Test
     void overzicht_filterEnBatchToewijzen() {
         UUID eerste = ingediendDossier();
         UUID tweede = tweedeDossier();
         tester.startPage(DossierAdministrationPage.class);
-        assertThat(tester.getLastResponseAsString()).contains("Alle behandelaars", "Status")
+        assertThat(tester.getLastResponseAsString()).contains("- alle dossiers -", "- geen behandelaar -",
+                        "- alle behandelaars -", "Status", "utrecht-select")
                 .doesNotContain("Werkstatus");
 
         FormTester form = formTester("actiesForm");
@@ -231,9 +287,10 @@ class DossierWorkflowPaginaTest extends BaseWicketTest {
         form.submit("toewijzing:toekennen");
         assertThat(tester.getLastResponseAsString()).contains("Bevestig de volledige toewijzing");
         FormTester zoek = formTester("zoekForm");
-        zoek.select("behandelaarFilter", 0);
+        zoek.select(veld("zoekForm", "behandelaarFilter"), 1);
         zelfdeOorsprong();
-        tester.executeAjaxEvent(pad("behandelaarFilter"), "change");
+        tester.executeAjaxEvent(((RdFormFieldSelect<?>) tester.getComponentFromLastRenderedPage(
+                pad("behandelaarFilter"))).getInput(), "change");
         assertThat(tester.getLastRenderedPage().get(pad("bevestiging")).isVisibleInHierarchy()).isFalse();
         assertThat(workflowService.findWorkflow(dossier).behandelaar()).isEqualTo("eerste");
     }

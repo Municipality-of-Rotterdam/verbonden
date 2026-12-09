@@ -11,9 +11,9 @@
     <p><a wicket:id="nieuwDossierLink" class="utrecht-button utrecht-button--primary-action">Nieuw dossier (balie of video)</a></p>
 
     <div wicket:id="feedback"></div>
-    <form wicket:id="zoekForm" class="d-flex gap-2 mb-3">
+    <form wicket:id="zoekForm" class="d-flex flex-wrap align-items-end gap-2 mb-3">
         <input wicket:id="zoektermVeld" type="text" class="utrecht-textbox" placeholder="Zoek op dossier-ID, BSN, persoonsnummer of achternaam"/>
-        <label>Behandelaar <select wicket:id="behandelaarFilter" class="utrecht-select"></select></label>
+        <div wicket:id="behandelaarFilter"><select wicket:id="input"></select></div>
         <button wicket:id="zoekButton" type="submit" class="utrecht-button utrecht-button--primary-action">Zoeken</button>
     </form>
 

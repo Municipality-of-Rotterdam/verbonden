@@ -1,7 +1,9 @@
 package nl.rotterdam.verbonden.core.features.dossier_administration.ui;
 
 import nl.rotterdam.verbonden.core.administration_common.AdministrationBasePage;
+import nl.rotterdam.verbonden.core.administration_common.RdFormFieldSelect;
 import nl.rotterdam.verbonden.core.features.dossier_administration.application.DossierWorkflowService;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.BehandelaarFilter;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierDto;
 import nl.rotterdam.nl_design_system.wicket.components.button.RdAjaxButton;
 import nl.rotterdam.nl_design_system.wicket.components.table.RdDataTable;
@@ -18,7 +20,7 @@ import org.apache.wicket.extensions.markup.html.repeater.util.SortableDataProvid
 import org.apache.wicket.markup.html.basic.Label;
 import org.apache.wicket.markup.html.form.Form;
 import org.apache.wicket.markup.html.form.CheckBox;
-import org.apache.wicket.markup.html.form.DropDownChoice;
+import org.apache.wicket.markup.html.form.LambdaChoiceRenderer;
 import org.apache.wicket.markup.html.form.TextField;
 import org.apache.wicket.markup.html.link.BookmarkablePageLink;
 import org.apache.wicket.markup.html.panel.FeedbackPanel;
@@ -33,6 +35,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 
+import java.io.Serializable;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -50,17 +53,14 @@ public class DossierAdministrationPage extends AdministrationBasePage {
     private static final DateTimeFormatter DATUM_TIJD_FORMATTER = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm");
 
     private final Model<String> zoektermModel = Model.of("");
-    private final Model<String> behandelaarModel = Model.of();
+    private final Model<FilterOptie> behandelaarModel = Model.of(
+            new FilterOptie(BehandelaarFilter.ALLE_DOSSIERS, null, "- alle dossiers -"));
     private final ListModel<UUID> geselecteerdeDossiers = new ListModel<>(new ArrayList<>());
 
     private final RdDataTable<ListDossierDto, String> dossierTable;
     private WorkflowToewijzingPanel toewijzing;
 
     public DossierAdministrationPage() {
-        String eigenId = currentUserProvider.getCurrentUser().getUserId();
-        if (workflowService.findBehandelaars().contains(eigenId)) {
-            behandelaarModel.setObject(eigenId);
-        }
         dossierTable = buildDossierTable();
         dossierTable.setOutputMarkupId(true);
 
@@ -73,15 +73,19 @@ public class DossierAdministrationPage extends AdministrationBasePage {
             }
         });
         zoekForm.add(zoektermVeld);
-        DropDownChoice<String> behandelaarFilter = new DropDownChoice<>("behandelaarFilter", behandelaarModel,
-                LoadableDetachableModel.of(() -> workflowService.findBehandelaars())) {
-            @Override
-            protected String getNullValidDisplayValue() {
-                return "Alle behandelaars";
-            }
-        };
-        behandelaarFilter.setNullValid(true);
-        behandelaarFilter.add(new AjaxFormComponentUpdatingBehavior("change") {
+        RdFormFieldSelect<FilterOptie> behandelaarFilter = new RdFormFieldSelect<>("behandelaarFilter",
+                behandelaarModel, Model.of("Behandelaar"),
+                LoadableDetachableModel.of(() -> {
+                    List<FilterOptie> opties = new ArrayList<>();
+                    opties.add(new FilterOptie(BehandelaarFilter.ALLE_DOSSIERS, null, "- alle dossiers -"));
+                    opties.add(new FilterOptie(BehandelaarFilter.GEEN_BEHANDELAAR, null, "- geen behandelaar -"));
+                    opties.add(new FilterOptie(BehandelaarFilter.ALLE_BEHANDELAARS, null, "- alle behandelaars -"));
+                    workflowService.findBehandelaars().forEach(naam ->
+                            opties.add(new FilterOptie(BehandelaarFilter.SPECIFIEK, naam, naam)));
+                    return opties;
+                }),
+                new LambdaChoiceRenderer<>(FilterOptie::label, FilterOptie::id));
+        behandelaarFilter.getInput().add(new AjaxFormComponentUpdatingBehavior("change") {
             @Override
             protected void onUpdate(AjaxRequestTarget target) {
                 selectieWissen(target);
@@ -241,13 +245,15 @@ public class DossierAdministrationPage extends AdministrationBasePage {
                 PageRequest pageRequest = PageRequest.of(pageNumber, pageSize,
                         Sort.by(direction, sortProperty));
                 Page<ListDossierDto> page = workflowService.search(
-                        zoektermModel.getObject(), behandelaarModel.getObject(), pageRequest);
+                        zoektermModel.getObject(), behandelaarModel.getObject().filter(),
+                        behandelaarModel.getObject().behandelaar(), pageRequest);
                 return page.iterator();
             }
 
             @Override
             public long size() {
-                return workflowService.count(zoektermModel.getObject(), behandelaarModel.getObject());
+                return workflowService.count(zoektermModel.getObject(), behandelaarModel.getObject().filter(),
+                        behandelaarModel.getObject().behandelaar());
             }
 
             @Override
@@ -258,6 +264,12 @@ public class DossierAdministrationPage extends AdministrationBasePage {
         provider.setSort("aangemaaktOp", SortOrder.DESCENDING);
 
         return new RdDataTable<>("dossierTable", columns, provider, 20);
+    }
+
+    private record FilterOptie(BehandelaarFilter filter, String behandelaar, String label) implements Serializable {
+        String id() {
+            return filter.name() + (behandelaar == null ? "" : ":" + behandelaar);
+        }
     }
 
     private final class SelectieFragment extends Fragment {

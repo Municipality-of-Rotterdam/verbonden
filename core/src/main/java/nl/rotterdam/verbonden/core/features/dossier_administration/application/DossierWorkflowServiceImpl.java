@@ -57,15 +57,15 @@ class DossierWorkflowServiceImpl implements DossierWorkflowService {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<ListDossierDto> search(String zoekterm, String behandelaar, Pageable pageable) {
-        return dossiers.search(zoekterm == null ? "" : zoekterm, behandelaar, pageable)
+    public Page<ListDossierDto> search(String zoekterm, BehandelaarFilter filter, String behandelaar, Pageable pageable) {
+        return dossiers.search(zoekterm == null ? "" : zoekterm, filter.name(), behandelaar, pageable)
                 .map(lijstMapper::naarListDto);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public long count(String zoekterm, String behandelaar) {
-        return dossiers.countByZoekterm(zoekterm == null ? "" : zoekterm, behandelaar);
+    public long count(String zoekterm, BehandelaarFilter filter, String behandelaar) {
+        return dossiers.countByZoekterm(zoekterm == null ? "" : zoekterm, filter.name(), behandelaar);
     }
 
     @Override

@@ -9,6 +9,7 @@ import nl.rotterdam.verbonden.core.persistence.BetaalmutatieEntity;
 import nl.rotterdam.verbonden.core.persistence.BetalingEntity;
 import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.BestandNietToegestaanException;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.BehandelaarFilter;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ChangeCeremonieDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ChangeExtrasDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ChangePartnerDto;
@@ -141,14 +142,16 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
     @Override
     @Transactional(readOnly = true)
     public Page<ListDossierDto> search(String zoekterm, Pageable pageable) {
-        return dossierAdministrationRepository.search(zoekterm == null ? "" : zoekterm, null, pageable)
+        return dossierAdministrationRepository.search(zoekterm == null ? "" : zoekterm,
+                        BehandelaarFilter.ALLE_DOSSIERS.name(), null, pageable)
                 .map(lijstMapper::naarListDto);
     }
 
     @Override
     @Transactional(readOnly = true)
     public long count(String zoekterm) {
-        return dossierAdministrationRepository.countByZoekterm(zoekterm == null ? "" : zoekterm, null);
+        return dossierAdministrationRepository.countByZoekterm(zoekterm == null ? "" : zoekterm,
+                BehandelaarFilter.ALLE_DOSSIERS.name(), null);
     }
 
     @Override
