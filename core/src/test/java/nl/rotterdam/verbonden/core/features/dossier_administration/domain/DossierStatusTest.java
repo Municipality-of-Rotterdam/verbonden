@@ -8,6 +8,8 @@ import java.util.Map;
 import java.util.Set;
 
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import static nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus.*;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -26,8 +28,7 @@ class DossierStatusTest {
                 WACHT_OP_BETALING, EnumSet.of(TOEGEWEZEN, IN_BEHANDELING, WACHT_OP_AANVULLING, WACHT_OP_CEREMONIE, GEANNULEERD),
                 WACHT_OP_CEREMONIE, EnumSet.of(TOEGEWEZEN, IN_BEHANDELING, WACHT_OP_AANVULLING, WACHT_OP_BETALING, AKTE_PASSEREN, GEANNULEERD),
                 AKTE_PASSEREN, EnumSet.of(AKTE_GEPASSEERD),
-                AKTE_GEPASSEERD, EnumSet.of(TOEGEWEZEN, IN_BEHANDELING, WACHT_OP_AANVULLING,
-                        WACHT_OP_BETALING, WACHT_OP_CEREMONIE, AKTE_PASSEREN, GEANNULEERD),
+                AKTE_GEPASSEERD, EnumSet.noneOf(DossierStatus.class),
                 GEANNULEERD, EnumSet.noneOf(DossierStatus.class));
         assertThat(toegestaan.keySet()).containsExactlyInAnyOrder(values());
         for (DossierStatus bron : values()) {
@@ -70,18 +71,15 @@ class DossierStatusTest {
     }
 
 
-    @Test
-    void betaalmutatiesZijnAlleenBijActieveIngediendeDossiersMogelijk() {
-        Arrays.stream(values())
-                .filter(status -> status != CONCEPT && status != GEANNULEERD)
-                .forEach(status -> {assertThat(status.isBetaalmutatieMogelijk())
-                    .as("Betaalmutatie mogelijk voor %s", status);
-                });
-        Arrays.stream(values())
-                .filter(status -> status == CONCEPT || status == GEANNULEERD)
-                .forEach(status -> {assertThat(!status.isBetaalmutatieMogelijk())
-                        .as("Betaalmutatie niet mogelijk voor %s", status);
-                });
+    @ParameterizedTest
+    @EnumSource(value = DossierStatus.class, names = {"CONCEPT", "GEANNULEERD", "AKTE_GEPASSEERD"}, mode = EnumSource.Mode.EXCLUDE)
+    void betaalmutatiesZijnAlleenBijActieveIngediendeDossiersMogelijk(DossierStatus status) {
+        assertThat(status.isBetaalmutatieMogelijk()).as("Betaalmutatie mogelijk voor %s", status);
+    }
 
+    @ParameterizedTest
+    @EnumSource(value = DossierStatus.class, names = {"CONCEPT", "GEANNULEERD", "AKTE_GEPASSEERD"}, mode = EnumSource.Mode.INCLUDE)
+    void betaalmutatiesZijnBijAndereIngediendeDossiersNietMogelijk(DossierStatus status) {
+        assertThat(!status.isBetaalmutatieMogelijk()).as("Betaalmutatie niet mogelijk voor %s", status);
     }
 }

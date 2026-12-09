@@ -42,8 +42,7 @@ public enum DossierStatus {
             WACHT_OP_CEREMONIE, Set.of(TOEGEWEZEN, IN_BEHANDELING, WACHT_OP_AANVULLING,
                     WACHT_OP_BETALING, AKTE_PASSEREN, GEANNULEERD),
             AKTE_PASSEREN, Set.of(AKTE_GEPASSEERD),
-            AKTE_GEPASSEERD, Set.of(TOEGEWEZEN, IN_BEHANDELING, WACHT_OP_AANVULLING,
-                    WACHT_OP_BETALING, WACHT_OP_CEREMONIE, AKTE_PASSEREN, GEANNULEERD),
+            AKTE_GEPASSEERD, Set.of(),
             GEANNULEERD, Set.of());
 
     private final String label;

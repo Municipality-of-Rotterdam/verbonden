@@ -320,7 +320,7 @@ class OnlineBetalenIntegrationTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = DossierStatus.class, names = {"CONCEPT", "GEANNULEERD"}, mode = EnumSource.Mode.EXCLUDE)
+    @EnumSource(value = DossierStatus.class, names = {"CONCEPT", "GEANNULEERD", "AKTE_GEPASSEERD"}, mode = EnumSource.Mode.EXCLUDE)
     @WithMockUser(username = "beheerder", roles = Roles.BEHEER)
     void betaalmutatie_blijftTeBetalenBijAlleIngediendeStatussen(DossierStatus status) {
         UUID dossierId = ingediendDossier();

@@ -244,7 +244,7 @@ class BetalingRetourPageTest extends BaseWicketTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = DossierStatus.class, names = {"CONCEPT", "GEANNULEERD"}, mode = EnumSource.Mode.EXCLUDE)
+    @EnumSource(value = DossierStatus.class, names = {"CONCEPT", "GEANNULEERD", "AKTE_GEPASSEERD"}, mode = EnumSource.Mode.EXCLUDE)
     @WithMockUser(username = "999990020", roles = "BEHEER")
     void betalingVanMutatie_terugkeerWerktBijAlleIngediendeStatussen(DossierStatus status) {
         UUID dossierId = ingediendDossier();
