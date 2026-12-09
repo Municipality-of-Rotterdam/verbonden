@@ -1,6 +1,6 @@
 <wicket:panel xmlns:wicket="http://wicket.apache.org">
-    <div class="d-flex gap-2 align-items-center my-3">
-        <label>Medewerkernummer <input wicket:id="behandelaar" type="text" class="utrecht-textbox"/></label>
+    <div class="d-flex flex-wrap gap-2 align-items-end my-3">
+        <div wicket:id="behandelaar" class="col-12 col-sm-8 col-md-5 col-lg-3"></div>
         <button wicket:id="toekennen" type="submit" class="utrecht-button utrecht-button--primary-action">Toekennen</button>
     </div>
     <div wicket:id="bevestiging" role="alert">

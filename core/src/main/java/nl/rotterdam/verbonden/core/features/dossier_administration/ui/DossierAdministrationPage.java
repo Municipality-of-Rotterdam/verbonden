@@ -6,6 +6,7 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.application.D
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.BehandelaarFilter;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierDto;
 import nl.rotterdam.nl_design_system.wicket.components.button.RdAjaxButton;
+import nl.rotterdam.nl_design_system.wicket.components.form_field_text_input.RdFormFieldTextInput;
 import nl.rotterdam.nl_design_system.wicket.components.table.RdDataTable;
 import nl.rotterdam.verbonden.core.identity.Roles;
 import nl.rotterdam.verbonden.core.identity.CurrentUserProvider;
@@ -21,7 +22,6 @@ import org.apache.wicket.markup.html.basic.Label;
 import org.apache.wicket.markup.html.form.Form;
 import org.apache.wicket.markup.html.form.CheckBox;
 import org.apache.wicket.markup.html.form.LambdaChoiceRenderer;
-import org.apache.wicket.markup.html.form.TextField;
 import org.apache.wicket.markup.html.link.BookmarkablePageLink;
 import org.apache.wicket.markup.html.panel.FeedbackPanel;
 import org.apache.wicket.markup.html.panel.Fragment;
@@ -65,13 +65,15 @@ public class DossierAdministrationPage extends AdministrationBasePage {
         dossierTable.setOutputMarkupId(true);
 
         Form<?> zoekForm = new Form<>("zoekForm");
-        TextField<String> zoektermVeld = new TextField<>("zoektermVeld", zoektermModel);
-        zoektermVeld.add(new AjaxFormComponentUpdatingBehavior("change") {
+        RdFormFieldTextInput<String> zoektermVeld = new RdFormFieldTextInput<>("zoektermVeld", zoektermModel,
+                Model.of("Zoeken"),
+                Model.of("Zoek op dossier-ID, BSN, persoonsnummer of achternaam"));
+        zoektermVeld.withTextInput((textField, formField) -> textField.add(new AjaxFormComponentUpdatingBehavior("change") {
             @Override
             protected void onUpdate(AjaxRequestTarget target) {
                 selectieWissen(target);
             }
-        });
+        }));
         zoekForm.add(zoektermVeld);
         RdFormFieldSelect<FilterOptie> behandelaarFilter = new RdFormFieldSelect<>("behandelaarFilter",
                 behandelaarModel, Model.of("Behandelaar"),

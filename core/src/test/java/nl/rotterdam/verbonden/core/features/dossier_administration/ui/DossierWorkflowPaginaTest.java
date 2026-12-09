@@ -9,6 +9,7 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus
 import nl.rotterdam.verbonden.core.identity.Roles;
 import nl.rotterdam.verbonden.core.integration_test.BaseWicketTest;
 import nl.rotterdam.verbonden.core.integration_test.CompleetDossierTestData;
+import nl.rotterdam.nl_design_system.wicket.components.form_field_text_input.RdFormFieldTextInput;
 import org.apache.wicket.Component;
 import org.apache.wicket.markup.html.form.CheckBox;
 import org.apache.wicket.extensions.markup.html.repeater.data.table.DataTable;
@@ -123,7 +124,7 @@ class DossierWorkflowPaginaTest extends BaseWicketTest {
         detail(id);
         toewijzen("tweede");
         FormTester bevestig = formTester("workflowForm");
-        bevestig.setValue("toewijzing:behandelaar", "derde");
+        bevestig.setValue(veld("workflowForm", "behandelaar"), "derde");
         zelfdeOorsprong();
         bevestig.submit(relatief("workflowForm", pad("bevestigen")));
         assertThat(workflowService.findWorkflow(id).behandelaar()).isEqualTo("eerste");
@@ -144,9 +145,9 @@ class DossierWorkflowPaginaTest extends BaseWicketTest {
         testData.maakConceptDossier();
         tester.startPage(DossierAdministrationPage.class);
         FormTester zoek = formTester("zoekForm");
-        zoek.setValue("zoektermVeld", "999990020");
+        zoek.setValue(veld("zoekForm", "zoektermVeld"), "999990020");
         zelfdeOorsprong();
-        tester.executeAjaxEvent(pad("zoektermVeld"), "change");
+        tester.executeAjaxEvent(tekstveld("zoektermVeld"), "change");
         assertThat(tester.getLastResponseAsString()).contains("dossierTable")
                 .doesNotContain("bevestiging", "toewijzing:behandelaar");
     }
@@ -220,7 +221,7 @@ class DossierWorkflowPaginaTest extends BaseWicketTest {
                 form.setValue(relatief("actiesForm", check.getPageRelativePath()), true);
             }
         });
-        form.setValue("toewijzing:behandelaar", "beheerder");
+        form.setValue(veld("actiesForm", "behandelaar"), "beheerder");
         zelfdeOorsprong();
         form.submit("toewijzing:toekennen");
         assertThat(workflowService.findWorkflow(eerste).behandelaar()).isEqualTo("beheerder");
@@ -241,7 +242,7 @@ class DossierWorkflowPaginaTest extends BaseWicketTest {
         tester.startPage(pagina);
         kiesEersteZichtbareDossier(true);
         FormTester form = formTester("actiesForm");
-        form.setValue("toewijzing:behandelaar", "beheerder");
+        form.setValue(veld("actiesForm", "behandelaar"), "beheerder");
         form.setValue(relatief("actiesForm", pad("selecteer")), true);
         zelfdeOorsprong();
         form.submit("toewijzing:toekennen");
@@ -262,7 +263,7 @@ class DossierWorkflowPaginaTest extends BaseWicketTest {
                 form.setValue(relatief("actiesForm", check.getPageRelativePath()), true);
             }
         });
-        form.setValue("toewijzing:behandelaar", "nieuwe");
+        form.setValue(veld("actiesForm", "behandelaar"), "nieuwe");
         zelfdeOorsprong();
         form.submit("toewijzing:toekennen");
         assertThat(tester.getLastResponseAsString()).contains(eerste.toString(), tweede.toString(),
@@ -282,7 +283,7 @@ class DossierWorkflowPaginaTest extends BaseWicketTest {
         tester.startPage(DossierAdministrationPage.class);
         FormTester form = formTester("actiesForm");
         form.setValue(relatief("actiesForm", pad("selecteer")), true);
-        form.setValue("toewijzing:behandelaar", "nieuwe");
+        form.setValue(veld("actiesForm", "behandelaar"), "nieuwe");
         zelfdeOorsprong();
         form.submit("toewijzing:toekennen");
         assertThat(tester.getLastResponseAsString()).contains("Bevestig de volledige toewijzing");
@@ -293,6 +294,38 @@ class DossierWorkflowPaginaTest extends BaseWicketTest {
                 pad("behandelaarFilter"))).getInput(), "change");
         assertThat(tester.getLastRenderedPage().get(pad("bevestiging")).isVisibleInHierarchy()).isFalse();
         assertThat(workflowService.findWorkflow(dossier).behandelaar()).isEqualTo("eerste");
+    }
+
+    @Test
+    void overzicht_wijzigingMedewerkernummerLaatBevestigingVervallen() {
+        UUID dossier = ingediendDossier();
+        workflowService.wijsToe(List.of(new ToewijzingDto(dossier, "eerste", null)));
+        workflowService.wijzigStatus(dossier, DossierStatus.IN_BEHANDELING);
+        tester.startPage(DossierAdministrationPage.class);
+        FormTester form = formTester("actiesForm");
+        form.setValue(relatief("actiesForm", pad("selecteer")), true);
+        form.setValue(veld("actiesForm", "behandelaar"), "nieuwe");
+        zelfdeOorsprong();
+        form.submit("toewijzing:toekennen");
+        assertThat(tester.getLastRenderedPage().get(pad("bevestiging")).isVisibleInHierarchy()).isTrue();
+        FormTester wijzig = formTester("actiesForm");
+        wijzig.setValue(veld("actiesForm", "behandelaar"), "andere");
+        zelfdeOorsprong();
+        tester.executeAjaxEvent(tekstveld("behandelaar"), "change");
+        assertThat(tester.getLastRenderedPage().get(pad("bevestiging")).isVisibleInHierarchy()).isFalse();
+        assertThat(workflowService.findWorkflow(dossier).behandelaar()).isEqualTo("eerste");
+    }
+
+    @Test
+    void overzicht_zoekveldEnMedewerkernummerHebbenGekoppeldLabelZonderInlineStyle() {
+        ingediendDossier();
+        tester.startPage(DossierAdministrationPage.class);
+        String html = tester.getLastResponseAsString();
+        for (String veld : List.of("zoektermVeld", "behandelaar")) {
+            String inputId = tekstveld(veld).getMarkupId();
+            assertThat(html).contains("for=\"" + inputId + "\"").contains("id=\"" + inputId + "\"");
+        }
+        assertThat(html).contains("Zoeken", "Medewerkernummer").doesNotContain("style=\"");
     }
 
     @Test
@@ -311,7 +344,7 @@ class DossierWorkflowPaginaTest extends BaseWicketTest {
         assertThat(checks).hasSize(2);
         FormTester form = formTester("actiesForm");
         checks.forEach(path -> form.setValue(path, true));
-        form.setValue("toewijzing:behandelaar", "nieuwe");
+        form.setValue(veld("actiesForm", "behandelaar"), "nieuwe");
         zelfdeOorsprong();
         form.submit("toewijzing:toekennen");
 
@@ -359,7 +392,7 @@ class DossierWorkflowPaginaTest extends BaseWicketTest {
 
     private void toewijzen(String medewerker) {
         FormTester form = formTester("workflowForm");
-        form.setValue("toewijzing:behandelaar", medewerker);
+        form.setValue(veld("workflowForm", "behandelaar"), medewerker);
         zelfdeOorsprong();
         form.submit("toewijzing:toekennen");
     }
@@ -375,6 +408,10 @@ class DossierWorkflowPaginaTest extends BaseWicketTest {
                 visit.stop(component.getPageRelativePath());
             }
         });
+    }
+
+    private Component tekstveld(String id) {
+        return ((RdFormFieldTextInput<?>) tester.getComponentFromLastRenderedPage(pad(id))).getTextField();
     }
 
     private String relatief(String formId, String componentPath) {

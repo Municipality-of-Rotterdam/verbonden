@@ -1,6 +1,7 @@
 package nl.rotterdam.verbonden.core.features.dossier_administration.ui;
 
 import nl.rotterdam.verbonden.core.features.dossier_administration.application.DossierWorkflowService;
+import nl.rotterdam.nl_design_system.wicket.components.form_field_text_input.RdFormFieldTextInput;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ToewijzingDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.WorkflowDto;
 import nl.rotterdam.verbonden.core.identity.CurrentUserProvider;
@@ -9,7 +10,6 @@ import org.apache.wicket.ajax.AjaxRequestTarget;
 import org.apache.wicket.ajax.form.AjaxFormComponentUpdatingBehavior;
 import org.apache.wicket.markup.html.basic.Label;
 import org.apache.wicket.markup.html.form.Button;
-import org.apache.wicket.markup.html.form.TextField;
 import org.apache.wicket.markup.html.panel.Panel;
 import org.apache.wicket.model.IModel;
 import org.apache.wicket.model.Model;
@@ -76,14 +76,15 @@ abstract class WorkflowToewijzingPanel extends Panel {
                         teBevestigen.clear();
                     }
                 }.setDefaultFormProcessing(false));
-        TextField<String> invoer = new TextField<>("behandelaar", behandelaar);
-        invoer.add(new AjaxFormComponentUpdatingBehavior("change") {
+        RdFormFieldTextInput<String> invoer = new RdFormFieldTextInput<>("behandelaar", behandelaar,
+                Model.of("Medewerkernummer"), Model.of(""));
+        invoer.withTextInput((textField, formField) -> textField.add(new AjaxFormComponentUpdatingBehavior("change") {
             @Override
             protected void onUpdate(AjaxRequestTarget target) {
                 vergeetBevestiging();
                 target.add(bevestiging);
             }
-        });
+        }));
         add(invoer,
                 new Button("toekennen") {
                     @Override
