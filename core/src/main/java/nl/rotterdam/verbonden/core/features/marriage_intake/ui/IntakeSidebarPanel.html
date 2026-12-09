@@ -51,6 +51,9 @@
             <div wicket:id="locatieGekozen"
                  class="rd-keuzes-item d-flex justify-content-between align-items-center">
                 <span class="rd-keuzes-item__label" wicket:id="locatieLabel">locatie</span>
+                <span wicket:id="locatiePrijsContainer" class="rd-keuzes-item__prijs">
+                    &#x20AC;&nbsp;<span wicket:id="locatiePrijs">prijs</span>
+                </span>
             </div>
             <!-- Locatie: placeholder when no location chosen yet -->
             <div wicket:id="locatieNogKiezen"
@@ -104,6 +107,11 @@
         <p wicket:id="extrasNogNiet" class="rd-keuzes-empty">
             <wicket:message key="intake.sidebar.extras.nogniet">Nog geen extra&#x2019;s gekozen</wicket:message>
         </p>
+        <div wicket:id="aantalMensenRij"
+             class="rd-keuzes-item d-flex justify-content-between align-items-center rd-keuzes-item--extra">
+            <span><wicket:message key="intake.sidebar.extras.aantalmensen">Aantal mensen</wicket:message></span>
+            <span wicket:id="aantalMensen">10</span>
+        </div>
         <div wicket:id="extrasList">
             <div class="rd-keuzes-item d-flex justify-content-between align-items-center rd-keuzes-item--extra">
                 <span wicket:id="extraLabel">extra</span>

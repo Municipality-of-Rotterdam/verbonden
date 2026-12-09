@@ -330,7 +330,7 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
                 .filter(afspraak -> afspraak.getLocatiePrijs() != null
                         && afspraak.getLocatiePrijs().isPositive())
                 .ifPresent(afspraak -> extraItems.add(new SidebarExtraItemDto(
-                        "Kosten trouwlocatie", afspraak.getLocatiePrijs())));
+                        SidebarExtraItemDto.KOSTEN_TROUWLOCATIE, afspraak.getLocatiePrijs())));
         if (e.isRingenUitwisselen()) {
             extraItems.add(new SidebarExtraItemDto("Ringen uitwisselen", null));
         }

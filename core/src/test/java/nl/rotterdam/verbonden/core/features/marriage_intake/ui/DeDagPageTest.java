@@ -84,7 +84,7 @@ class DeDagPageTest extends BaseWicketTest {
         klikOp("locatieLink");
 
         tester.assertVisible(PAGE_BODY + "nietBeschikbaarAlert");
-        tester.assertContains("Bij een kleine of middelgrote ceremonie kunt u geen trouwlocatie kiezen");
+        tester.assertContains("Bij een gratis of eenvoudige ceremonie kunt u geen trouwlocatie kiezen");
     }
 
     @Test
@@ -94,7 +94,7 @@ class DeDagPageTest extends BaseWicketTest {
 
         klikOp("babsLink");
 
-        tester.assertContains("Bij een kleine of middelgrote ceremonie kunt u geen voorkeur voor een trouwambtenaar opgeven");
+        tester.assertContains("Bij een gratis of eenvoudige ceremonie kunt u geen voorkeur voor een trouwambtenaar opgeven");
     }
 
     @Test
