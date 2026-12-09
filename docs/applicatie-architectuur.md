@@ -69,7 +69,9 @@ Oude afgewezen dossiers worden naar `GEANNULEERD` gemigreerd zodat zij niet opni
 annulering en afwijzing zijn inhoudelijk niet precies hetzelfde. Hun bestaande historie blijft behouden.
 Bij de migratie krijgen bestaande dossiers nog geen behandelaar; de kolom is nieuw.
 
-Rijvergrendeling en een versieveld voorkomen dat gelijktijdige wijzigingen elkaar stilzwijgend overschrijven.
+Workflowstatussen worden met rijvergrendeling gewijzigd en gecontroleerd tegen de actuele status. Gewone wijzigingen
+werken alleen de gewijzigde dossierkolommen bij en schrijven de workflowstatus niet opnieuw weg. Contactgegevens van
+partners hebben een eigen versiecontrole.
 De trouwlijst toont alleen dossiers met status `WACHT_OP_CEREMONIE`.
 
 ## Diagrammen (PlantUML)

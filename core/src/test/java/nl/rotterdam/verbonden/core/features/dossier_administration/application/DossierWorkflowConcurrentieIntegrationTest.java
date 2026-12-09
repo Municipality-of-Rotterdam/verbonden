@@ -83,30 +83,26 @@ class DossierWorkflowConcurrentieIntegrationTest {
     }
 
     @Test
-    void verouderdeBurgerWijzigingKanWorkflowNietOverschrijven() throws Exception {
+    void verouderdeBurgerWijzigingSchrijftWorkflowstatusNietOpnieuw() throws Exception {
         UUID id = maakDossier("999990007");
         CountDownLatch geladen = new CountDownLatch(1);
         CountDownLatch doorgaan = new CountDownLatch(1);
         try (var executor = Executors.newSingleThreadExecutor()) {
             var wijziging = executor.submit(() -> {
-                try {
-                    new TransactionTemplate(transactions).executeWithoutResult(status -> {
-                        intake.updateIntake(id, new ChangeIntakeDto(
-                                RegistratieType.GEREGISTREERD_PARTNERSCHAP, huwelijkstypeId(intake, CeremonieSoort.KLEIN), null));
-                        geladen.countDown();
-                        try {
-                            if (!doorgaan.await(30, TimeUnit.SECONDS)) {
-                                throw new IllegalStateException("Timeout");
-                            }
-                        } catch (InterruptedException e) {
-                            Thread.currentThread().interrupt();
-                            throw new IllegalStateException(e);
+                new TransactionTemplate(transactions).executeWithoutResult(status -> {
+                    intake.updateIntake(id, new ChangeIntakeDto(
+                            RegistratieType.GEREGISTREERD_PARTNERSCHAP, huwelijkstypeId(intake, CeremonieSoort.KLEIN), null));
+                    geladen.countDown();
+                    try {
+                        if (!doorgaan.await(30, TimeUnit.SECONDS)) {
+                            throw new IllegalStateException("Timeout");
                         }
-                    });
-                    return false;
-                } catch (org.springframework.orm.ObjectOptimisticLockingFailureException e) {
-                    return true;
-                }
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        throw new IllegalStateException(e);
+                    }
+                });
+                return true;
             });
             try {
                 assertThat(geladen.await(30, TimeUnit.SECONDS)).isTrue();
@@ -118,7 +114,8 @@ class DossierWorkflowConcurrentieIntegrationTest {
         }
         assertThat(workflow.findWorkflow(id).status()).isEqualTo(DossierStatus.GEANNULEERD);
         assertThat(workflow.findWorkflow(id).behandelaar()).isNull();
-        assertThat(intake.findByDossierId(id).registratieType()).isEqualTo(RegistratieType.HUWELIJK);
+        assertThat(intake.findByDossierId(id).registratieType())
+                .isEqualTo(RegistratieType.GEREGISTREERD_PARTNERSCHAP);
     }
 
     @Test
@@ -153,7 +150,7 @@ class DossierWorkflowConcurrentieIntegrationTest {
                         intake.dienIn(id);
                     });
                     return false;
-                } catch (org.springframework.orm.ObjectOptimisticLockingFailureException e) {
+                } catch (nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierNietWijzigbaarException e) {
                     return true;
                 }
             });

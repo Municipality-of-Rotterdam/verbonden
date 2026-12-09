@@ -1,6 +1,7 @@
 package nl.rotterdam.verbonden.core.persistence;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.DynamicUpdate;
 import nl.rotterdam.verbonden.core.domain.BuitenlandsPersoonsnummer;
 import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.AanmaakKanaal;
@@ -19,15 +20,12 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "huwelijksdossiers")
+@DynamicUpdate
 public class HuwelijksDossierEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-
-    @Version
-    @Column(name = "workflow_versie", nullable = false)
-    private long workflowVersie;
 
     @Column(name = "uuid", nullable = false, unique = true, updatable = false)
     private UUID uuid;

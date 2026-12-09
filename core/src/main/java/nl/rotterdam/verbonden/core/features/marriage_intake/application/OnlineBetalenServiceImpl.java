@@ -88,7 +88,10 @@ class OnlineBetalenServiceImpl implements OnlineBetalenService, BetaalUitslagVer
 
         Bedrag bedrag = samenvatting.totalPrijs();
         if (bedrag == null || !bedrag.isPositive()) {
-            marriageIntakeService.dienIn(dossierId);
+            if (!marriageIntakeService.dienInNaBetaling(dossierId)) {
+                LOG.error("Betaling {} gelukt, maar dossier {} is intussen gewijzigd en niet ingediend",
+                        betaling.getBetalingskenmerk(), dossierId);
+            }
             return new BetalingStartResultaat.IngediendZonderBetaling();
         }
 

@@ -36,6 +36,8 @@ class DossierStatusMigratieIntegrationTest {
         jdbc.execute((org.springframework.jdbc.core.ConnectionCallback<Void>) connection -> {
             ScriptUtils.executeSqlScript(connection,
                     new ClassPathResource("db/migration/V2026.12.07.16.32__dossier_workflow_en_status.sql"));
+            ScriptUtils.executeSqlScript(connection,
+                    new ClassPathResource("db/migration/V2026.12.09.17.55__drop_dossier_workflow_versie.sql"));
             return null;
         });
 
@@ -48,9 +50,9 @@ class DossierStatusMigratieIntegrationTest {
         }
         assertThat(jdbc.queryForObject("SELECT count(*) FROM dossier_status", Long.class)).isZero();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM huwelijksdossiers "
-                + "WHERE behandelaar IS NOT NULL OR workflow_versie <> 0", Long.class)).isZero();
+                + "WHERE behandelaar IS NOT NULL", Long.class)).isZero();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM information_schema.columns "
                 + "WHERE table_schema = 'status_migratie_test' AND table_name = 'huwelijksdossiers' "
-                + "AND column_name = 'workflow_status'", Integer.class)).isZero();
+                + "AND column_name IN ('workflow_status', 'workflow_versie')", Integer.class)).isZero();
     }
 }

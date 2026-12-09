@@ -390,10 +390,42 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
     @Override
     @Transactional
     public void dienIn(UUID dossierId) {
-        HuwelijksDossierEntity dossier = getWijzigbaarDossier(dossierId);
+        HuwelijksDossierEntity dossier = lockDossier(dossierId);
+        controleerIndienbaar(dossier, dossierId);
+        legIndieningVast(dossier);
+    }
+
+    @Override
+    @Transactional
+    public boolean dienInNaBetaling(UUID dossierId) {
+        HuwelijksDossierEntity dossier = lockDossier(dossierId);
+        if (dossier.getStatus() != DossierStatus.CONCEPT
+                || !ontbrekendeOnderdelen(dossier).isEmpty()) {
+            return false;
+        }
+        legIndieningVast(dossier);
+        return true;
+    }
+
+    private HuwelijksDossierEntity lockDossier(UUID dossierId) {
+        entityManager.flush();
+        HuwelijksDossierEntity dossier = dossierRepository.lockByUuid(dossierId)
+                .orElseThrow(() -> new IllegalArgumentException("Dossier niet gevonden: " + dossierId));
+        entityManager.refresh(dossier, LockModeType.PESSIMISTIC_WRITE);
+        return dossier;
+    }
+
+    private void controleerIndienbaar(HuwelijksDossierEntity dossier, UUID dossierId) {
+        if (dossier.getStatus() != DossierStatus.CONCEPT) {
+            throw new DossierNietWijzigbaarException(dossierId, dossier.getStatus(), DossierStatus.CONCEPT);
+        }
         if (!ontbrekendeOnderdelen(dossier).isEmpty()) {
             throw new DossierNietCompleetException(dossierId);
         }
+    }
+
+    private void legIndieningVast(HuwelijksDossierEntity dossier) {
+        UUID dossierId = dossier.getUuid();
         LocalDateTime ingediendOp = LocalDateTime.now(clock);
         AuthenticatedUser user = currentUserProvider.getCurrentUser();
         String actor = user != null && user.getRoles().stream().anyMatch(Roles.ALLE::contains)
