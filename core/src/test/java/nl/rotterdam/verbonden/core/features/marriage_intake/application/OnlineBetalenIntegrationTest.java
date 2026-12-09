@@ -142,6 +142,19 @@ class OnlineBetalenIntegrationTest {
     }
 
     @Test
+    void geluktBetalingNaAnnulering_blijftBetaaldZonderDossierInTeDienen() {
+        UUID dossierId = testData.maakCompleetBetaaldDossier();
+        onlineBetalenService.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
+        workflowService.wijzigStatus(dossierId, DossierStatus.GEANNULEERD);
+
+        verwerker.verwerkUitslag(new BetaalUitslagMelding(
+                betaalprovider.laatsteOpdracht().betalingskenmerk(), null, null, BetaalUitslag.GELUKT));
+
+        assertThat(laatsteStatus(dossierId)).contains(BetalingStatus.GELUKT);
+        assertThat(marriageIntakeService.findStatus(dossierId)).isEqualTo(DossierStatus.GEANNULEERD);
+    }
+
+    @Test
     void mislukteBetaling_dossierBlijftConceptEnKanOpnieuwBetalen() {
         UUID dossierId = testData.maakCompleetBetaaldDossier();
         onlineBetalenService.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
