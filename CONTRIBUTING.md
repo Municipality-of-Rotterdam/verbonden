@@ -77,7 +77,7 @@ integratietests en meer. De mechanische regels bewaken tests die `./mvnw verify`
 ./mvnw verify
 ```
 
-De tests gebruiken een embedded PostgreSQL 18 database en vereisen geen
+De tests gebruiken een embedded PostgreSQL 15 database en vereisen geen
 draaiende Docker-container.
 
 ### 6. Commit je wijzigingen
