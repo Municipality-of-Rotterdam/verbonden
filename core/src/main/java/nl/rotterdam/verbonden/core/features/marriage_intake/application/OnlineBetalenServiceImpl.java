@@ -88,10 +88,7 @@ class OnlineBetalenServiceImpl implements OnlineBetalenService, BetaalUitslagVer
 
         Bedrag bedrag = samenvatting.totalPrijs();
         if (bedrag == null || !bedrag.isPositive()) {
-            if (!marriageIntakeService.dienInNaBetaling(dossierId)) {
-                LOG.error("Betaling {} gelukt, maar dossier {} is intussen gewijzigd en niet ingediend",
-                        betaling.getBetalingskenmerk(), dossierId);
-            }
+            marriageIntakeService.dienIn(dossierId);
             return new BetalingStartResultaat.IngediendZonderBetaling();
         }
 
@@ -325,6 +322,9 @@ class OnlineBetalenServiceImpl implements OnlineBetalenService, BetaalUitslagVer
             LOG.warn("Betaling {}: betaald {}, maar de totaalprijs van dossier {} is nu {}",
                     betaling.getBetalingskenmerk(), betaling.getBedrag(), dossierId, samenvatting.totalPrijs());
         }
-        marriageIntakeService.dienIn(dossierId);
+        if (!marriageIntakeService.dienInNaBetaling(dossierId)) {
+            LOG.error("Betaling {} gelukt, maar dossier {} is intussen gewijzigd en niet ingediend",
+                    betaling.getBetalingskenmerk(), dossierId);
+        }
     }
 }
