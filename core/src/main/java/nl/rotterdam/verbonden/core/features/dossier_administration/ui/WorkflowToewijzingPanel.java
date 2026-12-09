@@ -1,5 +1,7 @@
 package nl.rotterdam.verbonden.core.features.dossier_administration.ui;
 
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.security.access.AccessDeniedException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.application.DossierWorkflowService;
 import nl.rotterdam.nl_design_system.wicket.components.form_field_text_input.RdFormFieldTextInput;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ToewijzingDto;
@@ -143,6 +145,10 @@ abstract class WorkflowToewijzingPanel extends Panel {
             }
         } catch (IllegalArgumentException | IllegalStateException e) {
             error(e.getMessage());
+        } catch (AccessDeniedException e) {
+            error("U heeft geen rechten voor deze actie.");
+        } catch (OptimisticLockingFailureException e) {
+            error("Het dossier is intussen door iemand anders gewijzigd. Ververs de pagina en probeer het opnieuw.");
         }
     }
 
@@ -158,6 +164,12 @@ abstract class WorkflowToewijzingPanel extends Panel {
         } catch (IllegalArgumentException | IllegalStateException e) {
             teBevestigen = new ArrayList<>();
             error("Toewijzen is niet gelukt. Controleer de actuele gegevens en probeer opnieuw: " + e.getMessage());
+        } catch (AccessDeniedException e) {
+            teBevestigen = new ArrayList<>();
+            error("U heeft geen rechten voor deze actie.");
+        } catch (OptimisticLockingFailureException e) {
+            teBevestigen = new ArrayList<>();
+            error("Het dossier is intussen door iemand anders gewijzigd. Ververs de pagina en probeer het opnieuw.");
         }
     }
 

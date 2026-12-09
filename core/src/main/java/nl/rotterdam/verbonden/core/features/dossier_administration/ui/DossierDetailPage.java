@@ -1,5 +1,7 @@
 package nl.rotterdam.verbonden.core.features.dossier_administration.ui;
 
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.security.access.AccessDeniedException;
 import nl.rotterdam.nl_design_system.rotterdam_extensions.wicket.components.rotterdam_icon.RotterdamIconBehavior;
 import nl.rotterdam.nl_design_system.wicket.components.alert.RdAlert;
 import nl.rotterdam.nl_design_system.wicket.components.alert.RdAlertType;
@@ -174,6 +176,10 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                                         naarDetailPagina(gekozenTab);
                                     } catch (IllegalArgumentException | IllegalStateException e) {
                                         error("Status wijzigen is niet gelukt: " + e.getMessage());
+                                    } catch (AccessDeniedException e) {
+                                        error("U heeft geen rechten voor deze actie.");
+                                    } catch (OptimisticLockingFailureException e) {
+                                        error("Het dossier is intussen door iemand anders gewijzigd. Ververs de pagina en probeer het opnieuw.");
                                     }
                                 }
                             });
@@ -533,6 +539,10 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                         naarDetailPagina(gekozenTab);
                     } catch (DossierNietCompleetException e) {
                         error("Het dossier is nog niet compleet.");
+                    } catch (AccessDeniedException e) {
+                        error("U heeft geen rechten voor deze actie.");
+                    } catch (OptimisticLockingFailureException e) {
+                        error("Het dossier is intussen door iemand anders gewijzigd. Ververs de pagina en probeer het opnieuw.");
                     }
                 }
             };
