@@ -73,6 +73,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -94,6 +95,8 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
     private final LocatieRepository locatieRepository;
     private final TrouwboekjeRepository trouwboekjeRepository;
     private final MarriageIntakeService marriageIntakeService;
+    private static final DateTimeFormatter DATUM = DateTimeFormatter.ofPattern("dd-MM-yyyy");
+
     private final AfspraakPlanningService afspraakPlanningService;
     private final PersonLookupService personLookupService;
     private final CurrentUserProvider currentUserProvider;
@@ -219,7 +222,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
                 samenvatting.huwelijksLocatie(),
                 marriageIntakeService.findVrijeTrouwlocatie(dossierId).orElse(null),
                 samenvatting.datumTijdHuwelijk(),
-                samenvatting.prijs(),
+                samenvatting.locatiePrijs(),
                 partners,
                 getuigen(dossier),
                 samenvatting.extras(),
@@ -240,14 +243,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
         if (!DossierStatus.BETAALMUTATIES_MOGELIJK.contains(dossier.getStatus())) {
             return null;
         }
-        List<ListBetaalmutatieDto> mutaties = betaalmutaties(dossier);
-        Bedrag betaald = dossier.getBetalingen().stream()
-                .filter(betaling -> betaling.getStatus() == BetalingStatus.GELUKT)
-                .map(BetalingEntity::getBedrag)
-                .reduce(Bedrag.ZERO, Bedrag::plus);
-        Bedrag open = som(mutaties.stream().filter(mutatie -> !mutatie.betaald()).toList());
-        Bedrag handmatig = som(mutaties.stream().filter(mutatie -> !mutatie.prijswijziging()).toList());
-        Bedrag teVeel = betaald.plus(open).minus(totaal(samenvatting).plus(handmatig));
+        Bedrag teVeel = gedekt(dossier).minus(totaal(samenvatting));
         return teVeel.isPositive() ? teVeel : null;
     }
 
@@ -415,7 +411,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
 
     @Override
     @Transactional
-    public void updateCeremonie(UUID dossierId, ChangeCeremonieDto dto) {
+    public boolean updateCeremonie(UUID dossierId, ChangeCeremonieDto dto) {
         HuwelijksDossierEntity dossier = getDossier(dossierId);
         DossierSamenvattingDto voor = samenvattingVoorMeerprijs(dossier);
         MarriageTypeEntity type = huwelijkstype(dto.huwelijkstypeId());
@@ -445,10 +441,13 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
         if (vrijeLocatie) {
             dossier.kiesVrijeTrouwlocatie(locatie, dto.vrijeTrouwlocatie());
         }
+        // Het slottarief hoort bij het tijdslot: zonder herboeken blijft het tarief van de oude ceremonie staan
+        boolean afspraakBehouden = afspraakPlanningService.herboekNaCeremoniewijziging(dossierId);
         if (voor != null) {
             voegBetaalmutatieToeVoorMeerprijs(dossier, voor, marriageIntakeService.findByDossierId(dossierId),
                     "Ceremonie gewijzigd naar " + type.getSoort().getLabel().toLowerCase());
         }
+        return afspraakBehouden;
     }
 
     /**
@@ -468,7 +467,10 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
      */
     private void voegBetaalmutatieToeVoorMeerprijs(HuwelijksDossierEntity dossier, DossierSamenvattingDto voor,
                                                    DossierSamenvattingDto na, String omschrijving) {
-        Bedrag meerprijs = totaal(na).minus(totaal(voor));
+        voegBetaalmutatieToe(dossier, totaal(na).minus(totaal(voor)), omschrijving);
+    }
+
+    private void voegBetaalmutatieToe(HuwelijksDossierEntity dossier, Bedrag meerprijs, String omschrijving) {
         if (meerprijs.isPositive()) {
             int max = CreateBetaalmutatieDto.MAX_LENGTE_OMSCHRIJVING;
             String kort = omschrijving.length() > max ? omschrijving.substring(0, max - 1) + "…" : omschrijving;
@@ -505,7 +507,34 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
     @Override
     @Transactional
     public void updateAfspraak(UUID dossierId, LocalDate datum, LocalTime startTijd) {
+        HuwelijksDossierEntity dossier = getDossier(dossierId);
+        DossierSamenvattingDto voor = samenvattingVoorMeerprijs(dossier);
         afspraakPlanningService.boekAfspraak(dossierId, datum, startTijd);
+        if (voor != null) {
+            voegBetaalmutatieToe(dossier, totaal(marriageIntakeService.findByDossierId(dossierId))
+                            .minus(max(totaal(voor), gedekt(dossier))),
+                    "Afspraak verzet naar " + datum.format(DATUM) + " " + startTijd);
+        }
+    }
+
+    /**
+     * Het bedrag dat al betaald is of als prijswijziging openstaat. Vervalt de afspraak doordat de ceremonie
+     * wijzigt, dan telt het slottarief niet meer mee in het totaal, terwijl het paar het wel al betaald heeft; bij
+     * een nieuwe afspraak is dit bedrag dan de ondergrens voor de meerprijs.
+     */
+    private static Bedrag gedekt(HuwelijksDossierEntity dossier) {
+        List<ListBetaalmutatieDto> mutaties = betaalmutaties(dossier);
+        Bedrag betaald = dossier.getBetalingen().stream()
+                .filter(betaling -> betaling.getStatus() == BetalingStatus.GELUKT)
+                .map(BetalingEntity::getBedrag)
+                .reduce(Bedrag.ZERO, Bedrag::plus);
+        Bedrag open = som(mutaties.stream().filter(mutatie -> !mutatie.betaald()).toList());
+        Bedrag handmatig = som(mutaties.stream().filter(mutatie -> !mutatie.prijswijziging()).toList());
+        return betaald.plus(open).minus(handmatig);
+    }
+
+    private static Bedrag max(Bedrag a, Bedrag b) {
+        return a.compareTo(b) >= 0 ? a : b;
     }
 
     @Override

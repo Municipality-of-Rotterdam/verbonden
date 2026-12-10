@@ -238,6 +238,23 @@ class AfspraakPlanningServiceImpl implements AfspraakPlanningService {
         afspraakRepository.deleteByDossier_Id(dossier.getId());
     }
 
+    @Override
+    @Transactional
+    public boolean herboekNaCeremoniewijziging(UUID dossierId) {
+        HuwelijksDossierEntity dossier = getDossier(dossierId);
+        Optional<AfspraakEntity> afspraak = afspraakRepository.findFirstByDossier_Id(dossier.getId());
+        if (afspraak.isEmpty()) {
+            return true;
+        }
+        try {
+            boekAfspraak(dossierId, afspraak.get().getDatum(), afspraak.get().getStartTijd());
+            return true;
+        } catch (IllegalStateException e) {
+            afspraakRepository.deleteByDossier_Id(dossier.getId());
+            return false;
+        }
+    }
+
     private HuwelijksDossierEntity getDossier(UUID dossierId) {
         return dossierRepository.findByUuid(dossierId)
                 .orElseThrow(() -> new IllegalArgumentException("Dossier niet gevonden: " + dossierId));

@@ -5,6 +5,10 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.domain.Change
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ChangeExtrasDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierDetailDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListBetaalmutatieDto;
+import nl.rotterdam.verbonden.core.features.location_administration.application.LocationAdministrationService;
+import nl.rotterdam.verbonden.core.features.location_administration.domain.CreateBeschikbaarheidDto;
+import nl.rotterdam.verbonden.core.features.location_administration.domain.CreateLocatieDto;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.IntakeMarriageTypeDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.OnlineBetalenService;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BetaaloverzichtDto;
@@ -29,7 +33,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.UUID;
 
@@ -72,6 +80,9 @@ class AutomatischeBetaalmutatieIntegrationTest {
 
     @Autowired
     private InstelbareKlok klok;
+
+    @Autowired
+    private LocationAdministrationService locationAdministrationService;
 
     private long linnen;
     private long luxe;
@@ -150,20 +161,92 @@ class AutomatischeBetaalmutatieIntegrationTest {
     }
 
     @Test
-    void grotereCeremonie_verschilIsTeBetalen() {
+    void grotereCeremonie_opDezelfdeTijdVrij_afspraakWordtHerboektEnVerschilIsTeBetalen() {
         UUID dossierId = betaaldDossierMet(new SaveExtrasDto(false, false, linnen, false));
-        Bedrag voor = dossierAdministrationService.findDetail(dossierId).totaalPrijs();
+        DossierDetailDto voor = dossierAdministrationService.findDetail(dossierId);
+        maakBeschikbaarheid(locatieVan(CeremonieSoort.MIDDELGROOT), CeremonieSoort.MIDDELGROOT, Bedrag.of("216.60"));
 
-        dossierAdministrationService.updateCeremonie(dossierId,
+        boolean afspraakBehouden = dossierAdministrationService.updateCeremonie(dossierId,
                 new ChangeCeremonieDto(RegistratieType.HUWELIJK,
                         huwelijkstypeId(marriageIntakeService, CeremonieSoort.MIDDELGROOT),
                         CeremonieTaal.NEDERLANDS, 6, null, null));
 
-        Bedrag na = dossierAdministrationService.findDetail(dossierId).totaalPrijs();
-        assertThat(na.isPositive()).isTrue();
+        DossierDetailDto na = dossierAdministrationService.findDetail(dossierId);
+        assertThat(afspraakBehouden).isTrue();
+        assertThat(na.datumTijdHuwelijk()).isEqualTo(voor.datumTijdHuwelijk());
+        assertThat(na.locatieId()).isEqualTo(locatieVan(CeremonieSoort.MIDDELGROOT));
+        assertThat(na.locatiePrijs().isPositive()).isTrue();
         assertThat(betaalmutaties(dossierId))
                 .extracting(ListBetaalmutatieDto::omschrijving, ListBetaalmutatieDto::bedrag)
-                .containsExactly(tuple("Ceremonie gewijzigd naar middelgroot", na.minus(voor)));
+                .containsExactly(tuple("Ceremonie gewijzigd naar middelgroot",
+                        na.totaalPrijs().minus(voor.totaalPrijs())));
+    }
+
+    @Test
+    void andereCeremonie_geenTijdslotOpDezelfdeTijd_afspraakVervaltZonderBetaalmutatie() {
+        UUID dossierId = betaaldDossierMet(new SaveExtrasDto(false, false, linnen, false));
+        long zaal = nieuweZaal();
+
+        boolean afspraakBehouden = dossierAdministrationService.updateCeremonie(dossierId,
+                new ChangeCeremonieDto(RegistratieType.HUWELIJK,
+                        huwelijkstypeId(marriageIntakeService, CeremonieSoort.GROOT),
+                        CeremonieTaal.NEDERLANDS, 6, zaal, null));
+
+        DossierDetailDto na = dossierAdministrationService.findDetail(dossierId);
+        assertThat(afspraakBehouden).isFalse();
+        assertThat(na.datumTijdHuwelijk()).isNull();
+        assertThat(na.locatiePrijs()).isNull();
+        assertThat(betaalmutaties(dossierId)).isEmpty();
+    }
+
+    @Test
+    void nieuweAfspraakNaVervallenAfspraak_alBetaaldSlottariefTeltMee() {
+        UUID dossierId = betaaldDossierMet(new SaveExtrasDto(false, false, linnen, false));
+        // Middelgroot op dezelfde tijd: herboekt, het slottarief komt als betaalmutatie open te staan
+        maakBeschikbaarheid(locatieVan(CeremonieSoort.MIDDELGROOT), CeremonieSoort.MIDDELGROOT, Bedrag.of("216.60"));
+        dossierAdministrationService.updateCeremonie(dossierId, new ChangeCeremonieDto(RegistratieType.HUWELIJK,
+                huwelijkstypeId(marriageIntakeService, CeremonieSoort.MIDDELGROOT), CeremonieTaal.NEDERLANDS, 6,
+                null, null));
+        Bedrag middelgrootTarief = dossierAdministrationService.findDetail(dossierId).locatiePrijs();
+        LocalDateTime tijdstip = dossierAdministrationService.findDetail(dossierId).datumTijdHuwelijk();
+        // Groot in een zaal zonder tijdsloten: de afspraak vervalt
+        long zaal = nieuweZaal();
+        dossierAdministrationService.updateCeremonie(dossierId, new ChangeCeremonieDto(RegistratieType.HUWELIJK,
+                huwelijkstypeId(marriageIntakeService, CeremonieSoort.GROOT), CeremonieTaal.NEDERLANDS, 6,
+                zaal, null));
+        maakBeschikbaarheid(zaal, CeremonieSoort.GROOT, Bedrag.of("624.40"));
+
+        dossierAdministrationService.updateAfspraak(dossierId, tijdstip.toLocalDate(), tijdstip.toLocalTime());
+
+        assertThat(dossierAdministrationService.findDetail(dossierId).locatiePrijs()).isEqualTo(Bedrag.of("624.40"));
+        assertThat(betaalmutaties(dossierId))
+                .extracting(ListBetaalmutatieDto::omschrijving, ListBetaalmutatieDto::bedrag)
+                .containsExactly(
+                        tuple("Ceremonie gewijzigd naar middelgroot", middelgrootTarief),
+                        tuple("Afspraak verzet naar " + tijdstip.toLocalDate().format(
+                                        DateTimeFormatter.ofPattern("dd-MM-yyyy")) + " " + tijdstip.toLocalTime(),
+                                Bedrag.of("624.40").minus(middelgrootTarief)));
+    }
+
+    private long locatieVan(CeremonieSoort soort) {
+        return marriageIntakeService.findAllMarriageTypes().stream()
+                .filter(type -> type.soort() == soort)
+                .map(IntakeMarriageTypeDto::locatieId)
+                .findFirst()
+                .orElseThrow();
+    }
+
+    private long nieuweZaal() {
+        return locationAdministrationService.create(new CreateLocatieDto("Testzaal", null, null, null, false));
+    }
+
+    /** Elke dag van 9:00 tot 10:00 tijdsloten van 10 minuten, net als de tijdsloten van het kleine huwelijk. */
+    private void maakBeschikbaarheid(long locatieId, CeremonieSoort soort, Bedrag prijs) {
+        for (DayOfWeek dag : DayOfWeek.values()) {
+            locationAdministrationService.createBeschikbaarheid(new CreateBeschikbaarheidDto(locatieId, soort, dag,
+                    LocalTime.of(9, 0), LocalTime.of(10, 0), 10, prijs,
+                    LocalDate.of(2026, 10, 1), LocalDate.of(2028, 12, 31)));
+        }
     }
 
     /** Een compleet klein huwelijk met deze extra's, online betaald en dus ingediend. */

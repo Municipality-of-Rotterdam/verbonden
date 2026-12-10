@@ -101,7 +101,10 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
                 .contains("?tab=notities")
                 .doesNotContain("onclick=")
                 .contains("Balie")
-                .contains("Klein");
+                .contains("Klein")
+                // Het slottarief is wat het paar betaalt; de prijs van het huwelijkstype is alleen een vanaf-prijs
+                .contains("Kosten trouwlocatie")
+                .doesNotContain("Prijs ceremonie");
         assertThat(dossierInzageRepository.findByDossierUuidAndActie(dossierId, InzageActie.DOSSIER_BEKEKEN))
                 .isNotEmpty();
 
