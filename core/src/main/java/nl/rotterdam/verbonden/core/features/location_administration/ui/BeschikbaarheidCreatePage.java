@@ -21,7 +21,9 @@ import org.apache.wicket.request.mapper.parameter.PageParameters;
 import org.apache.wicket.spring.injection.annot.SpringBean;
 
 import nl.rotterdam.verbonden.core.domain.Bedrag;
+import java.time.Clock;
 import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.Arrays;
 
@@ -30,6 +32,9 @@ public class BeschikbaarheidCreatePage extends AdministrationBasePage {
 
     @SpringBean
     private LocationAdministrationService locationAdministrationService;
+
+    @SpringBean
+    private Clock clock;
 
     public BeschikbaarheidCreatePage(PageParameters params) {
         Long locatieId = params.get("locatieId").toOptionalLong();
@@ -55,7 +60,7 @@ public class BeschikbaarheidCreatePage extends AdministrationBasePage {
         private final long locatieId;
 
         CreateBeschikbaarheidForm(String id, long locatieId) {
-            super(id, Model.of(BeschikbaarheidFormDto.leeg()));
+            super(id, Model.of(BeschikbaarheidFormDto.leeg(LocalDate.now(clock))));
             this.locatieId = locatieId;
         }
 
