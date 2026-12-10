@@ -4,6 +4,7 @@ import nl.rotterdam.verbonden.core.domain.BuitenlandsPersoonsnummer;
 import nl.rotterdam.verbonden.core.domain.BijlageOpmerking;
 import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
 import nl.rotterdam.verbonden.core.administration_common.RdFormFieldSelect;
+import nl.rotterdam.verbonden.core.domain.Bedrag;
 import nl.rotterdam.verbonden.core.domain.Postcode;
 import nl.rotterdam.verbonden.core.domain.Telefoonnummer;
 import nl.rotterdam.verbonden.core.features.dossier_administration.application.DossierAdministrationService;
@@ -777,6 +778,18 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         tester.assertRenderedPage(DossierCreatePage.class);
         assertThat(tester.getLastResponseAsString()).contains("Controleer de identiteit van beide partners");
         assertThat(marriageIntakeService.findDossierIdByBsn(BSN_PARTNER_1)).isEmpty();
+    }
+
+    @Test
+    void aanmaakPagina_toontHuwelijkstypenOpPrijsGoedkoopsteBovenaan() {
+        tester.startPage(DossierCreatePage.class);
+
+        RdFormFieldSelect<?> huwelijkstype =
+                (RdFormFieldSelect<?>) tester.getComponentFromLastRenderedPage(pad("huwelijkstype"));
+        List<Bedrag> prijzen = huwelijkstype.getInput().getChoices().stream()
+                .map(t -> ((ListMarriageTypeDto) t).prijs())
+                .toList();
+        assertThat(prijzen).hasSizeGreaterThan(1).isSorted();
     }
 
     @Test
