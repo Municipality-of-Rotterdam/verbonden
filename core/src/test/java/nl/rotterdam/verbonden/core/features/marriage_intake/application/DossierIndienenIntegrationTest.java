@@ -134,7 +134,7 @@ class DossierIndienenIntegrationTest {
         assertThat(dossier.extras())
                 .extracting(SidebarExtraItemDto::naam, SidebarExtraItemDto::prijs)
                 .containsExactly(tuple("Internationale huwelijksakte", tarief));
-        assertThat(dossier.totalPrijs()).isEqualTo(dossier.prijs().plus(tarief));
+        assertThat(dossier.totalPrijs()).isEqualTo(dossier.locatiePrijs().plus(tarief));
     }
 
     @Test

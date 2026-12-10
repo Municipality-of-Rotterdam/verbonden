@@ -45,7 +45,8 @@ class MarriageIntakePageTest extends BaseWicketTest {
     void toontDeNieuweNamenEnKenmerkenVanDeCeremonie() {
         tester.startPage(MarriageIntakePage.class);
 
-        assertThat(tester.getLastResponseAsString())
+        String html = tester.getLastResponseAsString();
+        assertThat(html)
                 .contains("Gratis")
                 .contains("U kiest een datum op een maandagochtend.")
                 .contains("De ceremonie is in de Felicitatiezaal in het stadhuis.")
@@ -64,6 +65,7 @@ class MarriageIntakePageTest extends BaseWicketTest {
                 .contains("U mag aangeven welke trouwambtenaar u wilt.")
                 .contains("De ceremonie duurt 30 minuten tot 1 uur.")
                 .doesNotContain("Middelgroot", "Groot");
+        assertThat(html.split("rd-price-badge-prefix", -1)).hasSize(4);
     }
 
     /**

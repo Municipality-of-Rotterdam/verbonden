@@ -17,7 +17,7 @@
             </div>
             <div class="rd-controleer-rij">
                 <span><wicket:message key="controleren.ceremonie">Ceremonie</wicket:message></span>
-                <strong><span wicket:id="ceremonieSoort">Klein</span> <span wicket:id="ceremoniePrijsContainer" class="rd-controleer-prijs">&#x20AC;&nbsp;<span wicket:id="ceremoniePrijs"></span></span></strong>
+                <strong wicket:id="ceremonieSoort">Klein</strong>
             </div>
             <div wicket:id="taalRij" class="rd-controleer-rij">
                 <span><wicket:message key="controleren.taal">Taal van de ceremonie</wicket:message></span>
@@ -30,6 +30,10 @@
             <div wicket:id="locatieRij" class="rd-controleer-rij">
                 <span><wicket:message key="controleren.locatie">Locatie</wicket:message></span>
                 <strong wicket:id="locatie"></strong>
+            </div>
+            <div wicket:id="locatiePrijsRij" class="rd-controleer-rij">
+                <span><wicket:message key="controleren.locatiekosten">Kosten trouwlocatie</wicket:message></span>
+                <strong>€&nbsp;<span wicket:id="locatiePrijs"></span></strong>
             </div>
         </section>
 

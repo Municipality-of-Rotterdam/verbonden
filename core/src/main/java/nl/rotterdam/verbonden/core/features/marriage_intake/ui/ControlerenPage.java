@@ -134,9 +134,6 @@ public class ControlerenPage extends IntakeBasePage {
                 new BookmarkablePageLink<>("wijzigExtras", ExtrasPage.class, parameters()),
                 new Label("registratieType", dossierModel.map(dossier -> dossier.registratieType().getLabel())),
                 new Label("ceremonieSoort", dossierModel.map(DossierSamenvattingDto::huwelijkstypeTitel)),
-                visibleWhen("ceremoniePrijsContainer", dossierModel.map(dossier -> dossier.prijs() != null),
-                        new Label("ceremoniePrijs", dossierModel.map(dossier ->
-                                Objects.requireNonNull(dossier.prijs()).format()))),
                 visibleWhen("taalRij", dossierModel.map(dossier -> dossier.taal() != null),
                         new Label("taal", dossierModel.map(dossier ->
                                 Objects.requireNonNull(dossier.taal()).getLabel()))),
@@ -150,6 +147,9 @@ public class ControlerenPage extends IntakeBasePage {
                                 dossier.huwelijksLocatie() != null && !dossier.huwelijksLocatie().isBlank()),
                         new Label("locatie", dossierModel.map(dossier ->
                                 Objects.requireNonNull(dossier.huwelijksLocatie())))),
+                visibleWhen("locatiePrijsRij", dossierModel.map(dossier -> dossier.locatiePrijs() != null),
+                        new Label("locatiePrijs", dossierModel.map(dossier ->
+                                Objects.requireNonNull(dossier.locatiePrijs()).format()))),
                 new ListView<>("partners", partnerGegevensModel()) {
                     @Override
                     protected void populateItem(ListItem<PartnerGegevensDto> item) {

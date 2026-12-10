@@ -94,19 +94,7 @@ public class IntakeSidebarPanel extends GenericPanel<DossierSamenvattingDto> {
         };
         IModel<String> huwelijkstypeModel = LambdaModel.of(
                 () -> dossierValue(DossierSamenvattingDto::huwelijkstypeTitel, Function.identity()));
-        IModel<String> ceremoniePrijsModel = LambdaModel.of(() -> {
-            DossierSamenvattingDto d = getDossierModelObject();
-            if (d == null) {
-                return "";
-            }
-            Bedrag prijs = d.prijs();
-            if (prijs == null) {
-                return "";
-            }
-            return prijs.format();
-        });
         ceremonieDossierGegevens.add(new Label("ceremonieSoortLabel", huwelijkstypeModel));
-        ceremonieDossierGegevens.add(new Label("ceremoniePrijs", ceremoniePrijsModel));
         dossierGegevens.add(ceremonieDossierGegevens);
         dossierGegevens.add(progressIcon("datumStatusIcon", IntakeStep.DE_DAG));
 
@@ -317,21 +305,13 @@ public class IntakeSidebarPanel extends GenericPanel<DossierSamenvattingDto> {
         if (d == null || d.extras() == null) {
             return List.of();
         }
-        return d.extras().stream()
-                .filter(extra -> !SidebarExtraItemDto.KOSTEN_TROUWLOCATIE.equals(extra.naam()))
-                .toList();
+        return d.extras();
     }
 
     @Nullable
     private Bedrag locatiePrijs() {
         DossierSamenvattingDto d = getDossierModelObject();
-        if (d == null || d.extras() == null) {
-            return null;
-        }
-        return d.extras().stream()
-                .filter(extra -> SidebarExtraItemDto.KOSTEN_TROUWLOCATIE.equals(extra.naam()))
-                .map(SidebarExtraItemDto::prijs)
-                .findFirst().orElse(null);
+        return d != null ? d.locatiePrijs() : null;
     }
 
     private boolean isWijzigbaar() {

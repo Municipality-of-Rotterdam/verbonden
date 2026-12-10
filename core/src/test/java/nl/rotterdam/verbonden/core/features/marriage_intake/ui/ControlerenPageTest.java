@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.IntakeMarriageTypeDto;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SaveExtrasDto;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.transaction.annotation.Transactional;
@@ -95,6 +96,9 @@ class ControlerenPageTest extends BaseWicketTest {
 
         tester.assertLabel(pad("ceremonieSoort"), titel);
         tester.assertLabel(pad("ceremonieSoortLabel"), titel);
+        assertThat(tester.getLastResponseAsString())
+                .doesNotContain("ceremoniePrijs")
+                .contains("Kosten trouwlocatie");
     }
 
     @Test
@@ -113,6 +117,7 @@ class ControlerenPageTest extends BaseWicketTest {
     @WithMockUser(username = "999990020")
     void totaalStaatInDeSamenvattingEnBevestigenDaarbuiten() {
         UUID dossierId = testData.maakCompleetDossier();
+        marriageIntakeService.slaExtrasOp(dossierId, new SaveExtrasDto(false, false, null, true));
         tester.startPage(ControlerenPage.class, makeDossierPageParameters(dossierId));
 
         String html = tester.getLastResponseAsString();
