@@ -48,14 +48,6 @@ class DossierUitnodigingIntegrationTest {
     }
 
     @Test
-    void meerdereActieveDossiersVoorEenBsn_geeftHetLaatstAangemaakteDossierTerug() {
-        maakDossier(PARTNER_1);
-        UUID laatsteDossier = maakDossier(PARTNER_1);
-
-        assertThat(marriageIntakeService.findDossierIdByBsn(PARTNER_1)).contains(laatsteDossier);
-    }
-
-    @Test
     void accepterenKoppeltAlsTweedePartner() {
         UUID dossierId = maakDossier(PARTNER_1);
 

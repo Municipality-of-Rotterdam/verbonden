@@ -24,8 +24,9 @@ public interface DossierRepository extends JpaRepository<HuwelijksDossierEntity,
     boolean existsByHuwelijkstype_Id(long id);
 
     /**
-     * Kies bij eventueel achtergebleven dubbele actieve dossiers het laatst aangemaakte dossier.
+     * Een BSN heeft hoogstens één dossier met een status uit {@link DossierStatus#ACTIEF}; afgesloten dossiers
+     * blijven bewaard en komen dus vaker voor.
      */
-    Optional<HuwelijksDossierEntity> findFirstByPartners_BsnAndStatusInOrderByAangemaaktOpDescIdDesc(
-            BurgerServiceNummer bsn, Collection<DossierStatus> statussen);
+    Optional<HuwelijksDossierEntity> findByPartners_BsnAndStatusIn(BurgerServiceNummer bsn,
+                                                                    Collection<DossierStatus> statussen);
 }
