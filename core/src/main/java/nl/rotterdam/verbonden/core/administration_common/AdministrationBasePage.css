@@ -317,7 +317,10 @@ body {
 }
 
 .rd-notitie-tekst {
-    white-space: pre-line;
+    /* Behoud tabs, inspringing en regeleinden zoals ze zijn ingevoerd; lange regels lopen wel door naar de volgende regel. */
+    white-space: pre-wrap;
+    tab-size: 4;
+    overflow-wrap: anywhere;
 }
 
 .rd-notitie-formulier .utrecht-textarea {

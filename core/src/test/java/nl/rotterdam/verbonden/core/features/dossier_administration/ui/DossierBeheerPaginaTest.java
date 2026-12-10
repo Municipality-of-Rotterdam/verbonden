@@ -45,6 +45,10 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.client.ExchangeResult;
 import org.springframework.transaction.annotation.Transactional;
 
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierOverzichtDto;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -216,6 +220,50 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         tester.executeUrl("beheer/dossiers/" + UUID.randomUUID() + "/json");
 
         assertThat(tester.getLastResponse().getStatus()).isEqualTo(404);
+    }
+
+    @Test
+    void dossiersJson_geeftAlleDossiersMetAanmaakmomentIndieningEnStatusZonderPersoonsgegevens() {
+        UUID concept = maakDossierMetPartnerZonderBsn();
+        UUID ingediend = testData.maakCompleetDossier();
+        marriageIntakeService.dienIn(ingediend);
+        int inzagesVoor = dossierInzageRepository.findByDossierUuidAndActie(concept, InzageActie.DOSSIER_BEKEKEN).size();
+
+        tester.executeUrl("beheer/dossiers/json");
+
+        assertThat(tester.getLastResponse().getStatus()).isEqualTo(200);
+        assertThat(tester.getLastResponse().getContentType()).startsWith("application/json");
+        List<DossierOverzichtDto> dossiers = JsonMapper.builder().build().readValue(
+                tester.getLastResponseAsString(), new TypeReference<List<DossierOverzichtDto>>() {
+                });
+        assertThat(dossiers).extracting(DossierOverzichtDto::dossierId).contains(concept, ingediend);
+        assertThat(dossiers).extracting(DossierOverzichtDto::aangemaaktOp)
+                .doesNotContainNull()
+                .isSorted();
+        assertThat(dossiers).filteredOn(d -> d.dossierId().equals(concept)).singleElement()
+                .satisfies(d -> {
+                    assertThat(d.status()).isEqualTo(DossierStatus.CONCEPT);
+                    assertThat(d.ingediendOp()).isNull();
+                });
+        assertThat(dossiers).filteredOn(d -> d.dossierId().equals(ingediend)).singleElement()
+                .satisfies(d -> {
+                    assertThat(d.status()).isEqualTo(DossierStatus.INGEDIEND);
+                    assertThat(d.ingediendOp()).isNotNull();
+                });
+        assertThat(tester.getLastResponseAsString())
+                .contains("\"aangemaaktOp\" : \"", "\"ingediendOp\" : null", "\"status\" : \"INGEDIEND\"")
+                .doesNotContain("Smith", "999990007");
+        assertThat(dossierInzageRepository.findByDossierUuidAndActie(concept, InzageActie.DOSSIER_BEKEKEN))
+                .hasSize(inzagesVoor);
+    }
+
+    /** WicketTester slaat de Spring Security filter chain over; dit gaat via een echt HTTP-request. */
+    @Test
+    void dossiersJson_zonderInloggen_isNietBereikbaar() {
+        ExchangeResult response = restTestClient().get().uri("/beheer/dossiers/json").exchange().returnResult();
+
+        assertThat(response.getStatus().is3xxRedirection()).isTrue();
+        assertThat(response.getResponseHeaders().getLocation()).hasPath("/login");
     }
 
     /** WicketTester slaat de Spring Security filter chain over; dit gaat via een echt HTTP-request. */
@@ -467,8 +515,8 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         String response = tester.getLastResponseAsString();
         assertThat(response).contains("rd-notitie-tekst");
         assertThat(response).contains("Bestaande notitie", "Oudste notitie");
-        assertThat(response).contains("maxlength=\"1000\"");
         assertThat(response).contains("rd-notitie-formulier", "rows=\"8\"");
+        assertThat(response).contains("maxlength=\"10000\"", "Maximaal 10.000 tekens.");
         String notities = response.substring(response.indexOf("<h2>Notities</h2>"));
         assertThat(notities).contains("<table class=\"utrecht-table rd-notities-tabel\">", "utrecht-table__header-cell",
                 "utrecht-table__body", "utrecht-table__row", "utrecht-table__cell");
@@ -721,7 +769,7 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         form.select(veld("dossierForm", "registratieType"), 0);
         form.select(veld("dossierForm", "huwelijkstype"), 0);
         form.select(veld("dossierForm", "taal"), 0);
-        form.setValue(veld("dossierForm", "aantalBezoekers"), "4");
+        form.setValue(veld("dossierForm", "aantalBezoekers"), "6");
         form.setValue(veld("dossierForm", "bsnPartner1"), "999990007");
         form.setValue(veld("dossierForm", "bsnPartner2"), "999990019");
         tester.addRequestHeader("sec-fetch-site", "same-origin");
@@ -742,6 +790,31 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
                 .map(t -> ((ListMarriageTypeDto) t).prijs())
                 .toList();
         assertThat(prijzen).hasSizeGreaterThan(1).isSorted();
+    }
+
+    @Test
+    void aanmaakPagina_meldtTeWeinigBezoekersVoorHetHuwelijkstype() {
+        ListMarriageTypeDto middelgroot = marriageTypeAdministrationService.findAll().stream()
+                .filter(t -> t.soort() == CeremonieSoort.MIDDELGROOT).findFirst().orElseThrow();
+        int index = marriageTypeAdministrationService.findAll().indexOf(middelgroot);
+        tester.startPage(DossierCreatePage.class);
+
+        FormTester form = formTester("dossierForm");
+        form.select(veld("dossierForm", "kanaal"), 0);
+        form.select(veld("dossierForm", "registratieType"), 0);
+        form.select(veld("dossierForm", "huwelijkstype"), index);
+        form.select(veld("dossierForm", "taal"), 0);
+        form.setValue(veld("dossierForm", "aantalBezoekers"), "5");
+        form.setValue(veld("dossierForm", "bsnPartner1"), "999990007");
+        form.setValue(veld("dossierForm", "identiteitPartner1Gecontroleerd"), true);
+        form.setValue(veld("dossierForm", "bsnPartner2"), "999990019");
+        form.setValue(veld("dossierForm", "identiteitPartner2Gecontroleerd"), true);
+        tester.addRequestHeader("sec-fetch-site", "same-origin");
+        form.submit(veld("dossierForm", "aanmaken"));
+
+        tester.assertRenderedPage(DossierCreatePage.class);
+        tester.assertErrorMessages("Bij een middelgroot huwelijk komen minimaal 6 en maximaal 16 bezoekers.");
+        assertThat(marriageIntakeService.findDossierIdByBsn(BSN_PARTNER_1)).isEmpty();
     }
 
     @Test
