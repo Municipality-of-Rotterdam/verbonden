@@ -36,6 +36,7 @@ import nl.rotterdam.verbonden.core.features.marriage_type_administration.reposit
 import nl.rotterdam.verbonden.core.features.trouwboekje_administration.repository.TrouwboekjeRepository;
 import nl.rotterdam.verbonden.core.identity.PersonInfo;
 import nl.rotterdam.verbonden.core.identity.PersonLookupService;
+import nl.rotterdam.verbonden.core.persistence.AfspraakEntity;
 import nl.rotterdam.verbonden.core.persistence.GetuigeEntity;
 import nl.rotterdam.verbonden.core.persistence.HuwelijksDossierEntity;
 import nl.rotterdam.verbonden.core.persistence.HuwelijksDossiersPartnerEntity;
@@ -107,7 +108,7 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
                             e.getSoort(),
                             e.getTitel(),
                             e.getPrijs(),
-                            e.getSoort() == CeremonieSoort.GROOT ? "Vanaf" : null,
+                            "Vanaf",
                             Arrays.stream(e.getTekst().split("\n"))
                                     .map(String::trim)
                                     .filter(s -> !s.isEmpty())
@@ -334,6 +335,9 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
                 : e.getLocatie() != null ? e.getLocatie().getNaam() : null;
 
         Bedrag prijs = e.getHuwelijkstype().getPrijs();
+        Bedrag locatiePrijs = afspraakRepository.findFirstByDossier_Id(e.getId())
+                .map(AfspraakEntity::getLocatiePrijs)
+                .orElse(null);
 
         long aantalGetuigenIngevuld = getuigenRepository.countByDossier_IdAndNaamIsNotNull(e.getId());
         boolean getuigenBevestigd = aantalGetuigenIngevuld >= vereistAantalGetuigen(e);
@@ -342,11 +346,6 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
         int aantalGekozenAchternamen = aantalGekozenAchternamen(e);
 
         List<SidebarExtraItemDto> extraItems = new ArrayList<>();
-        afspraakRepository.findFirstByDossier_Id(e.getId())
-                .filter(afspraak -> afspraak.getLocatiePrijs() != null
-                        && afspraak.getLocatiePrijs().isPositive())
-                .ifPresent(afspraak -> extraItems.add(new SidebarExtraItemDto(
-                        "Kosten trouwlocatie", afspraak.getLocatiePrijs())));
         if (e.isRingenUitwisselen()) {
             extraItems.add(new SidebarExtraItemDto("Ringen uitwisselen", null));
         }
@@ -363,12 +362,10 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
             extraItems.add(new SidebarExtraItemDto("Internationale huwelijksakte", internationaleAktePrijs(e)));
         }
 
-        Bedrag extrasTotaal = extraItems.stream()
+        Bedrag totalPrijs = extraItems.stream()
                 .map(SidebarExtraItemDto::prijs)
                 .filter(Objects::nonNull)
-                .reduce(Bedrag.ZERO, Bedrag::plus);
-        Bedrag totalPrijs = prijs != null ? prijs.plus(extrasTotaal)
-                : (extrasTotaal.isPositive() ? extrasTotaal : null);
+                .reduce(locatiePrijs != null ? locatiePrijs : Bedrag.ZERO, Bedrag::plus);
 
         return new DossierSamenvattingDto(
                 e.getUuid(),
@@ -380,6 +377,7 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
                 prijs,
                 datumTijdHuwelijk,
                 locatieNaam,
+                locatiePrijs,
                 false,
                 getuigenBevestigd,
                 getuigenGedeeltelijkIngevuld,

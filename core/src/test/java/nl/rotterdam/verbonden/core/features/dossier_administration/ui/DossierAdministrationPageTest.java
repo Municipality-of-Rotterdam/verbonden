@@ -68,8 +68,10 @@ class DossierAdministrationPageTest extends BaseWicketTest {
     @Test
     void overzichtToontOpAllePaginasSamenElkDossierPreciesEenKeer() {
         // Zorg dat de laatste pagina 7 dossiers heeft: 7 deelt de offset van die pagina niet.
+        // Annuleer elk conceptdossier meteen: anders geeft de volgende aanvraag van dezelfde partner
+        // hetzelfde actieve dossier terug en groeit het aantal niet.
         while (dossierAdministrationService.count("") < 21 || dossierAdministrationService.count("") % 20 != 7) {
-            testData.maakConceptDossier();
+            dossierAdministrationService.annuleer(testData.maakConceptDossier());
         }
         long aantal = dossierAdministrationService.count("");
 

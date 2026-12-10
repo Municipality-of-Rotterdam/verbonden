@@ -18,6 +18,7 @@ public record DossierSamenvattingDto(
         Bedrag prijs,
         LocalDateTime datumTijdHuwelijk,
         String huwelijksLocatie,
+        Bedrag locatiePrijs,
         boolean gegevensBevestigd,
         boolean getuigenBevestigd,
         boolean getuigenGedeeltelijkIngevuld,

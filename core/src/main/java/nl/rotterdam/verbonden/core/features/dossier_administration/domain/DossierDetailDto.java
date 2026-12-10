@@ -43,7 +43,7 @@ public record DossierDetailDto(
         String locatieNaam,
         VrijeTrouwlocatieDto vrijeTrouwlocatie,
         LocalDateTime datumTijdHuwelijk,
-        Bedrag ceremoniePrijs,
+        Bedrag locatiePrijs,
         List<DetailPartnerDto> partners,
         List<DetailGetuigeDto> getuigen,
         List<SidebarExtraItemDto> extras,

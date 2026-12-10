@@ -339,7 +339,7 @@ class DossierMailServiceImpl implements DossierMailService {
         waarden.put("huwelijkstype", dossier.huwelijkstypeTitel());
         waarden.put("taal", dossier.taal() != null ? dossier.taal().getLabel() : null);
         waarden.put("aantalBezoekers", dossier.aantalBezoekers() != null ? String.valueOf(dossier.aantalBezoekers()) : null);
-        waarden.put("ceremoniePrijs", dossier.prijs() != null ? dossier.prijs().format() : null);
+        waarden.put("locatiePrijs", dossier.locatiePrijs() != null ? dossier.locatiePrijs().format() : null);
         waarden.put("datum", dossier.datumTijdHuwelijk() != null ? dossier.datumTijdHuwelijk().format(DATUM_FORMAT) : null);
         waarden.put("tijd", dossier.datumTijdHuwelijk() != null ? dossier.datumTijdHuwelijk().format(TIJD_FORMAT) : null);
         waarden.put("locatie", dossier.huwelijksLocatie());

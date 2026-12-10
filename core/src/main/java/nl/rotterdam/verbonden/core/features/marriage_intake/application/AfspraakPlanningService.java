@@ -49,4 +49,14 @@ public interface AfspraakPlanningService {
     void boekAfspraak(UUID dossierId, LocalDate datum, LocalTime startTijd);
 
     void verwijderAfspraak(UUID dossierId);
+
+    /**
+     * Na een wijziging van de ceremonie past de bestaande afspraak mogelijk niet meer: het slottarief en de locatie
+     * horen bij het tijdslot van de oude ceremonie. Boekt de afspraak opnieuw op dezelfde datum en tijd, voor de
+     * huidige ceremonie van het dossier. Is daar geen vrij tijdslot voor, dan vervalt de afspraak.
+     *
+     * @return {@code false} als de afspraak is vervallen; {@code true} als die opnieuw is geboekt of als het dossier
+     * geen afspraak had
+     */
+    boolean herboekNaCeremoniewijziging(UUID dossierId);
 }
