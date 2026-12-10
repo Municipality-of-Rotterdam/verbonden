@@ -466,8 +466,8 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         String response = tester.getLastResponseAsString();
         assertThat(response).contains("rd-notitie-tekst");
         assertThat(response).contains("Bestaande notitie", "Oudste notitie");
-        assertThat(response).contains("maxlength=\"1000\"");
         assertThat(response).contains("rd-notitie-formulier", "rows=\"8\"");
+        assertThat(response).contains("maxlength=\"10000\"", "Maximaal 10.000 tekens.");
         String notities = response.substring(response.indexOf("<h2>Notities</h2>"));
         assertThat(notities).contains("<table class=\"utrecht-table rd-notities-tabel\">", "utrecht-table__header-cell",
                 "utrecht-table__body", "utrecht-table__row", "utrecht-table__cell");

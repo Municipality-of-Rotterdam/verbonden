@@ -407,7 +407,7 @@ class DossierBeheerIntegrationTest {
     }
 
     @Test
-    void notitie_magMaximaalDuizendTekensBevatten() {
+    void notitie_magMaximaalTienduizendTekensBevatten() {
         UUID dossierId = testData.maakConceptDossier();
         String tekst = "x".repeat(CreateDossierNotitieDto.MAX_LENGTE);
 
@@ -422,8 +422,8 @@ class DossierBeheerIntegrationTest {
     @Test
     void notitie_telPerRegeleindeEenTeken_enBewaartGenormaliseerdeTekst() {
         UUID dossierId = testData.maakConceptDossier();
-        String browserTekst = "x\r\n".repeat(499) + "xx";
-        String verwacht = "x\n".repeat(499) + "xx";
+        String browserTekst = "x\r\n".repeat(CreateDossierNotitieDto.MAX_LENGTE / 2 - 1) + "xx";
+        String verwacht = "x\n".repeat(CreateDossierNotitieDto.MAX_LENGTE / 2 - 1) + "xx";
 
         dossierAdministrationService.createNotitie(dossierId, new CreateDossierNotitieDto(browserTekst));
 
@@ -436,9 +436,9 @@ class DossierBeheerIntegrationTest {
     }
 
     @Test
-    void notitie_metDuizendEnEenTekensNaNormalisatie_wordtGeweigerd() {
+    void notitie_metMeerDanTienduizendTekensNaNormalisatie_wordtGeweigerd() {
         UUID dossierId = testData.maakConceptDossier();
-        String tekst = "x\r\n".repeat(500) + "xx";
+        String tekst = "x\r\n".repeat(CreateDossierNotitieDto.MAX_LENGTE / 2) + "xx";
 
         assertThatThrownBy(() -> dossierAdministrationService.createNotitie(dossierId,
                 new CreateDossierNotitieDto(tekst)))
@@ -459,13 +459,13 @@ class DossierBeheerIntegrationTest {
     }
 
     @Test
-    void notitie_metMeerDanDuizendTekensOfZonderTekst_wordtGeweigerd() {
+    void notitie_metMeerDanTienduizendTekensOfZonderTekst_wordtGeweigerd() {
         UUID dossierId = testData.maakConceptDossier();
 
         assertThatThrownBy(() -> dossierAdministrationService.createNotitie(dossierId,
                 new CreateDossierNotitieDto("x".repeat(CreateDossierNotitieDto.MAX_LENGTE + 1))))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("1000");
+                .hasMessageContaining("10.000");
         assertThatThrownBy(() -> dossierAdministrationService.createNotitie(dossierId,
                 new CreateDossierNotitieDto(" \n")))
                 .isInstanceOf(IllegalArgumentException.class);

@@ -394,7 +394,7 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                             LambdaModel.of(getModel(), DossierNotitieFormDto::getTekst,
                                     DossierNotitieFormDto::setTekst),
                             Model.of("Notitie"),
-                            Model.of("Maximaal 1000 tekens."))
+                            Model.of(String.format(NEDERLAND, "Maximaal %,d tekens.", CreateDossierNotitieDto.MAX_LENGTE)))
                             .setRequired(true)
                             .withTextArea((textArea, formField) -> textArea.add(
                                     AttributeModifier.replace("maxlength", CreateDossierNotitieDto.MAX_LENGTE),
