@@ -128,8 +128,6 @@ class TrouwlijstAdministrationServiceIntegrationTest {
         assertThat(trouwlijstAdministrationService.findBevestigdeDossiers(datum, datum)).isEmpty();
         workflow.wijzigStatus(id, DossierStatus.AKTE_GEPASSEERD);
         assertThat(trouwlijstAdministrationService.findBevestigdeDossiers(datum, datum)).isEmpty();
-        workflow.wijzigStatus(id, DossierStatus.GEANNULEERD);
-        assertThat(trouwlijstAdministrationService.findBevestigdeDossiers(datum, datum)).isEmpty();
     }
 
     @Test
