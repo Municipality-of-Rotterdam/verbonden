@@ -294,7 +294,12 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
     @Override
     @Transactional
     public void acceptInvitation(UUID dossierId, BurgerServiceNummer bsn) {
-        if (resolveAccess(dossierId, bsn).scenario() != DossierAccessOutcome.Scenario.INVITED) {
+        DossierAccessOutcome.Scenario scenario = resolveAccess(dossierId, bsn).scenario();
+        if (scenario == DossierAccessOutcome.Scenario.GRANTED) {
+            // Al partner van dit dossier: een tweede klik op accepteren.
+            return;
+        }
+        if (scenario != DossierAccessOutcome.Scenario.INVITED) {
             throw new IllegalStateException("Toegang geweigerd: BSN is niet uitgenodigd voor dit dossier");
         }
         findActiefDossier(bsn).ifPresent(eigenConcept -> eigenConcept.setStatus(DossierStatus.GEANNULEERD));
