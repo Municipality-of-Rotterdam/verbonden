@@ -4,5 +4,5 @@ import java.io.Serializable;
 
 public record CreateDossierNotitieDto(String tekst) implements Serializable {
 
-    public static final int MAX_LENGTE = 1000;
+    public static final int MAX_LENGTE = 10_000;
 }

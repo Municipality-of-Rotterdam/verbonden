@@ -1,6 +1,7 @@
 package nl.rotterdam.verbonden.core.features.dossier_administration.repository;
 
 import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierOverzichtDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierZoekResultaat;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import nl.rotterdam.verbonden.core.persistence.HuwelijksDossierEntity;
@@ -12,6 +13,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -21,6 +23,14 @@ public interface DossierAdministrationRepository extends JpaRepository<Huwelijks
     Optional<HuwelijksDossierEntity> findByUuid(UUID uuid);
 
     boolean existsByPartners_BsnAndStatusIn(BurgerServiceNummer bsn, Collection<DossierStatus> statussen);
+
+    @Query("""
+            SELECT new nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierOverzichtDto(
+                d.uuid, d.aangemaaktOp, d.ingediendOp, d.status)
+            FROM HuwelijksDossierEntity d
+            ORDER BY d.aangemaaktOp, d.id
+            """)
+    List<DossierOverzichtDto> findOverzicht();
 
     @Query(value = """
             SELECT new nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierZoekResultaat(
