@@ -446,6 +446,19 @@ class DossierBeheerIntegrationTest {
     }
 
     @Test
+    void notitie_behoudtTabsEnInspringingBinnenDeTekst() {
+        UUID dossierId = testData.maakConceptDossier();
+        String tekst = "𝗜𝗻𝗳𝗼𝗿𝗺𝗮𝘁𝗶𝗲 𝗽𝗮𝗿𝘁𝗻𝗲𝗿\n𝘗𝘦𝘳𝘴𝘰𝘰𝘯𝘴𝘨𝘦𝘨𝘦𝘷𝘦𝘯𝘴\n\tNaam:\tEl Alhad\n    Geboortedatum: 01-01-1985";
+
+        dossierAdministrationService.createNotitie(dossierId, new CreateDossierNotitieDto(tekst));
+
+        assertThat(dossierAdministrationService.findNotities(dossierId))
+                .singleElement()
+                .extracting(ListDossierNotitieDto::tekst)
+                .isEqualTo(tekst);
+    }
+
+    @Test
     void notitie_verwijdertWitruimteEnLegeRegelsAanBeginEnEind() {
         UUID dossierId = testData.maakConceptDossier();
 
