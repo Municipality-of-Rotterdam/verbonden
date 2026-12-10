@@ -6,7 +6,10 @@ import org.apache.wicket.util.tester.TagTester;
 import org.junit.jupiter.api.Test;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierSamenvattingDto;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SidebarExtraItemDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.IntakeMarriageTypeDto;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SaveExtrasDto;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.transaction.annotation.Transactional;
@@ -81,6 +84,35 @@ class ControlerenPageTest extends BaseWicketTest {
 
     @Test
     @WithMockUser(username = "999990020")
+    void sidebarToontAantalMensenEnLocatiekostenZodraDieBekendZijn() {
+        UUID dossierId = testData.maakCompleetDossier();
+        DossierSamenvattingDto dossier = marriageIntakeService.findByDossierId(dossierId);
+        tester.startPage(DeGetuigenPage.class, makeDossierPageParameters(dossierId));
+
+        tester.assertLabel(pad("aantalMensen"), String.valueOf(dossier.aantalBezoekers()));
+        tester.assertLabel(pad("locatieLabel"), dossier.huwelijksLocatie());
+        tester.assertLabel(pad("locatiePrijs"), dossier.locatiePrijs().format());
+        tester.assertInvisible(pad("extrasNogNiet"));
+        // De locatiekosten staan bij de locatie, niet nog eens bij de extra's
+        assertThat(dossier.extras()).extracting(SidebarExtraItemDto::naam).doesNotContain("Kosten trouwlocatie");
+    }
+
+    @Test
+    @WithMockUser(username = "999990020")
+    void sidebarToontNogGeenAantalMensenOfLocatiekostenZonderTijdslot() {
+        UUID dossierId = testData.maakConceptDossier();
+
+        tester.startPage(DeGetuigenPage.class, makeDossierPageParameters(dossierId));
+
+        tester.assertInvisible(pad("aantalMensenRij"));
+        // De locatie hoort vast bij een klein huwelijk; de kosten volgen pas uit het gekozen tijdslot
+        tester.assertVisible(pad("locatieGekozen"));
+        tester.assertInvisible(pad("locatiePrijsContainer"));
+        tester.assertVisible(pad("extrasNogNiet"));
+    }
+
+    @Test
+    @WithMockUser(username = "999990020")
     void samenvattingEnSidebarTonenDeTitelVanHetHuwelijkstype() {
         UUID dossierId = testData.maakCompleetDossier();
         CeremonieSoort soort = marriageIntakeService.findByDossierId(dossierId).ceremonieSoort();
@@ -95,6 +127,9 @@ class ControlerenPageTest extends BaseWicketTest {
 
         tester.assertLabel(pad("ceremonieSoort"), titel);
         tester.assertLabel(pad("ceremonieSoortLabel"), titel);
+        assertThat(tester.getLastResponseAsString())
+                .doesNotContain("ceremoniePrijs")
+                .contains("Kosten trouwlocatie");
     }
 
     @Test
@@ -113,6 +148,7 @@ class ControlerenPageTest extends BaseWicketTest {
     @WithMockUser(username = "999990020")
     void totaalStaatInDeSamenvattingEnBevestigenDaarbuiten() {
         UUID dossierId = testData.maakCompleetDossier();
+        marriageIntakeService.slaExtrasOp(dossierId, new SaveExtrasDto(false, false, null, true));
         tester.startPage(ControlerenPage.class, makeDossierPageParameters(dossierId));
 
         String html = tester.getLastResponseAsString();

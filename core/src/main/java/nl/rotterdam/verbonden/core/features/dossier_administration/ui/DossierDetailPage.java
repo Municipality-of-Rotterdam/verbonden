@@ -146,7 +146,7 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                     new Label("taal", dossier.taal() != null ? dossier.taal().getLabel() : "Nog niet gekozen"),
                     new Label("aantalBezoekers", dossier.aantalBezoekers() != null
                             ? String.valueOf(dossier.aantalBezoekers()) : "Nog niet ingevuld"),
-                    new Label("ceremoniePrijs", prijs(dossier.ceremoniePrijs())),
+                    new Label("locatiePrijs", prijs(dossier.locatiePrijs())),
                     new Label("locatie", tekst(dossier.locatieNaam())),
                     vrijeLocatieDetails(),
 

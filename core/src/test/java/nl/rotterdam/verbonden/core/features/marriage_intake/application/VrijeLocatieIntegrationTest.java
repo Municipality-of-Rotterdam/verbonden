@@ -12,6 +12,7 @@ import nl.rotterdam.verbonden.core.features.location_administration.domain.ListL
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BeschikbareLocatieDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CreateDossierDto;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierSamenvattingDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieType;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SaveVrijeTrouwlocatieDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.VrijeTrouwlocatieDto;
@@ -103,7 +104,10 @@ class VrijeLocatieIntegrationTest {
         assertThat(marriageIntakeService.findBeschikbareLocaties(dossierId))
                 .extracting(BeschikbareLocatieDto::id)
                 .contains(vrijeLocatieId, zaalId);
-        assertThat(locatiekosten(dossierId)).isEqualTo(Bedrag.of("770.90"));
+        DossierSamenvattingDto dossier = marriageIntakeService.findByDossierId(dossierId);
+        assertThat(dossier.locatiePrijs()).isEqualTo(Bedrag.of("770.90"));
+        assertThat(dossier.extras()).isEmpty();
+        assertThat(dossier.totalPrijs()).isEqualTo(Bedrag.of("770.90"));
 
         UUID feestdagDossierId = maakDossier();
         marriageIntakeService.slaVrijeTrouwlocatieOp(feestdagDossierId, gegevens("Andere zaal", "Rotterdam"));
@@ -230,9 +234,7 @@ class VrijeLocatieIntegrationTest {
     }
 
     private Bedrag locatiekosten(UUID dossierId) {
-        return marriageIntakeService.findByDossierId(dossierId).extras().stream()
-                .filter(extra -> extra.naam().equals("Kosten trouwlocatie"))
-                .findFirst().orElseThrow().prijs();
+        return marriageIntakeService.findByDossierId(dossierId).locatiePrijs();
     }
 
     private VrijeTrouwlocatieDto vrijeLocatie(UUID dossierId) {

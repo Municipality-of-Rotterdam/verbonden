@@ -94,19 +94,7 @@ public class IntakeSidebarPanel extends GenericPanel<DossierSamenvattingDto> {
         };
         IModel<String> huwelijkstypeModel = LambdaModel.of(
                 () -> dossierValue(DossierSamenvattingDto::huwelijkstypeTitel, Function.identity()));
-        IModel<String> ceremoniePrijsModel = LambdaModel.of(() -> {
-            DossierSamenvattingDto d = getDossierModelObject();
-            if (d == null) {
-                return "";
-            }
-            Bedrag prijs = d.prijs();
-            if (prijs == null) {
-                return "";
-            }
-            return prijs.format();
-        });
         ceremonieDossierGegevens.add(new Label("ceremonieSoortLabel", huwelijkstypeModel));
-        ceremonieDossierGegevens.add(new Label("ceremoniePrijs", ceremoniePrijsModel));
         dossierGegevens.add(ceremonieDossierGegevens);
         dossierGegevens.add(progressIcon("datumStatusIcon", IntakeStep.DE_DAG));
 
@@ -187,6 +175,13 @@ public class IntakeSidebarPanel extends GenericPanel<DossierSamenvattingDto> {
             return (d != null && d.huwelijksLocatie() != null) ? d.huwelijksLocatie() : "";
         });
         locatieGekozen.add(new Label("locatieLabel", locatieModel));
+        WebMarkupContainer locatiePrijsContainer = new WebMarkupContainer("locatiePrijsContainer");
+        locatiePrijsContainer.add(new VisibleModelBehavior(LambdaModel.of(() -> locatiePrijs() != null)));
+        locatiePrijsContainer.add(new Label("locatiePrijs", LambdaModel.of(() -> {
+            Bedrag prijs = locatiePrijs();
+            return prijs != null ? prijs.format() : "";
+        })));
+        locatieGekozen.add(locatiePrijsContainer);
         dossierGegevens.add(locatieGekozen);
 
         WebMarkupContainer locatieNogKiezen = new WebMarkupContainer("locatieNogKiezen") {
@@ -240,22 +235,28 @@ public class IntakeSidebarPanel extends GenericPanel<DossierSamenvattingDto> {
             protected void onConfigure() {
                 super.onConfigure();
                 DossierSamenvattingDto d = getDossierModelObject();
-                setVisible(d == null || d.extras() == null || d.extras().isEmpty());
+                setVisible((d == null || d.aantalBezoekers() == null) && sidebarExtras().isEmpty());
             }
         };
         add(extrasNogNiet);
-
-        IModel<List<SidebarExtraItemDto>> extrasListModel = LambdaModel.of(() -> {
+        WebMarkupContainer aantalMensenRij = new WebMarkupContainer("aantalMensenRij");
+        aantalMensenRij.add(new VisibleModelBehavior(LambdaModel.of(() -> {
             DossierSamenvattingDto d = getDossierModelObject();
-            return (d != null && d.extras() != null) ? d.extras() : List.of();
-        });
+            return d != null && d.aantalBezoekers() != null;
+        })));
+        aantalMensenRij.add(new Label("aantalMensen", LambdaModel.of(() -> {
+            DossierSamenvattingDto d = getDossierModelObject();
+            return d != null && d.aantalBezoekers() != null ? String.valueOf(d.aantalBezoekers()) : "";
+        })));
+        add(aantalMensenRij);
+
+        IModel<List<SidebarExtraItemDto>> extrasListModel = LambdaModel.of(this::sidebarExtras);
 
         ListView<SidebarExtraItemDto> extrasListView = new ListView<>("extrasList", extrasListModel) {
             @Override
             protected void onConfigure() {
                 super.onConfigure();
-                DossierSamenvattingDto d = getDossierModelObject();
-                setVisible(d != null && d.extras() != null && !d.extras().isEmpty());
+                setVisible(!sidebarExtras().isEmpty());
             }
 
             @Override
@@ -296,6 +297,21 @@ public class IntakeSidebarPanel extends GenericPanel<DossierSamenvattingDto> {
         partnerGegevensModel.detach();
         getuigenModel.detach();
         super.onDetach();
+    }
+
+    /** De extra's zonder de locatiekosten; die staan bij de gekozen locatie. */
+    private List<SidebarExtraItemDto> sidebarExtras() {
+        DossierSamenvattingDto d = getDossierModelObject();
+        if (d == null || d.extras() == null) {
+            return List.of();
+        }
+        return d.extras();
+    }
+
+    @Nullable
+    private Bedrag locatiePrijs() {
+        DossierSamenvattingDto d = getDossierModelObject();
+        return d != null ? d.locatiePrijs() : null;
     }
 
     private boolean isWijzigbaar() {

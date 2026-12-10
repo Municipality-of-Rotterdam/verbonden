@@ -1630,3 +1630,16 @@ form.rd-getuige-form {
     flex-shrink: 0;
     accent-color: var(--rods-color-base-green, #00811f);
 }
+
+/* Link die in een nieuw venster opent, met icoon */
+a.rd-link-extern::after {
+    content: "";
+    display: inline-block;
+    width: 0.875em;
+    height: 0.875em;
+    margin-left: 0.25em;
+    vertical-align: -0.05em;
+    background-color: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M9 1h6v6h-1.5V3.56L7.53 9.53 6.47 8.47l5.97-5.97H9V1zM2 3h4v1.5H3.5v8h8V10H13v4H2V3z'/%3E%3C/svg%3E") no-repeat center / contain;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M9 1h6v6h-1.5V3.56L7.53 9.53 6.47 8.47l5.97-5.97H9V1zM2 3h4v1.5H3.5v8h8V10H13v4H2V3z'/%3E%3C/svg%3E") no-repeat center / contain;
+}

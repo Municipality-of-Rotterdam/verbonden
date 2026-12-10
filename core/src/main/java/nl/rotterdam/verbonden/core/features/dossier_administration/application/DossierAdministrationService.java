@@ -22,7 +22,6 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.domain.Partne
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierNietWijzigbaarException;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.TrouwboekjeKeuzeDto;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
 import java.time.LocalDate;
@@ -36,7 +35,7 @@ import java.util.UUID;
  */
 public interface DossierAdministrationService {
 
-    Page<ListDossierDto> search(String zoekterm, Pageable pageable);
+    List<ListDossierDto> search(String zoekterm, Pageable pageable);
 
     long count(String zoekterm);
 
@@ -65,7 +64,15 @@ public interface DossierAdministrationService {
      */
     UUID create(CreateBalieDossierDto dto);
 
-    void updateCeremonie(UUID dossierId, ChangeCeremonieDto dto);
+    /**
+     * Wijzigt de ceremonie. Een bestaande afspraak wordt op dezelfde datum en tijd opnieuw geboekt voor de nieuwe
+     * ceremonie, zodat locatie en slottarief kloppen; wordt het daardoor duurder, dan komt het verschil in een
+     * betaalmutatie.
+     *
+     * @return {@code false} als de afspraak is vervallen omdat er op die datum en tijd geen tijdslot voor de nieuwe
+     * ceremonie vrij is; de medewerker moet dan een nieuwe datum en tijd kiezen
+     */
+    boolean updateCeremonie(UUID dossierId, ChangeCeremonieDto dto);
 
     void keurVrijeTrouwlocatieGoed(UUID dossierId);
 
@@ -75,7 +82,8 @@ public interface DossierAdministrationService {
     List<LocalTime> findBeschikbareTijden(UUID dossierId, LocalDate datum);
 
     /**
-     * Verzet het huwelijk naar een vrij tijdslot.
+     * Verzet het huwelijk naar een vrij tijdslot. Wordt het daardoor duurder, dan komt het verschil in een
+     * betaalmutatie.
      *
      * @throws IllegalStateException wanneer het tijdslot niet (meer) vrij is
      */

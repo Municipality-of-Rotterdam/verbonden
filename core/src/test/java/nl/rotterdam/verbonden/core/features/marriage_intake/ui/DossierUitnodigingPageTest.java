@@ -21,6 +21,7 @@ import static nl.rotterdam.verbonden.core.integration_test.HuwelijkstypeTestData
 class DossierUitnodigingPageTest extends BaseWicketTest {
 
     private static final String PARTNER_2 = "999990093";
+    private static final String FORM = "pageLayout:pageLayout_body:pageBody:pageBody_body:form";
 
     @Autowired
     private MarriageIntakeService marriageIntakeService;
@@ -50,6 +51,35 @@ class DossierUitnodigingPageTest extends BaseWicketTest {
 
         assertThat(marriageIntakeService.findDossierIdByBsn(new BurgerServiceNummer(PARTNER_2))).contains(dossierId);
         tester.assertRenderedPage(JullieGegevensPage.class);
+    }
+
+    @Test
+    @WithMockUser(username = PARTNER_2)
+    void nogmaalsBevestigenToontJullieGegevensZonderFout() {
+        UUID dossierId = maakDossierVanPartner1();
+        DossierUitnodigingPage uitnodiging = tester.startPage(DossierUitnodigingPage.class, dossierParameters(dossierId));
+        tester.getRequest().setHeader("Origin", "http://localhost");
+        tester.newFormTester(FORM).submit("accepteerButton");
+
+        // De tweede klik komt binnen op dezelfde, al getoonde uitnodigingspagina.
+        tester.startPage(uitnodiging);
+        tester.getRequest().setHeader("Origin", "http://localhost");
+        tester.newFormTester(FORM).submit("accepteerButton");
+
+        tester.assertRenderedPage(JullieGegevensPage.class);
+        assertThat(marriageIntakeService.findPartnerGegevens(dossierId)).hasSize(2);
+    }
+
+    @Test
+    @WithMockUser(username = PARTNER_2)
+    void formulierWordtMaarEenKeerVerstuurd() {
+        UUID dossierId = maakDossierVanPartner1();
+
+        tester.startPage(DossierUitnodigingPage.class, dossierParameters(dossierId));
+
+        String html = tester.getLastResponseAsString();
+        assertThat(html).containsPattern("<form[^>]*data-eenmaal-versturen");
+        assertThat(html).containsPattern("<script[^>]*eenmaal-versturen");
     }
 
     @Test

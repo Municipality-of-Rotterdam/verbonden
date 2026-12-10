@@ -84,7 +84,7 @@ class DeDagPageTest extends BaseWicketTest {
         klikOp("locatieLink");
 
         tester.assertVisible(PAGE_BODY + "nietBeschikbaarAlert");
-        tester.assertContains("Bij een kleine of middelgrote ceremonie kunt u geen trouwlocatie kiezen");
+        tester.assertContains("Bij een gratis of eenvoudige ceremonie kunt u geen trouwlocatie kiezen");
     }
 
     @Test
@@ -94,7 +94,7 @@ class DeDagPageTest extends BaseWicketTest {
 
         klikOp("babsLink");
 
-        tester.assertContains("Bij een kleine of middelgrote ceremonie kunt u geen voorkeur voor een trouwambtenaar opgeven");
+        tester.assertContains("Bij een gratis of eenvoudige ceremonie kunt u geen voorkeur voor een trouwambtenaar opgeven");
     }
 
     @Test
@@ -173,6 +173,11 @@ class DeDagPageTest extends BaseWicketTest {
                 .contains("Terug naar De Dag")
                 .doesNotContain("<script>")
                 .doesNotContain("alert('onveilig')");
+        org.jsoup.nodes.Element meerInfo = Jsoup.parse(html).selectFirst("a[href=https://example.test/tuinzaal]");
+        assertThat(meerInfo).isNotNull();
+        assertThat(meerInfo.attr("target")).isEqualTo("_blank");
+        assertThat(meerInfo.attr("rel")).isEqualTo("noopener noreferrer");
+        assertThat(meerInfo.select(".visually-hidden").text()).isEqualTo("(opent in nieuw venster)");
     }
 
     @Test

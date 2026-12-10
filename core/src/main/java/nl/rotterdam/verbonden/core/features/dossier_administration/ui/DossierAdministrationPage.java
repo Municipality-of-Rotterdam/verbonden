@@ -22,7 +22,6 @@ import org.apache.wicket.markup.repeater.Item;
 import org.apache.wicket.model.IModel;
 import org.apache.wicket.model.Model;
 import org.apache.wicket.spring.injection.annot.SpringBean;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 
@@ -36,6 +35,8 @@ public class DossierAdministrationPage extends AdministrationBasePage {
 
     @SpringBean
     private DossierAdministrationService dossierAdministrationService;
+
+    private static final int DOSSIERS_PER_PAGINA = 20;
 
     private static final DateTimeFormatter DATUM_TIJD_FORMATTER = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm");
 
@@ -160,13 +161,11 @@ public class DossierAdministrationPage extends AdministrationBasePage {
                 boolean ascending = getSort() == null || getSort().isAscending();
                 String sortProperty = getSort() != null ? getSort().getProperty() : "aangemaaktOp";
                 Sort.Direction direction = ascending ? Sort.Direction.ASC : Sort.Direction.DESC;
-                int pageSize = count > 0 ? (int) count : 20;
-                int pageNumber = pageSize > 0 ? (int) (first / pageSize) : 0;
-                PageRequest pageRequest = PageRequest.of(pageNumber, pageSize,
+                // Op de laatste pagina is count kleiner dan DOSSIERS_PER_PAGINA; reken de pagina daarom uit met
+                // het vaste aantal per pagina, anders klopt de offset niet.
+                PageRequest pageRequest = PageRequest.of((int) (first / DOSSIERS_PER_PAGINA), DOSSIERS_PER_PAGINA,
                         Sort.by(direction, sortProperty));
-                Page<ListDossierDto> page = dossierAdministrationService.search(
-                        zoektermModel.getObject(), pageRequest);
-                return page.iterator();
+                return dossierAdministrationService.search(zoektermModel.getObject(), pageRequest).iterator();
             }
 
             @Override
@@ -181,7 +180,7 @@ public class DossierAdministrationPage extends AdministrationBasePage {
         };
         provider.setSort("aangemaaktOp", SortOrder.DESCENDING);
 
-        return new RdDataTable<>("dossierTable", columns, provider, 20);
+        return new RdDataTable<>("dossierTable", columns, provider, DOSSIERS_PER_PAGINA);
     }
 
     /**

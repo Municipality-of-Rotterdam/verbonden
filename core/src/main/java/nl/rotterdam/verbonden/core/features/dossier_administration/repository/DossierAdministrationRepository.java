@@ -5,7 +5,6 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.domain.Dossie
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierZoekResultaat;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import nl.rotterdam.verbonden.core.persistence.HuwelijksDossierEntity;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -36,9 +35,11 @@ public interface DossierAdministrationRepository extends JpaRepository<Huwelijks
             SELECT new nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierZoekResultaat(
                 d.uuid,
                 p1.bsn,
+                p1.brpNaam,
                 p1.voornamen,
                 p1.achternaam,
                 p2.bsn,
+                p2.brpNaam,
                 p2.voornamen,
                 p2.achternaam,
                 d.registratieType,
@@ -57,18 +58,12 @@ public interface DossierAdministrationRepository extends JpaRepository<Huwelijks
                                  OR p.buitenlandsPersoonsnummer LIKE CONCAT('%', :zoekterm, '%')
                                  OR LOWER(p.gekozenAchternaam) LIKE LOWER(CONCAT('%', :zoekterm, '%'))))
                OR LOWER(CAST(d.uuid AS String)) LIKE LOWER(CONCAT('%', :zoekterm, '%'))
-            """,
-            countQuery = """
-            SELECT COUNT(d) FROM HuwelijksDossierEntity d
-            WHERE :zoekterm IS NULL OR :zoekterm = ''
-               OR EXISTS (SELECT p FROM HuwelijksDossiersPartnerEntity p
-                          WHERE p.dossier = d
-                            AND (p.bsn LIKE CONCAT('%', :zoekterm, '%')
-                                 OR p.buitenlandsPersoonsnummer LIKE CONCAT('%', :zoekterm, '%')
-                                 OR LOWER(p.gekozenAchternaam) LIKE LOWER(CONCAT('%', :zoekterm, '%'))))
-               OR LOWER(CAST(d.uuid AS String)) LIKE LOWER(CONCAT('%', :zoekterm, '%'))
             """)
-    Page<DossierZoekResultaat> search(@Param("zoekterm") String zoekterm, Pageable pageable);
+    /**
+     * Eén pagina van de dossierslijst. Geeft bewust een {@code List} en geen {@code Page}: dan voert Spring Data
+     * geen telquery uit. Het aantal komt uit {@link #countByZoekterm(String)}.
+     */
+    List<DossierZoekResultaat> search(@Param("zoekterm") String zoekterm, Pageable pageable);
 
     @Query("""
             SELECT COUNT(d) FROM HuwelijksDossierEntity d
