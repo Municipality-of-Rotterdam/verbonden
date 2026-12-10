@@ -1,0 +1,80 @@
+# JSON-endpoints voor dossiers
+
+Verbonden heeft twee JSON-endpoints in de beheeromgeving. Ze zijn bedoeld voor
+**RPA (robotic process automation) en virtuele assistenten**: software die namens een medewerker dossiers ophaalt
+en verwerkt, bijvoorbeeld om gegevens over te nemen in een ander systeem.
+
+| Endpoint | Inhoud |
+|----------|--------|
+| `GET /beheer/dossiers/json` | Lijst van alle dossiers met UUID, aanmaakmoment, indieningsmoment en status |
+| `GET /beheer/dossiers/{dossierId}/json` | Alle gegevens van één dossier |
+
+Een gebruikelijke werkwijze: haal eerst de lijst op, kies de dossiers die verwerkt moeten worden (bijvoorbeeld op
+status of indieningsmoment) en haal daarna per dossier de details op.
+
+## Toegang
+
+Beide endpoints vallen onder dezelfde autorisatie als de dossierpagina's in de beheeromgeving.
+
+- De aanroeper moet ingelogd zijn als medewerker. Zonder geldige sessie volgt een redirect naar `/login`.
+- Toegestane rollen: `BEHEER`, `SUPERUSER`, `KEYUSER`, `WERKVERDELER`, `PLANNER` en `MEDEWERKER`. Andere rollen,
+  zoals `BABS`, krijgen `403 Forbidden`.
+
+Een RPA-proces of virtuele assistent logt dus in met een eigen medewerkeraccount met een van deze rollen. Dat
+gebeurt op dezelfde manier als een medewerker inlogt, en daarna gebruikt het proces de sessie van die login.
+
+## Lijst van dossiers
+
+`GET /beheer/dossiers/json`
+
+Geeft een JSON-array met alle dossiers, oudste eerst (gesorteerd op `aangemaaktOp`). De lijst bevat geen
+persoonsgegevens en raadpleegt de BRP niet. Opvragen wordt daarom niet in het inzagelog vastgelegd.
+
+```json
+[ {
+  "dossierId" : "3f1c2b9e-8a7d-4c1e-9b2a-1d5e6f7a8b9c",
+  "aangemaaktOp" : "2026-11-20T10:15:00",
+  "ingediendOp" : null,
+  "status" : "CONCEPT"
+}, {
+  "dossierId" : "a8e4d7c2-1b3f-4e5a-8c9d-0f1e2d3c4b5a",
+  "aangemaaktOp" : "2026-11-21T14:02:31",
+  "ingediendOp" : "2026-11-28T09:44:12",
+  "status" : "INGEDIEND"
+} ]
+```
+
+| Veld | Type | Betekenis |
+|------|------|-----------|
+| `dossierId` | UUID | Identificatie van het dossier; te gebruiken in het detail-endpoint |
+| `aangemaaktOp` | datum-tijd | Moment waarop het dossier is aangemaakt |
+| `ingediendOp` | datum-tijd of `null` | Moment waarop de aanvraag is ingediend; `null` zolang het dossier niet is ingediend |
+| `status` | tekst | `CONCEPT`, `INGEDIEND`, `GEACCEPTEERD`, `AFGEWEZEN` of `GEANNULEERD` |
+
+## Eén dossier
+
+`GET /beheer/dossiers/{dossierId}/json`
+
+Geeft alle gegevens van één dossier als JSON-object. Naast de velden uit de lijst zijn dat onder meer:
+
+- het kanaal waarlangs het dossier is aangemaakt, en door wie;
+- de ceremonie: registratietype, huwelijkstype, ceremoniesoort, taal, aantal bezoekers, locatie (ook een vrij
+  gekozen locatie) en datum en tijd;
+- de partners en de getuigen;
+- de gekozen extra's en de prijzen;
+- de bestanden, betalingen en betaalmutaties;
+- of het dossier compleet is.
+
+Omdat dit endpoint persoonsgegevens bevat, wordt elke opvraging in het inzagelog vastgelegd, op naam van het
+ingelogde account. Net als wanneer een medewerker het dossier in de beheeromgeving bekijkt.
+
+Is `{dossierId}` geen geldige UUID, of bestaat het dossier niet, dan volgt `404 Not Found`.
+
+## Formaat
+
+- `Content-Type: application/json`, tekenset UTF-8.
+- Datums en tijden staan in ISO 8601, als lokale tijd zonder tijdzone (`2026-11-28T09:44:12`, of `1990-04-01` voor
+  een datum).
+- Waarden met een eigen type, zoals een BSN, postcode of bedrag, staan als hun waarde in de JSON (`"bsn" :
+  "999990007"`) en niet als genest object.
+- De responses worden niet gecachet.

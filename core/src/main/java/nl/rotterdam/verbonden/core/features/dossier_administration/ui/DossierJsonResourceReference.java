@@ -23,7 +23,8 @@ import java.util.UUID;
 /**
  * Alle gegevens van één dossier als JSON, gemount op {@code /beheer/dossiers/${dossierId}/json} en daarmee
  * net als de beheerpagina's alleen bereikbaar voor medewerkers (zie {@link AuthorizeResource} hieronder). Elke
- * opvraging komt in het inzagelog.
+ * opvraging komt in het inzagelog. Wordt gebruikt door RPA en virtuele assistenten; zie
+ * {@code docs/json-endpoints.md}.
  */
 public class DossierJsonResourceReference extends ResourceReference {
 

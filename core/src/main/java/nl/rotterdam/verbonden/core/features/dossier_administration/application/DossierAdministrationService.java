@@ -1,5 +1,6 @@
 package nl.rotterdam.verbonden.core.features.dossier_administration.application;
 
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierOverzichtDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.BetaalmutatieNietMogelijkException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateBetaalmutatieDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.BestandNietToegestaanException;
@@ -38,6 +39,12 @@ public interface DossierAdministrationService {
     Page<ListDossierDto> search(String zoekterm, Pageable pageable);
 
     long count(String zoekterm);
+
+    /**
+     * Alle dossiers met alleen hun UUID, aanmaak- en indieningsmoment en status, oudste eerst. Bevat geen
+     * persoonsgegevens en raadpleegt de BRP niet.
+     */
+    List<DossierOverzichtDto> findOverzicht();
 
     /**
      * Alle gegevens van een dossier. Legt in het inzagelog vast dat de ingelogde medewerker het dossier heeft
