@@ -8,6 +8,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.client.ExchangeResult;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 class MarriageIntakePageTest extends BaseWicketTest {
@@ -22,6 +24,23 @@ class MarriageIntakePageTest extends BaseWicketTest {
     void testRender() {
         tester.startPage(MarriageIntakePage.class);
         tester.assertRenderedPage(MarriageIntakePage.class);
+    }
+
+    @Test
+    @WithMockUser(username = "999990007")
+    void externeLinksOpenenInNieuwVensterEnMeldenDatAanSchermlezers() {
+        tester.startPage(MarriageIntakePage.class);
+
+        List<org.jsoup.nodes.Element> links = org.jsoup.Jsoup.parse(tester.getLastResponseAsString())
+                .select("a.rd-link-extern");
+        assertThat(links).extracting(link -> link.attr("href")).containsExactlyInAnyOrder(
+                "https://www.rotterdam.nl/trouwen-en-geregistreerd-partnerschap",
+                "https://www.bureauwbtv.nl/tolk-vertaler-zoeken/");
+        assertThat(links).allSatisfy(link -> {
+            assertThat(link.attr("target")).isEqualTo("_blank");
+            assertThat(link.attr("rel")).isEqualTo("noopener noreferrer");
+            assertThat(link.select(".visually-hidden").text()).isEqualTo("(opent in nieuw venster)");
+        });
     }
 
     @Test

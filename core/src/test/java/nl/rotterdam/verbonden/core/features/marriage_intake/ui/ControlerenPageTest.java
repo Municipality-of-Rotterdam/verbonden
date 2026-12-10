@@ -6,6 +6,8 @@ import org.apache.wicket.util.tester.TagTester;
 import org.junit.jupiter.api.Test;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierSamenvattingDto;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SidebarExtraItemDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.IntakeMarriageTypeDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SaveExtrasDto;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -78,6 +80,35 @@ class ControlerenPageTest extends BaseWicketTest {
         // Een nieuwe request zonder extra URL-parameters: de voortgang komt uit het dossier
         tester.startPage(DeDagPage.class, makeDossierPageParameters(dossierId));
         assertThat(statusIcoon(IntakeStep.EXTRAS).getAttribute("class")).contains("rd-status-icon--complete");
+    }
+
+    @Test
+    @WithMockUser(username = "999990020")
+    void sidebarToontAantalMensenEnLocatiekostenZodraDieBekendZijn() {
+        UUID dossierId = testData.maakCompleetDossier();
+        DossierSamenvattingDto dossier = marriageIntakeService.findByDossierId(dossierId);
+        tester.startPage(DeGetuigenPage.class, makeDossierPageParameters(dossierId));
+
+        tester.assertLabel(pad("aantalMensen"), String.valueOf(dossier.aantalBezoekers()));
+        tester.assertLabel(pad("locatieLabel"), dossier.huwelijksLocatie());
+        tester.assertLabel(pad("locatiePrijs"), dossier.locatiePrijs().format());
+        tester.assertInvisible(pad("extrasNogNiet"));
+        // De locatiekosten staan bij de locatie, niet nog eens bij de extra's
+        assertThat(dossier.extras()).extracting(SidebarExtraItemDto::naam).doesNotContain("Kosten trouwlocatie");
+    }
+
+    @Test
+    @WithMockUser(username = "999990020")
+    void sidebarToontNogGeenAantalMensenOfLocatiekostenZonderTijdslot() {
+        UUID dossierId = testData.maakConceptDossier();
+
+        tester.startPage(DeGetuigenPage.class, makeDossierPageParameters(dossierId));
+
+        tester.assertInvisible(pad("aantalMensenRij"));
+        // De locatie hoort vast bij een klein huwelijk; de kosten volgen pas uit het gekozen tijdslot
+        tester.assertVisible(pad("locatieGekozen"));
+        tester.assertInvisible(pad("locatiePrijsContainer"));
+        tester.assertVisible(pad("extrasNogNiet"));
     }
 
     @Test

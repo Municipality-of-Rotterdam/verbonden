@@ -173,6 +173,11 @@ class DeDagPageTest extends BaseWicketTest {
                 .contains("Terug naar De Dag")
                 .doesNotContain("<script>")
                 .doesNotContain("alert('onveilig')");
+        org.jsoup.nodes.Element meerInfo = Jsoup.parse(html).selectFirst("a[href=https://example.test/tuinzaal]");
+        assertThat(meerInfo).isNotNull();
+        assertThat(meerInfo.attr("target")).isEqualTo("_blank");
+        assertThat(meerInfo.attr("rel")).isEqualTo("noopener noreferrer");
+        assertThat(meerInfo.select(".visually-hidden").text()).isEqualTo("(opent in nieuw venster)");
     }
 
     @Test
