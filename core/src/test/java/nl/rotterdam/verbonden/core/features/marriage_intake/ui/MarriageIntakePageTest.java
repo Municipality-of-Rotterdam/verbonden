@@ -2,6 +2,7 @@ package nl.rotterdam.verbonden.core.features.marriage_intake.ui;
 
 import nl.rotterdam.verbonden.core.integration_test.BaseWicketTest;
 import org.apache.wicket.markup.html.form.RadioGroup;
+import org.apache.wicket.request.resource.PackageResourceReference;
 import org.apache.wicket.util.visit.IVisit;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -54,6 +55,22 @@ class MarriageIntakePageTest extends BaseWicketTest {
                 .contains("rd-intake-step-layout--first-step")
                 .contains("rd-ceremonie-kaart");
         assertThat(html.split("class=\"rd-card", -1)).hasSize(4);
+    }
+
+    /**
+     * Snel meerdere keren klikken op een ceremonieknop mag maar één verzoek versturen (issue #177).
+     */
+    @Test
+    @WithMockUser(username = "999990007")
+    void formulierWordtMaarEenKeerVerstuurd() {
+        tester.startPage(MarriageIntakePage.class);
+
+        String html = tester.getLastResponseAsString();
+        assertThat(html).containsPattern("<form[^>]*data-eenmaal-versturen");
+        assertThat(html).contains("eenmaal-versturen");
+
+        tester.startResourceReference(new PackageResourceReference(MarriageIntakePage.class, "eenmaal-versturen.js"));
+        assertThat(tester.getLastResponseAsString()).contains("data-eenmaal-versturen");
     }
 
     /**

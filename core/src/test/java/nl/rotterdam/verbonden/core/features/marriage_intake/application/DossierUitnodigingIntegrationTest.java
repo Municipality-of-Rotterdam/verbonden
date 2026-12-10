@@ -58,6 +58,17 @@ class DossierUitnodigingIntegrationTest {
     }
 
     @Test
+    void nogmaalsAccepterenDoetNiets() {
+        UUID dossierId = maakDossier(PARTNER_1);
+        marriageIntakeService.acceptInvitation(dossierId, PARTNER_2);
+
+        marriageIntakeService.acceptInvitation(dossierId, PARTNER_2);
+
+        assertThat(marriageIntakeService.findPartnerGegevens(dossierId)).hasSize(2);
+        assertThat(marriageIntakeService.findDossierIdByBsn(PARTNER_2)).contains(dossierId);
+    }
+
+    @Test
     void volDossierWeigertDerde() {
         UUID dossierId = maakDossier(PARTNER_1);
         marriageIntakeService.acceptInvitation(dossierId, PARTNER_2);
