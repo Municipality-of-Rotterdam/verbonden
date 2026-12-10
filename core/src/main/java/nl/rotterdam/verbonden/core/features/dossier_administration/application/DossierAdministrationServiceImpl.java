@@ -1,6 +1,7 @@
 package nl.rotterdam.verbonden.core.features.dossier_administration.application;
 
 import nl.rotterdam.verbonden.core.features.betaling_administration.application.BetalingAdministrationService;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierOverzichtDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.BetaalmutatieNietMogelijkException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateBetaalmutatieDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListBetaalmutatieDto;
@@ -149,6 +150,12 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
                         resultaat.aangemaaktOp(),
                         resultaat.status(),
                         resultaat.ingediendOp()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<DossierOverzichtDto> findOverzicht() {
+        return dossierAdministrationRepository.findOverzicht();
     }
 
     private String naamPartner(BurgerServiceNummer bsn, String voornamen, String achternaam) {
