@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 
 @org.springframework.stereotype.Repository
 public interface TrouwlijstRepository extends Repository<AfspraakEntity, Long> {
@@ -20,10 +21,10 @@ public interface TrouwlijstRepository extends Repository<AfspraakEntity, Long> {
             JOIN a.locatie l
             JOIN a.dossier d
             WHERE a.datum BETWEEN :van AND :tot
-              AND d.status = :status
+              AND d.status IN :statussen
             ORDER BY a.datum, l.naam, a.startTijd
             """)
-    List<TrouwlijstAfspraakDto> findByDatumBetweenAndStatus(@Param("van") LocalDate van,
-                                                         @Param("tot") LocalDate tot,
-                                                         @Param("status") DossierStatus status);
+    List<TrouwlijstAfspraakDto> findByDatumBetweenAndStatusIn(@Param("van") LocalDate van,
+                                                               @Param("tot") LocalDate tot,
+                                                               @Param("statussen") Set<DossierStatus> statussen);
 }

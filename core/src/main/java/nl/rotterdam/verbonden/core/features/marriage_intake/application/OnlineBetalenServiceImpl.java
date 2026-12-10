@@ -107,7 +107,7 @@ class OnlineBetalenServiceImpl implements OnlineBetalenService, BetaalUitslagVer
     public String startMutatieBetaling(UUID dossierId, long betaalmutatieId, BurgerServiceNummer betaler,
                                        String retourUrl) {
         HuwelijksDossierEntity dossier = getDossier(dossierId);
-        if (!DossierStatus.BETAALMUTATIES_MOGELIJK.contains(dossier.getStatus())) {
+        if (!dossier.getStatus().isBetaalmutatieMogelijk()) {
             throw new BetaalmutatieNietTeBetalenException("Dossier " + dossierId + " met status "
                     + dossier.getStatus() + " kent geen betaalmutaties");
         }
@@ -178,7 +178,7 @@ class OnlineBetalenServiceImpl implements OnlineBetalenService, BetaalUitslagVer
         Bedrag open = Bedrag.ZERO;
         Bedrag inBehandeling = Bedrag.ZERO;
         Bedrag nietGelukt = Bedrag.ZERO;
-        if (DossierStatus.BETAALMUTATIES_MOGELIJK.contains(dossier.getStatus())) {
+        if (dossier.getStatus().isBetaalmutatieMogelijk()) {
             for (BetaalmutatieEntity mutatie : dossier.getBetaalmutaties()) {
                 if (isBetaald(dossier, mutatie)) {
                     continue;
@@ -209,7 +209,7 @@ class OnlineBetalenServiceImpl implements OnlineBetalenService, BetaalUitslagVer
     @Transactional(readOnly = true)
     public List<TeBetalenDto> findTeBetalen(UUID dossierId) {
         HuwelijksDossierEntity dossier = getDossier(dossierId);
-        if (!DossierStatus.BETAALMUTATIES_MOGELIJK.contains(dossier.getStatus())) {
+        if (!dossier.getStatus().isBetaalmutatieMogelijk()) {
             return List.of();
         }
         return dossier.getBetaalmutaties().stream()
@@ -322,6 +322,9 @@ class OnlineBetalenServiceImpl implements OnlineBetalenService, BetaalUitslagVer
             LOG.warn("Betaling {}: betaald {}, maar de totaalprijs van dossier {} is nu {}",
                     betaling.getBetalingskenmerk(), betaling.getBedrag(), dossierId, samenvatting.totalPrijs());
         }
-        marriageIntakeService.dienIn(dossierId);
+        if (!marriageIntakeService.dienInNaBetaling(dossierId)) {
+            LOG.error("Betaling {} gelukt, maar dossier {} is intussen gewijzigd en niet ingediend",
+                    betaling.getBetalingskenmerk(), dossierId);
+        }
     }
 }

@@ -25,6 +25,7 @@ public record DossierZoekResultaat(
         AanmaakKanaal kanaal,
         LocalDateTime aangemaaktOp,
         DossierStatus status,
-        LocalDateTime ingediendOp
+        LocalDateTime ingediendOp,
+        String behandelaar
 ) {
 }

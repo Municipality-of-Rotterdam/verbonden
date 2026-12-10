@@ -1,12 +1,17 @@
 package nl.rotterdam.verbonden.core.features.dossier_administration.ui;
 
 import nl.rotterdam.verbonden.core.administration_common.AdministrationBasePage;
-import nl.rotterdam.verbonden.core.features.dossier_administration.application.DossierAdministrationService;
+import nl.rotterdam.verbonden.core.administration_common.RdFormFieldSelect;
+import nl.rotterdam.verbonden.core.features.dossier_administration.application.DossierWorkflowService;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.BehandelaarFilter;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierDto;
 import nl.rotterdam.nl_design_system.wicket.components.button.RdAjaxButton;
+import nl.rotterdam.nl_design_system.wicket.components.form_field_text_input.RdFormFieldTextInput;
 import nl.rotterdam.nl_design_system.wicket.components.table.RdDataTable;
 import nl.rotterdam.verbonden.core.identity.Roles;
+import nl.rotterdam.verbonden.core.identity.CurrentUserProvider;
 import org.apache.wicket.ajax.AjaxRequestTarget;
+import org.apache.wicket.ajax.form.AjaxFormComponentUpdatingBehavior;
 import org.apache.wicket.authroles.authorization.strategies.role.annotations.AuthorizeInstantiation;
 import org.apache.wicket.extensions.markup.html.repeater.data.grid.ICellPopulator;
 import org.apache.wicket.extensions.markup.html.repeater.data.sort.SortOrder;
@@ -15,55 +20,123 @@ import org.apache.wicket.extensions.markup.html.repeater.data.table.IColumn;
 import org.apache.wicket.extensions.markup.html.repeater.util.SortableDataProvider;
 import org.apache.wicket.markup.html.basic.Label;
 import org.apache.wicket.markup.html.form.Form;
-import org.apache.wicket.markup.html.form.TextField;
+import org.apache.wicket.markup.html.form.CheckBox;
+import org.apache.wicket.markup.html.form.LambdaChoiceRenderer;
 import org.apache.wicket.markup.html.link.BookmarkablePageLink;
+import org.apache.wicket.markup.html.panel.FeedbackPanel;
 import org.apache.wicket.markup.html.panel.Fragment;
 import org.apache.wicket.markup.repeater.Item;
 import org.apache.wicket.model.IModel;
 import org.apache.wicket.model.Model;
+import org.apache.wicket.model.LoadableDetachableModel;
+import org.apache.wicket.model.util.ListModel;
 import org.apache.wicket.spring.injection.annot.SpringBean;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 
+import java.io.Serializable;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.UUID;
 
 @AuthorizeInstantiation({Roles.BEHEER, Roles.SUPERUSER, Roles.KEYUSER, Roles.WERKVERDELER, Roles.PLANNER, Roles.MEDEWERKER})
 public class DossierAdministrationPage extends AdministrationBasePage {
 
     @SpringBean
-    private DossierAdministrationService dossierAdministrationService;
+    private DossierWorkflowService workflowService;
+    @SpringBean
+    private CurrentUserProvider currentUserProvider;
 
     private static final DateTimeFormatter DATUM_TIJD_FORMATTER = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm");
 
     private final Model<String> zoektermModel = Model.of("");
+    private final Model<FilterOptie> behandelaarModel = Model.of(
+            new FilterOptie(BehandelaarFilter.ALLE_DOSSIERS, null, "- alle dossiers -"));
+    private final ListModel<UUID> geselecteerdeDossiers = new ListModel<>(new ArrayList<>());
 
     private final RdDataTable<ListDossierDto, String> dossierTable;
+    private WorkflowToewijzingPanel toewijzing;
 
     public DossierAdministrationPage() {
         dossierTable = buildDossierTable();
         dossierTable.setOutputMarkupId(true);
 
         Form<?> zoekForm = new Form<>("zoekForm");
-        zoekForm.add(new TextField<>("zoektermVeld", zoektermModel));
+        RdFormFieldTextInput<String> zoektermVeld = new RdFormFieldTextInput<>("zoektermVeld", zoektermModel,
+                Model.of("Zoeken"),
+                Model.of("Zoek op dossier-ID, BSN, persoonsnummer of achternaam"));
+        zoektermVeld.withTextInput((textField, formField) -> textField.add(new AjaxFormComponentUpdatingBehavior("change") {
+            @Override
+            protected void onUpdate(AjaxRequestTarget target) {
+                selectieWissen(target);
+            }
+        }));
+        zoekForm.add(zoektermVeld);
+        RdFormFieldSelect<FilterOptie> behandelaarFilter = new RdFormFieldSelect<>("behandelaarFilter",
+                behandelaarModel, Model.of("Behandelaar"),
+                LoadableDetachableModel.of(() -> {
+                    List<FilterOptie> opties = new ArrayList<>();
+                    opties.add(new FilterOptie(BehandelaarFilter.ALLE_DOSSIERS, null, "- alle dossiers -"));
+                    opties.add(new FilterOptie(BehandelaarFilter.GEEN_BEHANDELAAR, null, "- geen behandelaar -"));
+                    opties.add(new FilterOptie(BehandelaarFilter.ALLE_BEHANDELAARS, null, "- alle behandelaars -"));
+                    workflowService.findBehandelaars().forEach(naam ->
+                            opties.add(new FilterOptie(BehandelaarFilter.SPECIFIEK, naam, naam)));
+                    return opties;
+                }),
+                new LambdaChoiceRenderer<>(FilterOptie::label, FilterOptie::id));
+        behandelaarFilter.getInput().add(new AjaxFormComponentUpdatingBehavior("change") {
+            @Override
+            protected void onUpdate(AjaxRequestTarget target) {
+                selectieWissen(target);
+            }
+        });
+        zoekForm.add(behandelaarFilter);
         zoekForm.add(new RdAjaxButton("zoekButton") {
             @Override
             protected void onSubmit(AjaxRequestTarget target) {
-                target.add(dossierTable);
+                selectieWissen(target);
             }
 
         });
 
         pageBody.add(new BookmarkablePageLink<>("nieuwDossierLink", DossierCreatePage.class));
+        pageBody.add(new FeedbackPanel("feedback"));
         pageBody.add(zoekForm);
-        pageBody.add(dossierTable);
+        Form<?> actiesForm = new Form<>("actiesForm");
+        toewijzing = new WorkflowToewijzingPanel("toewijzing", geselecteerdeDossiers, Model.of(true)) {
+            @Override
+            protected void naToewijzen() {
+                setResponsePage(DossierAdministrationPage.class);
+            }
+        };
+        toewijzing.setOutputMarkupPlaceholderTag(true);
+        actiesForm.add(dossierTable, toewijzing);
+        pageBody.add(actiesForm);
+    }
+
+    private void selectieWissen(AjaxRequestTarget target) {
+        geselecteerdeDossiers.getObject().clear();
+        toewijzing.vergeetBevestiging();
+        dossierTable.setCurrentPage(0);
+        target.add(dossierTable);
+        if (toewijzing.isVisibleInHierarchy()) {
+            target.add(toewijzing.bevestiging());
+        }
     }
 
     private RdDataTable<ListDossierDto, String> buildDossierTable() {
         List<IColumn<ListDossierDto, String>> columns = new ArrayList<>();
+
+        columns.add(new AbstractColumn<>(Model.of("Selectie")) {
+            @Override
+            public void populateItem(Item<ICellPopulator<ListDossierDto>> cellItem,
+                                     String componentId, IModel<ListDossierDto> rowModel) {
+                cellItem.add(new SelectieFragment(componentId, rowModel));
+            }
+        });
 
         columns.add(new AbstractColumn<>(Model.of("Dossier ID")) {
             @Override
@@ -143,6 +216,15 @@ public class DossierAdministrationPage extends AdministrationBasePage {
             }
         });
 
+        columns.add(new AbstractColumn<>(Model.of("Behandelaar")) {
+            @Override
+            public void populateItem(Item<ICellPopulator<ListDossierDto>> cellItem,
+                                     String componentId, IModel<ListDossierDto> rowModel) {
+                cellItem.add(new Label(componentId, rowModel.map(dto ->
+                        dto.behandelaar() != null ? dto.behandelaar() : "-")));
+            }
+        });
+
         columns.add(new AbstractColumn<>(Model.of("Ingediend op"), "ingediendOp") {
             @Override
             public void populateItem(Item<ICellPopulator<ListDossierDto>> cellItem,
@@ -164,14 +246,16 @@ public class DossierAdministrationPage extends AdministrationBasePage {
                 int pageNumber = pageSize > 0 ? (int) (first / pageSize) : 0;
                 PageRequest pageRequest = PageRequest.of(pageNumber, pageSize,
                         Sort.by(direction, sortProperty));
-                Page<ListDossierDto> page = dossierAdministrationService.search(
-                        zoektermModel.getObject(), pageRequest);
+                Page<ListDossierDto> page = workflowService.search(
+                        zoektermModel.getObject(), behandelaarModel.getObject().filter(),
+                        behandelaarModel.getObject().behandelaar(), pageRequest);
                 return page.iterator();
             }
 
             @Override
             public long size() {
-                return dossierAdministrationService.count(zoektermModel.getObject());
+                return workflowService.count(zoektermModel.getObject(), behandelaarModel.getObject().filter(),
+                        behandelaarModel.getObject().behandelaar());
             }
 
             @Override
@@ -182,6 +266,50 @@ public class DossierAdministrationPage extends AdministrationBasePage {
         provider.setSort("aangemaaktOp", SortOrder.DESCENDING);
 
         return new RdDataTable<>("dossierTable", columns, provider, 20);
+    }
+
+    private record FilterOptie(BehandelaarFilter filter, String behandelaar, String label) implements Serializable {
+        String id() {
+            return filter.name() + (behandelaar == null ? "" : ":" + behandelaar);
+        }
+    }
+
+    private final class SelectieFragment extends Fragment {
+        SelectieFragment(String id, IModel<ListDossierDto> dtoModel) {
+            super(id, "selectieFragment", DossierAdministrationPage.this, dtoModel);
+            UUID dossierId = dtoModel.getObject().dossierId();
+            IModel<Boolean> geselecteerd = new IModel<>() {
+                @Override
+                public Boolean getObject() {
+                    return geselecteerdeDossiers.getObject().contains(dossierId);
+                }
+
+                @Override
+                public void setObject(Boolean waarde) {
+                    List<UUID> selectie = geselecteerdeDossiers.getObject();
+                    boolean gewijzigd = Boolean.TRUE.equals(waarde) ? !selectie.contains(dossierId)
+                            : selectie.contains(dossierId);
+                    if (gewijzigd) {
+                        if (Boolean.TRUE.equals(waarde)) {
+                            selectie.add(dossierId);
+                        } else {
+                            selectie.remove(dossierId);
+                        }
+                        toewijzing.vergeetBevestiging();
+                    }
+                }
+            };
+            CheckBox check = new CheckBox("selecteer", geselecteerd);
+            check.setVisible(WorkflowActies.magToewijzen(currentUserProvider.getCurrentUser()));
+            check.setEnabled(WorkflowActies.magToegewezenWorden(dtoModel.getObject().status()));
+            check.add(new AjaxFormComponentUpdatingBehavior("change") {
+                @Override
+                protected void onUpdate(AjaxRequestTarget target) {
+                    target.add(toewijzing.bevestiging());
+                }
+            });
+            add(check);
+        }
     }
 
     /**
@@ -197,5 +325,4 @@ public class DossierAdministrationPage extends AdministrationBasePage {
             add(link);
         }
     }
-
 }

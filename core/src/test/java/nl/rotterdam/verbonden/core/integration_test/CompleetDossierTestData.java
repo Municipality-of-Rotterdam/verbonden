@@ -49,13 +49,17 @@ public class CompleetDossierTestData {
      * Een klein huwelijk met alleen partner 1: nog niet compleet.
      */
     public UUID maakConceptDossier() {
+        return maakConceptDossier(BSN_PARTNER_1);
+    }
+
+    public UUID maakConceptDossier(BurgerServiceNummer bsn) {
         long locatieId = marriageIntakeService.findAllMarriageTypes().stream()
                 .filter(mt -> mt.soort() == CeremonieSoort.KLEIN)
                 .map(IntakeMarriageTypeDto::locatieId)
                 .findFirst()
                 .orElseThrow();
         UUID dossierId = marriageIntakeService.create(
-                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), locatieId, BSN_PARTNER_1));
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), locatieId, bsn));
         marriageIntakeService.slaTaalOp(dossierId, CeremonieTaal.NEDERLANDS);
         return dossierId;
     }
@@ -64,12 +68,16 @@ public class CompleetDossierTestData {
      * Een klein huwelijk met datum, locatie, beide partners met gekozen achternaam en twee getuigen.
      */
     public UUID maakCompleetDossier() {
-        UUID dossierId = maakConceptDossier();
         maakBeschikbaarheidVoorKleinHuwelijk();
+        return maakCompleetDossier(BSN_PARTNER_1, BSN_PARTNER_2);
+    }
+
+    public UUID maakCompleetDossier(BurgerServiceNummer bsn1, BurgerServiceNummer bsn2) {
+        UUID dossierId = maakConceptDossier(bsn1);
         LocalDateTime slot = marriageIntakeService.findAllBeschikbareSlots(dossierId).iterator().next();
         marriageIntakeService.slaAfspraakOp(dossierId, slot.toLocalDate(), slot.toLocalTime());
 
-        marriageIntakeService.acceptInvitation(dossierId, BSN_PARTNER_2);
+        marriageIntakeService.acceptInvitation(dossierId, bsn2);
         marriageIntakeService.slaPartnerGegevensOp(dossierId, 1, "Jansen");
         marriageIntakeService.slaPartnerGegevensOp(dossierId, 2, "Jansen");
         marriageIntakeService.slaGetuigenOp(dossierId, List.of(

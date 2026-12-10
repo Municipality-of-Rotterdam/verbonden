@@ -1,6 +1,8 @@
 package nl.rotterdam.verbonden.core.features.trouwlijst_administration.application;
 
-import nl.rotterdam.verbonden.core.features.dossier_administration.application.DossierAdministrationService;
+import nl.rotterdam.verbonden.core.features.dossier_administration.application.DossierWorkflowService;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ToewijzingDto;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieTaal;
 import nl.rotterdam.verbonden.core.features.trouwlijst_administration.domain.ListTrouwlijstDossierDto;
@@ -37,7 +39,7 @@ class TrouwlijstAdministrationServiceIntegrationTest {
     private TrouwlijstAdministrationService trouwlijstAdministrationService;
 
     @Autowired
-    private DossierAdministrationService dossierAdministrationService;
+    private DossierWorkflowService workflow;
 
     @Autowired
     private MarriageIntakeService marriageIntakeService;
@@ -77,7 +79,7 @@ class TrouwlijstAdministrationServiceIntegrationTest {
     }
 
     @Test
-    void findBevestigdeDossiers_toontAlleenGeaccepteerdeDossiersInDeWeek() {
+    void findBevestigdeDossiers_toontAlleenCeremonieStatussenInDeWeek() {
         UUID dossierId = testData.maakCompleetDossier();
         LocalDate trouwdatum = marriageIntakeService.findByDossierId(dossierId).datumTijdHuwelijk().toLocalDate();
         LocalDate maandag = trouwdatum.minusDays(trouwdatum.getDayOfWeek().getValue() - 1);
@@ -85,7 +87,8 @@ class TrouwlijstAdministrationServiceIntegrationTest {
 
         assertThat(trouwlijstAdministrationService.findBevestigdeDossiers(maandag, maandag.plusDays(6))).isEmpty();
 
-        dossierAdministrationService.accepteer(dossierId);
+        workflow.wijsToe(List.of(new ToewijzingDto(dossierId, "123", null)));
+        workflow.wijzigStatus(dossierId, DossierStatus.WACHT_OP_CEREMONIE);
 
         List<ListTrouwlijstDossierDto> lijst =
                 trouwlijstAdministrationService.findBevestigdeDossiers(maandag, maandag.plusDays(6));
@@ -105,12 +108,36 @@ class TrouwlijstAdministrationServiceIntegrationTest {
     }
 
     @Test
+    void alleenStatusWachtOpCeremonieWordtGetoond() {
+        UUID id = testData.maakCompleetDossier();
+        LocalDate datum = marriageIntakeService.findByDossierId(id).datumTijdHuwelijk().toLocalDate();
+        assertThat(trouwlijstAdministrationService.findBevestigdeDossiers(datum, datum)).isEmpty();
+        marriageIntakeService.dienIn(id);
+        assertThat(trouwlijstAdministrationService.findBevestigdeDossiers(datum, datum)).isEmpty();
+        workflow.wijsToe(List.of(new ToewijzingDto(id, "123", null)));
+        assertThat(trouwlijstAdministrationService.findBevestigdeDossiers(datum, datum)).isEmpty();
+        for (DossierStatus status : List.of(DossierStatus.IN_BEHANDELING, DossierStatus.WACHT_OP_AANVULLING,
+                DossierStatus.WACHT_OP_BETALING)) {
+            workflow.wijzigStatus(id, status);
+            assertThat(trouwlijstAdministrationService.findBevestigdeDossiers(datum, datum)).isEmpty();
+        }
+        workflow.wijzigStatus(id, DossierStatus.WACHT_OP_CEREMONIE);
+        assertThat(trouwlijstAdministrationService.findBevestigdeDossiers(datum, datum))
+                .extracting(ListTrouwlijstDossierDto::dossierId).containsExactly(id);
+        workflow.wijzigStatus(id, DossierStatus.AKTE_PASSEREN);
+        assertThat(trouwlijstAdministrationService.findBevestigdeDossiers(datum, datum)).isEmpty();
+        workflow.wijzigStatus(id, DossierStatus.AKTE_GEPASSEERD);
+        assertThat(trouwlijstAdministrationService.findBevestigdeDossiers(datum, datum)).isEmpty();
+    }
+
+    @Test
     void exporteer_maaktExcelMetEenRijPerDossier() throws IOException {
         UUID dossierId = testData.maakCompleetDossier();
         LocalDate trouwdatum = marriageIntakeService.findByDossierId(dossierId).datumTijdHuwelijk().toLocalDate();
         LocalDate maandag = trouwdatum.minusDays(trouwdatum.getDayOfWeek().getValue() - 1);
         marriageIntakeService.dienIn(dossierId);
-        dossierAdministrationService.accepteer(dossierId);
+        workflow.wijsToe(List.of(new ToewijzingDto(dossierId, "123", null)));
+        workflow.wijzigStatus(dossierId, DossierStatus.WACHT_OP_CEREMONIE);
 
         byte[] excel = trouwlijstAdministrationService.exporteer(maandag, maandag.plusDays(6));
 

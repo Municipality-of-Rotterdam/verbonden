@@ -57,6 +57,23 @@ Daarnaast zijn er gedeelde basislagen:
 - `burger_common` (burger-basispagina's)
 - `config` (Spring Boot/Wicket/Security configuratie)
 
+## Dossierworkflow
+
+Een dossier heeft één status. Het begint als `CONCEPT`, wordt na indienen `INGEDIEND` en kan daarna
+aan een behandelaar worden toegewezen. Een concept kan ook worden geannuleerd.
+`DossierWorkflowService` valideert bevoegdheden en overgangen aan de serverzijde; toewijzingen worden
+atomair uitgevoerd en vereisen voor een al toegewezen dossier bevestiging van de actuele behandelaar.
+Statuswijzigingen en toewijzingen worden met actor en kloktijd vastgelegd. Voor burgeracties staat als
+actor `burger`, zonder BSN. Bij migratie worden geen historische gebeurtenissen verzonnen.
+Oude afgewezen dossiers worden naar `GEANNULEERD` gemigreerd zodat zij niet opnieuw worden geopend;
+annulering en afwijzing zijn inhoudelijk niet precies hetzelfde. Hun bestaande historie blijft behouden.
+Bij de migratie krijgen bestaande dossiers nog geen behandelaar; de kolom is nieuw.
+
+Workflowstatussen worden met rijvergrendeling gewijzigd en gecontroleerd tegen de actuele status. Gewone wijzigingen
+werken alleen de gewijzigde dossierkolommen bij en schrijven de workflowstatus niet opnieuw weg. Contactgegevens van
+partners hebben een eigen versiecontrole.
+De trouwlijst toont alleen dossiers met status `WACHT_OP_CEREMONIE`.
+
 ## Diagrammen (PlantUML)
 
 - [Context en bouwblokken](architectuur-context.puml)

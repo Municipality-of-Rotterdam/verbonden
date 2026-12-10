@@ -232,6 +232,20 @@ body {
     box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 12%);
 }
 
+.rd-dossier-samenvatting__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 2rem;
+}
+
+@media (max-width: 48rem) {
+    .rd-dossier-samenvatting__grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 1rem;
+    }
+}
+
 .rd-dossier-tabs__keuzes {
     display: flex;
     flex-wrap: wrap;

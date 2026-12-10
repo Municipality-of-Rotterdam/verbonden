@@ -16,12 +16,14 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.temporal.TemporalAdjusters;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.IntStream;
 
 @Service
 class TrouwlijstAdministrationServiceImpl implements TrouwlijstAdministrationService {
 
     private static final int AANTAL_WEKEN_VOORUIT = 52;
+    private static final Set<DossierStatus> BEVESTIGDE_STATUSSEN = Set.of(DossierStatus.WACHT_OP_CEREMONIE);
 
     private final TrouwlijstRepository trouwlijstRepository;
     private final MarriageIntakeService marriageIntakeService;
@@ -48,7 +50,7 @@ class TrouwlijstAdministrationServiceImpl implements TrouwlijstAdministrationSer
     @Override
     @Transactional(readOnly = true)
     public List<ListTrouwlijstDossierDto> findBevestigdeDossiers(LocalDate van, LocalDate tot) {
-        return trouwlijstRepository.findByDatumBetweenAndStatus(van, tot, DossierStatus.GEACCEPTEERD).stream()
+        return trouwlijstRepository.findByDatumBetweenAndStatusIn(van, tot, BEVESTIGDE_STATUSSEN).stream()
                 .map(this::toDto)
                 .toList();
     }
