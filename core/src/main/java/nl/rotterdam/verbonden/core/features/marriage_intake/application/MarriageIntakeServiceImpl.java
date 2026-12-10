@@ -350,9 +350,6 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
                 .map(SidebarExtraItemDto::prijs)
                 .filter(Objects::nonNull)
                 .reduce(locatiePrijs != null ? locatiePrijs : Bedrag.ZERO, Bedrag::plus);
-        if (!totalPrijs.isPositive()) {
-            totalPrijs = null;
-        }
 
         return new DossierSamenvattingDto(
                 e.getUuid(),
