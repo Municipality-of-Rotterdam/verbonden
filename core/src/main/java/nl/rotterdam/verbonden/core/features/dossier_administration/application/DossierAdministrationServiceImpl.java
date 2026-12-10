@@ -1,6 +1,7 @@
 package nl.rotterdam.verbonden.core.features.dossier_administration.application;
 
 import nl.rotterdam.verbonden.core.features.betaling_administration.application.BetalingAdministrationService;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierOverzichtDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.BetaalmutatieNietMogelijkException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateBetaalmutatieDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListBetaalmutatieDto;
@@ -75,6 +76,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -152,6 +154,12 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
                         resultaat.status(),
                         resultaat.ingediendOp()))
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<DossierOverzichtDto> findOverzicht() {
+        return dossierAdministrationRepository.findOverzicht();
     }
 
     /**
@@ -719,8 +727,8 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
         String tekst = dto == null || dto.tekst() == null ? ""
                 : dto.tekst().replace("\r\n", "\n").replace('\r', '\n').strip();
         if (tekst.isEmpty() || tekst.length() > CreateDossierNotitieDto.MAX_LENGTE) {
-            throw new IllegalArgumentException("Vul een notitie in van hoogstens "
-                    + CreateDossierNotitieDto.MAX_LENGTE + " tekens.");
+            throw new IllegalArgumentException(String.format(Locale.of("nl", "NL"),
+                    "Vul een notitie in van hoogstens %,d tekens.", CreateDossierNotitieDto.MAX_LENGTE));
         }
         HuwelijksDossierEntity dossier = getDossier(dossierId);
         AuthenticatedUser user = currentUserProvider.getCurrentUser();

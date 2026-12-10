@@ -9,6 +9,7 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieTy
 import nl.rotterdam.verbonden.core.features.marriage_type_administration.domain.ListMarriageTypeDto;
 import nl.rotterdam.verbonden.core.ui.ToonValidatieBijWijziging;
 import org.apache.wicket.markup.html.WebMarkupContainer;
+import org.apache.wicket.markup.html.form.Form;
 import org.apache.wicket.markup.html.form.LambdaChoiceRenderer;
 import org.apache.wicket.markup.html.panel.Panel;
 import org.apache.wicket.model.IModel;
@@ -90,32 +91,36 @@ final class CeremonieVeldenPanel extends Panel {
         );
         locatieKeuze.add(new VisibleModelBehavior(model.map(CeremonieFormDto::isGroot)));
 
+        RdFormFieldTextInput<Integer> aantalBezoekers = new RdFormFieldTextInput<>("aantalBezoekers",
+                LambdaModel.of(model, CeremonieFormDto::getAantalBezoekers, CeremonieFormDto::setAantalBezoekers),
+                Model.of("Aantal bezoekers"),
+                Model.of("Minimaal 4 bij een klein en 6 bij een middelgroot of groot huwelijk. "
+                        + "Maximaal 8 bij een klein, 16 bij een middelgroot en 100 bij een groot huwelijk"));
+        aantalBezoekers.setHtmlInputType("number")
+                .setModelType(Integer.class)
+                .setRequired(true)
+                .withTextInput(ToonValidatieBijWijziging::opTekstveld);
+
+        // Bewust lambdas in plaats van RegistratieType::name en CeremonieTaal::name: beide verwijzen naar Enum.name(),
+        // en na serialisatie van de pagina kan Java die twee method references niet meer uit elkaar houden.
         add(
                 metValidatieBijWijziging(new RdFormFieldSelect<>("registratieType",
                         LambdaModel.of(model, CeremonieFormDto::getRegistratieType, CeremonieFormDto::setRegistratieType),
                         Model.of("Soort registratie"),
                         List.of(RegistratieType.values()),
-                        new LambdaChoiceRenderer<>(RegistratieType::getLabel, RegistratieType::name))
+                        new LambdaChoiceRenderer<>(RegistratieType::getLabel, (RegistratieType t) -> t.name()))
                         .setRequired(true)),
                 huwelijkstype,
                 metValidatieBijWijziging(new RdFormFieldSelect<>("taal",
                         LambdaModel.of(model, CeremonieFormDto::getTaal, CeremonieFormDto::setTaal),
                         Model.of("Taal van de ceremonie"),
                         List.of(CeremonieTaal.values()),
-                        new LambdaChoiceRenderer<>(CeremonieTaal::getLabel, CeremonieTaal::name))
+                        new LambdaChoiceRenderer<>(CeremonieTaal::getLabel, (CeremonieTaal t) -> t.name()))
                         .setRequired(true)),
-                new RdFormFieldTextInput<>("aantalBezoekers",
-                        LambdaModel.of(model, CeremonieFormDto::getAantalBezoekers,
-                                CeremonieFormDto::setAantalBezoekers),
-                        Model.of("Aantal bezoekers"),
-                        Model.of("Minimaal 4 bij een klein en 6 bij een middelgroot of groot huwelijk. "
-                                + "Maximaal 8 bij een klein, 16 bij een middelgroot en 100 bij een groot huwelijk"))
-                        .setHtmlInputType("number")
-                        .setModelType(Integer.class)
-                        .setRequired(true)
-                        .withTextInput(ToonValidatieBijWijziging::opTekstveld),
+                aantalBezoekers,
                 locatieKeuze
         );
+        findParent(Form.class).add(new AantalBezoekersValidator(huwelijkstype.getInput(), aantalBezoekers.getTextField()));
     }
 
     private static <T> RdFormFieldSelect<T> metValidatieBijWijziging(RdFormFieldSelect<T> veld) {

@@ -1,5 +1,6 @@
 package nl.rotterdam.verbonden.core.features.dossier_administration.application;
 
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierOverzichtDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.BetaalmutatieNietMogelijkException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateBetaalmutatieDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.BestandNietToegestaanException;
@@ -37,6 +38,12 @@ public interface DossierAdministrationService {
     List<ListDossierDto> search(String zoekterm, Pageable pageable);
 
     long count(String zoekterm);
+
+    /**
+     * Alle dossiers met alleen hun UUID, aanmaak- en indieningsmoment en status, oudste eerst. Bevat geen
+     * persoonsgegevens en raadpleegt de BRP niet.
+     */
+    List<DossierOverzichtDto> findOverzicht();
 
     /**
      * Alle gegevens van een dossier. Legt in het inzagelog vast dat de ingelogde medewerker het dossier heeft
@@ -155,7 +162,7 @@ public interface DossierAdministrationService {
     /**
      * Voegt een onveranderlijke notitie toe namens de ingelogde medewerker.
      *
-     * @throws IllegalArgumentException wanneer de notitie leeg is of meer dan 1000 tekens bevat
+     * @throws IllegalArgumentException wanneer de notitie leeg is of meer dan {@link CreateDossierNotitieDto#MAX_LENGTE} tekens bevat
      */
     long createNotitie(UUID dossierId, CreateDossierNotitieDto dto);
 
