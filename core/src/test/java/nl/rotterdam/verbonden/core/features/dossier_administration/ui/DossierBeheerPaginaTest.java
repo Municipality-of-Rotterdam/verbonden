@@ -44,6 +44,10 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.client.ExchangeResult;
 import org.springframework.transaction.annotation.Transactional;
 
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierOverzichtDto;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -215,6 +219,50 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         tester.executeUrl("beheer/dossiers/" + UUID.randomUUID() + "/json");
 
         assertThat(tester.getLastResponse().getStatus()).isEqualTo(404);
+    }
+
+    @Test
+    void dossiersJson_geeftAlleDossiersMetAanmaakmomentIndieningEnStatusZonderPersoonsgegevens() {
+        UUID concept = maakDossierMetPartnerZonderBsn();
+        UUID ingediend = testData.maakCompleetDossier();
+        marriageIntakeService.dienIn(ingediend);
+        int inzagesVoor = dossierInzageRepository.findByDossierUuidAndActie(concept, InzageActie.DOSSIER_BEKEKEN).size();
+
+        tester.executeUrl("beheer/dossiers/json");
+
+        assertThat(tester.getLastResponse().getStatus()).isEqualTo(200);
+        assertThat(tester.getLastResponse().getContentType()).startsWith("application/json");
+        List<DossierOverzichtDto> dossiers = JsonMapper.builder().build().readValue(
+                tester.getLastResponseAsString(), new TypeReference<List<DossierOverzichtDto>>() {
+                });
+        assertThat(dossiers).extracting(DossierOverzichtDto::dossierId).contains(concept, ingediend);
+        assertThat(dossiers).extracting(DossierOverzichtDto::aangemaaktOp)
+                .doesNotContainNull()
+                .isSorted();
+        assertThat(dossiers).filteredOn(d -> d.dossierId().equals(concept)).singleElement()
+                .satisfies(d -> {
+                    assertThat(d.status()).isEqualTo(DossierStatus.CONCEPT);
+                    assertThat(d.ingediendOp()).isNull();
+                });
+        assertThat(dossiers).filteredOn(d -> d.dossierId().equals(ingediend)).singleElement()
+                .satisfies(d -> {
+                    assertThat(d.status()).isEqualTo(DossierStatus.INGEDIEND);
+                    assertThat(d.ingediendOp()).isNotNull();
+                });
+        assertThat(tester.getLastResponseAsString())
+                .contains("\"aangemaaktOp\" : \"", "\"ingediendOp\" : null", "\"status\" : \"INGEDIEND\"")
+                .doesNotContain("Smith", "999990007");
+        assertThat(dossierInzageRepository.findByDossierUuidAndActie(concept, InzageActie.DOSSIER_BEKEKEN))
+                .hasSize(inzagesVoor);
+    }
+
+    /** WicketTester slaat de Spring Security filter chain over; dit gaat via een echt HTTP-request. */
+    @Test
+    void dossiersJson_zonderInloggen_isNietBereikbaar() {
+        ExchangeResult response = restTestClient().get().uri("/beheer/dossiers/json").exchange().returnResult();
+
+        assertThat(response.getStatus().is3xxRedirection()).isTrue();
+        assertThat(response.getResponseHeaders().getLocation()).hasPath("/login");
     }
 
     /** WicketTester slaat de Spring Security filter chain over; dit gaat via een echt HTTP-request. */

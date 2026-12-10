@@ -195,6 +195,26 @@ class AdministrationAutorisatieTest extends BaseWicketTest {
     }
 
     @Test
+    void babsMagDossiersJsonNietOpvragen() {
+        alsGebruikerMetRol(Roles.BABS);
+
+        tester.executeUrl("beheer/dossiers/json");
+
+        assertThat(tester.getLastResponse().getStatus()).isEqualTo(403);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("medewerkersrollen")
+    void medewerkerMagDossiersJsonOpvragen(String rol) {
+        alsGebruikerMetRol(rol);
+
+        tester.executeUrl("beheer/dossiers/json");
+
+        assertThat(tester.getLastResponse().getStatus()).isEqualTo(200);
+        assertThat(tester.getLastResponse().getContentType()).startsWith("application/json");
+    }
+
+    @Test
     void babsMagDossierJsonNietOpvragen() {
         alsGebruikerMetRol(Roles.BABS);
 
