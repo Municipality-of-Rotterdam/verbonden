@@ -720,7 +720,7 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         form.select(veld("dossierForm", "registratieType"), 0);
         form.select(veld("dossierForm", "huwelijkstype"), 0);
         form.select(veld("dossierForm", "taal"), 0);
-        form.setValue(veld("dossierForm", "aantalBezoekers"), "4");
+        form.setValue(veld("dossierForm", "aantalBezoekers"), "6");
         form.setValue(veld("dossierForm", "bsnPartner1"), "999990007");
         form.setValue(veld("dossierForm", "bsnPartner2"), "999990019");
         tester.addRequestHeader("sec-fetch-site", "same-origin");
@@ -728,6 +728,31 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
 
         tester.assertRenderedPage(DossierCreatePage.class);
         assertThat(tester.getLastResponseAsString()).contains("Controleer de identiteit van beide partners");
+        assertThat(marriageIntakeService.findDossierIdByBsn(BSN_PARTNER_1)).isEmpty();
+    }
+
+    @Test
+    void aanmaakPagina_meldtTeWeinigBezoekersVoorHetHuwelijkstype() {
+        ListMarriageTypeDto middelgroot = marriageTypeAdministrationService.findAll().stream()
+                .filter(t -> t.soort() == CeremonieSoort.MIDDELGROOT).findFirst().orElseThrow();
+        int index = marriageTypeAdministrationService.findAll().indexOf(middelgroot);
+        tester.startPage(DossierCreatePage.class);
+
+        FormTester form = formTester("dossierForm");
+        form.select(veld("dossierForm", "kanaal"), 0);
+        form.select(veld("dossierForm", "registratieType"), 0);
+        form.select(veld("dossierForm", "huwelijkstype"), index);
+        form.select(veld("dossierForm", "taal"), 0);
+        form.setValue(veld("dossierForm", "aantalBezoekers"), "5");
+        form.setValue(veld("dossierForm", "bsnPartner1"), "999990007");
+        form.setValue(veld("dossierForm", "identiteitPartner1Gecontroleerd"), true);
+        form.setValue(veld("dossierForm", "bsnPartner2"), "999990019");
+        form.setValue(veld("dossierForm", "identiteitPartner2Gecontroleerd"), true);
+        tester.addRequestHeader("sec-fetch-site", "same-origin");
+        form.submit(veld("dossierForm", "aanmaken"));
+
+        tester.assertRenderedPage(DossierCreatePage.class);
+        tester.assertErrorMessages("Bij een middelgroot huwelijk komen minimaal 6 en maximaal 16 bezoekers.");
         assertThat(marriageIntakeService.findDossierIdByBsn(BSN_PARTNER_1)).isEmpty();
     }
 

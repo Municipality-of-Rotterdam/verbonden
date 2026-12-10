@@ -2,7 +2,6 @@ package nl.rotterdam.verbonden.core.features.dossier_administration.ui;
 
 import nl.rotterdam.nl_design_system.wicket.components.button.RdButton;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ChangeCeremonieDto;
-import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
 import nl.rotterdam.verbonden.core.features.location_administration.application.LocationAdministrationService;
 import nl.rotterdam.verbonden.core.features.marriage_type_administration.application.MarriageTypeAdministrationService;
 import org.apache.wicket.markup.html.basic.Label;
@@ -51,16 +50,6 @@ public class DossierCeremonieUpdatePage extends DossierBeheerBasePage {
         @Override
         protected void onSubmit() {
             CeremonieFormDto f = getModelObject();
-            if (f.getAantalBezoekers() == null || f.getHuwelijkstype() == null) {
-                return;
-            }
-            CeremonieSoort soort = f.getHuwelijkstype().soort();
-            if (f.getAantalBezoekers() < soort.getMinAantalBezoekers() || f.getAantalBezoekers() > soort.getMaxAantalBezoekers()) {
-                error("Bij een " + soort.getLabel().toLowerCase() + " huwelijk komen minimaal "
-                        + soort.getMinAantalBezoekers() + " en maximaal "
-                        + soort.getMaxAantalBezoekers() + " bezoekers.");
-                return;
-            }
             dossierAdministrationService.updateCeremonie(dossierId,
                     new ChangeCeremonieDto(f.getRegistratieType(), f.getHuwelijkstype().id(), f.getTaal(),
                             f.getAantalBezoekers(), f.getLocatieId(), f.naarVrijeTrouwlocatieDto()));
