@@ -3,7 +3,7 @@
 // tegengehouden en worden de verzendknoppen uitgeschakeld. Het uitschakelen gebeurt na de submit-event, zodat de
 // aangeklikte knop nog meegaat in het verzoek (Wicket herkent daaraan welke knop is gekozen).
 document.addEventListener('submit', function (event) {
-    var formulier = event.target;
+    const formulier = event.target;
     if (!formulier.hasAttribute('data-eenmaal-versturen')) {
         return;
     }
