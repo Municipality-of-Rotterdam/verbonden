@@ -295,7 +295,8 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
     }
 
     private Optional<HuwelijksDossierEntity> findActiefDossier(BurgerServiceNummer bsn) {
-        return dossierRepository.findByPartners_BsnAndStatusIn(bsn, DossierStatus.ACTIEF);
+        return dossierRepository.findFirstByPartners_BsnAndStatusInOrderByAangemaaktOpDescIdDesc(
+                bsn, DossierStatus.ACTIEF);
     }
 
     @Override
