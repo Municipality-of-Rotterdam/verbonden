@@ -49,7 +49,8 @@ class DossierWorkflowPaginaTest extends BaseWicketTest {
         toewijzen("nieuw");
         assertThat(workflowService.findWorkflow(id).behandelaar()).isEqualTo("nieuw");
         assertThat(workflowService.findWorkflow(id).status()).isEqualTo(DossierStatus.TOEGEWEZEN);
-        assertThat(tester.getLastResponseAsString()).contains("nieuw", "Toegewezen", "In behandeling", "Toekennen");
+        assertThat(tester.getLastResponseAsString()).contains("nieuw", "Toegewezen",
+                "In behandeling nemen", "Toekennen");
 
         FormTester form = formTester("workflowForm");
         zelfdeOorsprong();
@@ -402,9 +403,11 @@ class DossierWorkflowPaginaTest extends BaseWicketTest {
     }
 
     private String statusButton(DossierStatus status) {
+        String label = tester.getLastRenderedPage()
+                .getString("dossier.workflow.status.actie." + status.name());
         return tester.getLastRenderedPage().visitChildren((Component component, IVisit<String> visit) -> {
             if (component.getId().equals("statusWijzigen")
-                    && status.getLabel().equals(component.getDefaultModelObject())) {
+                    && label.equals(component.getDefaultModelObjectAsString())) {
                 visit.stop(component.getPageRelativePath());
             }
         });
