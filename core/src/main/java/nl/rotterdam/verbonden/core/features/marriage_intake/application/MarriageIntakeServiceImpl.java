@@ -169,10 +169,21 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
     @Override
     @Transactional
     public UUID create(CreateDossierDto dto) {
-        HuwelijksDossierEntity entity = new HuwelijksDossierEntity(AanmaakKanaal.ONLINE, null);
-        entity.wijzigCeremonie(dto.registratieType(), huwelijkstype(dto.huwelijkstypeId()), dto.locatieId() != null
+        // De lock op het huwelijkstype laat gelijktijdige keuzes (snel meerdere keren klikken) op elkaar wachten.
+        // Daarna ziet deze transactie het dossier dat een eerdere klik heeft gecommit, en wijzigt het dat.
+        MarriageTypeEntity huwelijkstype = huwelijkstype(dto.huwelijkstypeId());
+        TrouwlocatieEntity locatie = dto.locatieId() != null
                 ? locatieRepository.findById(dto.locatieId()).orElse(null)
-                : null);
+                : null;
+        Optional<HuwelijksDossierEntity> bestaand = dto.bsn1() != null ? findActiefDossier(dto.bsn1()) : Optional.empty();
+        if (bestaand.isPresent()) {
+            HuwelijksDossierEntity dossier = getWijzigbaarDossier(bestaand.get().getUuid());
+            dossier.wijzigCeremonie(dto.registratieType(), huwelijkstype, locatie);
+            return dossier.getUuid();
+        }
+
+        HuwelijksDossierEntity entity = new HuwelijksDossierEntity(AanmaakKanaal.ONLINE, null);
+        entity.wijzigCeremonie(dto.registratieType(), huwelijkstype, locatie);
         if (dto.bsn1() != null) {
             entity.voegPartnerToe(dto.bsn1(), brpNaam(dto.bsn1()));
         }
@@ -300,7 +311,12 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
     @Override
     @Transactional
     public void acceptInvitation(UUID dossierId, BurgerServiceNummer bsn) {
-        if (resolveAccess(dossierId, bsn).scenario() != DossierAccessOutcome.Scenario.INVITED) {
+        DossierAccessOutcome.Scenario scenario = resolveAccess(dossierId, bsn).scenario();
+        if (scenario == DossierAccessOutcome.Scenario.GRANTED) {
+            // Al partner van dit dossier: een tweede klik op accepteren.
+            return;
+        }
+        if (scenario != DossierAccessOutcome.Scenario.INVITED) {
             throw new IllegalStateException("Toegang geweigerd: BSN is niet uitgenodigd voor dit dossier");
         }
         findActiefDossier(bsn).ifPresent(eigenConcept -> eigenConcept.setStatus(DossierStatus.GEANNULEERD));
