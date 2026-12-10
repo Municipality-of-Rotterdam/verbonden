@@ -62,6 +62,7 @@ import org.apache.wicket.model.IModel;
 import org.apache.wicket.model.LambdaModel;
 import org.apache.wicket.model.Model;
 import org.apache.wicket.model.LoadableDetachableModel;
+import org.apache.wicket.model.ResourceModel;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
 import org.apache.wicket.request.resource.AbstractResource;
 import org.apache.wicket.request.resource.ContentDisposition;
@@ -155,7 +156,8 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                         @Override
                         protected void populateItem(ListItem<DossierStatus> item) {
                             DossierStatus doel = item.getModelObject();
-                            item.add(new RdButton("statusWijzigen", Model.of(doel.getLabel())) {
+                            item.add(new RdButton("statusWijzigen",
+                                    new ResourceModel("dossier.workflow.status.actie." + doel.name())) {
                                 @Override
                                 protected void onConfigure() {
                                     super.onConfigure();

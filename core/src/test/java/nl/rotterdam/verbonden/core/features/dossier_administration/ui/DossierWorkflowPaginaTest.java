@@ -41,7 +41,7 @@ class DossierWorkflowPaginaTest extends BaseWicketTest {
         UUID id = ingediendDossier();
         detail(id);
         String html = tester.getLastResponseAsString();
-        assertThat(html).contains("Ingediend", "Behandelaar", "Statushistorie",
+        assertThat(html).contains("Ingediend", "Behandelaar", "Statushistorie", "Annuleren",
                         "rd-dossier-samenvatting__grid")
                 .doesNotContain("Werkstatus", "Accepteren", "Afwijzen", "<h2>Behandeling</h2>");
         assertThat(html.indexOf("Statushistorie")).isLessThan(html.indexOf("Toekennen"));
@@ -73,7 +73,7 @@ class DossierWorkflowPaginaTest extends BaseWicketTest {
     void detail_conceptKanNietWordenToegewezenMaarWelGeannuleerd() {
         UUID id = testData.maakConceptDossier();
         detail(id);
-        assertThat(tester.getLastResponseAsString()).contains("Concept", "Geannuleerd")
+        assertThat(tester.getLastResponseAsString()).contains("Concept", "Annuleren")
                 .doesNotContain("Werkstatus", "Toekennen", "Accepteren", "Afwijzen");
 
         FormTester form = formTester("workflowForm");

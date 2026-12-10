@@ -286,8 +286,7 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
      * mag vervallen wanneer hij een uitnodiging accepteert.
      */
     private static boolean vervaltBijAccepteren(HuwelijksDossierEntity eigenDossier) {
-        return eigenDossier.getStatus() == DossierStatus.CONCEPT && eigenDossier.getPartners().size() == 1
-                && eigenDossier.getStatus().kanOvergaanNaar(DossierStatus.GEANNULEERD);
+        return eigenDossier.getStatus() == DossierStatus.CONCEPT && eigenDossier.getPartners().size() == 1;
     }
 
     private Optional<HuwelijksDossierEntity> findActiefDossier(BurgerServiceNummer bsn) {
@@ -409,7 +408,7 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
 
     private HuwelijksDossierEntity lockDossier(UUID dossierId) {
         entityManager.flush();
-        HuwelijksDossierEntity dossier = dossierRepository.lockByUuid(dossierId)
+        HuwelijksDossierEntity dossier = dossierRepository.findByUuid(dossierId)
                 .orElseThrow(() -> new IllegalArgumentException("Dossier niet gevonden: " + dossierId));
         entityManager.refresh(dossier, LockModeType.PESSIMISTIC_WRITE);
         return dossier;
@@ -427,17 +426,29 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
     private void legIndieningVast(HuwelijksDossierEntity dossier) {
         UUID dossierId = dossier.getUuid();
         LocalDateTime ingediendOp = LocalDateTime.now(clock);
-        AuthenticatedUser user = currentUserProvider.getCurrentUser();
-        String actor = user != null && user.getRoles().stream().anyMatch(Roles.ALLE::contains)
-                && user.getUserId() != null && !user.getUserId().isBlank() && user.getUserId().length() <= 255
-                && !"onbekend".equals(user.getUserId())
-                ? user.getUserId() : user != null && user.hasRole("BURGER") ? "burger" : "systeem";
+        String actor = actorVoorIndiening(currentUserProvider.getCurrentUser());
         dossier.legWorkflowVast(DossierStatus.INGEDIEND, dossier.getBehandelaar(), actor, ingediendOp);
         dossier.setIngediendOp(ingediendOp);
         dossier.setInternationaleAktePrijs(dossier.isInternationaleAkte()
                 ? InternationaleAkteTarief.prijsOp(ingediendOp.toLocalDate())
                 : null);
         eventPublisher.publishEvent(new DossierIngediendEvent(dossierId));
+    }
+
+    private static String actorVoorIndiening(AuthenticatedUser user) {
+        if (isBekendeMedewerker(user)) {
+            return user.getUserId();
+        }
+        return user != null && user.hasRole("BURGER") ? "burger" : "systeem";
+    }
+
+    private static boolean isBekendeMedewerker(AuthenticatedUser user) {
+        if (user == null || user.getUserId() == null || user.getUserId().isBlank()
+                || user.getUserId().length() > 255
+                || AuthenticatedUser.UNKNOWN_USER_ID.equals(user.getUserId())) {
+            return false;
+        }
+        return user.getRoles().stream().anyMatch(Roles.ALLE::contains);
     }
 
     @Override
