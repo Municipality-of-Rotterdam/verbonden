@@ -74,6 +74,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -681,8 +682,8 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
         String tekst = dto == null || dto.tekst() == null ? ""
                 : dto.tekst().replace("\r\n", "\n").replace('\r', '\n').strip();
         if (tekst.isEmpty() || tekst.length() > CreateDossierNotitieDto.MAX_LENGTE) {
-            throw new IllegalArgumentException("Vul een notitie in van hoogstens "
-                    + CreateDossierNotitieDto.MAX_LENGTE + " tekens.");
+            throw new IllegalArgumentException(String.format(Locale.of("nl", "NL"),
+                    "Vul een notitie in van hoogstens %,d tekens.", CreateDossierNotitieDto.MAX_LENGTE));
         }
         HuwelijksDossierEntity dossier = getDossier(dossierId);
         AuthenticatedUser user = currentUserProvider.getCurrentUser();

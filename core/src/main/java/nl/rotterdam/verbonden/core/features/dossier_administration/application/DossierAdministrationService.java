@@ -147,7 +147,7 @@ public interface DossierAdministrationService {
     /**
      * Voegt een onveranderlijke notitie toe namens de ingelogde medewerker.
      *
-     * @throws IllegalArgumentException wanneer de notitie leeg is of meer dan 1000 tekens bevat
+     * @throws IllegalArgumentException wanneer de notitie leeg is of meer dan {@link CreateDossierNotitieDto#MAX_LENGTE} tekens bevat
      */
     long createNotitie(UUID dossierId, CreateDossierNotitieDto dto);
 
