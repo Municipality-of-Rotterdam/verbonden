@@ -90,19 +90,21 @@ final class CeremonieVeldenPanel extends Panel {
         );
         locatieKeuze.add(new VisibleModelBehavior(model.map(CeremonieFormDto::isGroot)));
 
+        // Bewust lambdas in plaats van RegistratieType::name en CeremonieTaal::name: beide verwijzen naar Enum.name(),
+        // en na serialisatie van de pagina kan Java die twee method references niet meer uit elkaar houden.
         add(
                 metValidatieBijWijziging(new RdFormFieldSelect<>("registratieType",
                         LambdaModel.of(model, CeremonieFormDto::getRegistratieType, CeremonieFormDto::setRegistratieType),
                         Model.of("Soort registratie"),
                         List.of(RegistratieType.values()),
-                        new LambdaChoiceRenderer<>(RegistratieType::getLabel, RegistratieType::name))
+                        new LambdaChoiceRenderer<>(RegistratieType::getLabel, (RegistratieType t) -> t.name()))
                         .setRequired(true)),
                 huwelijkstype,
                 metValidatieBijWijziging(new RdFormFieldSelect<>("taal",
                         LambdaModel.of(model, CeremonieFormDto::getTaal, CeremonieFormDto::setTaal),
                         Model.of("Taal van de ceremonie"),
                         List.of(CeremonieTaal.values()),
-                        new LambdaChoiceRenderer<>(CeremonieTaal::getLabel, CeremonieTaal::name))
+                        new LambdaChoiceRenderer<>(CeremonieTaal::getLabel, (CeremonieTaal t) -> t.name()))
                         .setRequired(true)),
                 new RdFormFieldTextInput<>("aantalBezoekers",
                         LambdaModel.of(model, CeremonieFormDto::getAantalBezoekers,

@@ -787,4 +787,33 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         List<ListMarriageTypeDto> typen = marriageTypeAdministrationService.findAll();
         return typen.indexOf(typen.stream().filter(t -> t.soort() == CeremonieSoort.GROOT).findFirst().orElseThrow());
     }
+
+    /**
+     * In productie bewaart Wicket de pagina geserialiseerd in de pagestore. Een method reference naar een geërfde
+     * methode zoals {@code RegistratieType::name} en {@code CeremonieTaal::name} (beide {@code Enum.name()}) wordt
+     * na deserialisatie door Java niet meer onderscheiden: de keuzelijst voor taal kreeg de renderer van
+     * registratietype en opslaan gaf een ClassCastException.
+     */
+    @Test
+    void aanmaakPagina_keuzelijstenWerkenNaSerialisatieVanDePagina() {
+        tester.startPage(DossierCreatePage.class);
+
+        org.apache.wicket.serialize.ISerializer serializer = application.getFrameworkSettings().getSerializer();
+        org.apache.wicket.Page pagina = (org.apache.wicket.Page) serializer.deserialize(
+                serializer.serialize(tester.getLastRenderedPage()));
+
+        assertThat(keuzeId(pagina, "registratieType", RegistratieType.HUWELIJK)).isEqualTo("HUWELIJK");
+        assertThat(keuzeId(pagina, "taal", CeremonieTaal.ENGELS)).isEqualTo("ENGELS");
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> String keuzeId(org.apache.wicket.Page pagina, String id, T keuze) {
+        RdFormFieldSelect<T> veld = pagina.visitChildren(RdFormFieldSelect.class,
+                (RdFormFieldSelect<T> c, org.apache.wicket.util.visit.IVisit<RdFormFieldSelect<T>> visit) -> {
+                    if (c.getId().equals(id)) {
+                        visit.stop(c);
+                    }
+                });
+        return veld.getInput().getChoiceRenderer().getIdValue(keuze, 0);
+    }
 }
