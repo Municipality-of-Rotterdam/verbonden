@@ -24,6 +24,8 @@ public class DeDagPage extends IntakeBasePage {
     @SpringBean
     private MarriageIntakeService marriageIntakeService;
 
+    private IModel<DossierSamenvattingDto> dossierModel;
+
     private final Model<String> nietBeschikbaarMelding = Model.of();
 
     private final RdAlert nietBeschikbaarAlert = new RdAlert("nietBeschikbaarAlert", nietBeschikbaarMelding, RdAlertType.INFO) {
@@ -51,8 +53,8 @@ public class DeDagPage extends IntakeBasePage {
 
     @Override
     protected IModel<String> getStepIntroModel() {
-        return LoadableDetachableModel.of(() -> {
-            CeremonieSoort soort = marriageIntakeService.findByDossierId(dossierId).ceremonieSoort();
+        return dossierModel().map(dossier -> {
+            CeremonieSoort soort = dossier.ceremonieSoort();
             return getString(switch (soort) {
                 case KLEIN -> "intake.intro.dedag.klein";
                 case MIDDELGROOT -> "intake.intro.dedag.middel";
@@ -63,12 +65,19 @@ public class DeDagPage extends IntakeBasePage {
 
     @Override
     protected IModel<DossierSamenvattingDto> getSidebarDossierModel() {
-        return LoadableDetachableModel.of(() -> marriageIntakeService.findByDossierId(dossierId));
+        return dossierModel();
+    }
+
+    private IModel<DossierSamenvattingDto> dossierModel() {
+        if (dossierModel == null) {
+            dossierModel = LoadableDetachableModel.of(() -> marriageIntakeService.findByDossierId(dossierId));
+        }
+        return dossierModel;
     }
 
     @Override
     protected boolean toonVolgendeStap() {
-        return marriageIntakeService.findByDossierId(dossierId).ceremonieSoort() == CeremonieSoort.GROOT;
+        return dossierModel().getObject().ceremonieSoort() == CeremonieSoort.GROOT;
     }
 
     public static void respond(UUID dossierId) {
@@ -82,7 +91,7 @@ public class DeDagPage extends IntakeBasePage {
     protected void onInitialize() {
         super.onInitialize();
 
-        IModel<Boolean> isGroot = getSidebarDossierModel().map(dossier -> dossier.ceremonieSoort() == CeremonieSoort.GROOT);
+        IModel<Boolean> isGroot = dossierModel().map(dossier -> dossier.ceremonieSoort() == CeremonieSoort.GROOT);
         WebMarkupContainer kaarten = new WebMarkupContainer("kaarten") {
             @Override
             protected void onConfigure() {
@@ -137,7 +146,7 @@ public class DeDagPage extends IntakeBasePage {
         }
 
         private boolean isGroot() {
-            return marriageIntakeService.findByDossierId(dossierId).ceremonieSoort() == CeremonieSoort.GROOT;
+            return dossierModel().getObject().ceremonieSoort() == CeremonieSoort.GROOT;
         }
     }
 
@@ -153,7 +162,7 @@ public class DeDagPage extends IntakeBasePage {
 
         @Override
         public void onClick() {
-            CeremonieSoort soort = marriageIntakeService.findByDossierId(dossierId).ceremonieSoort();
+            CeremonieSoort soort = dossierModel().getObject().ceremonieSoort();
             String key = soort == CeremonieSoort.GROOT ? meldingKey : meldingKey + ".klein";
             nietBeschikbaarMelding.setObject(getString(key));
         }

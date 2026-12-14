@@ -188,9 +188,9 @@ public abstract class IntakeBasePage extends BurgerBasePage {
                 intakeHeader,
                 stepDetails,
                 createNavigationContainer("vorigeStapContainer", createNavigationLink("vorigeStap", vorigeStap()),
-                        vorigeStap(), "intake.button.vorige"),
+                        vorigeStap(), "intake.button.vorige", false),
                 createNavigationContainer("volgendeStapContainer", newVolgendeStapLink("volgendeStap", volgendeStap()),
-                        volgendeStap(), "intake.button.volgende")
+                        volgendeStap(), "intake.button.volgende", true)
         );
 
         keuzesSidebar = new IntakeSidebarPanel("keuzesSidebar", getSidebarDossierModel(),
@@ -198,13 +198,14 @@ public abstract class IntakeBasePage extends BurgerBasePage {
         pageBody.add(keuzesSidebar);
     }
 
-    private WebMarkupContainer createNavigationContainer(String id, AbstractLink link, IntakeStep targetStep, String labelKey) {
+    private WebMarkupContainer createNavigationContainer(String id, AbstractLink link, IntakeStep targetStep,
+                                                         String labelKey, boolean volgendeStap) {
         WebMarkupContainer container = new WebMarkupContainer(id) {
             @Override
             protected void onConfigure() {
                 super.onConfigure();
                 setVisible(hasIntakeStepLayout() && hasStepNavigation() && targetStep != null
-                        && (!"volgendeStapContainer".equals(id) || toonVolgendeStap()));
+                        && (!volgendeStap || toonVolgendeStap()));
             }
         };
         link.add(new Label("label", new ResourceModel(labelKey)));
