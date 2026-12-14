@@ -55,6 +55,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -242,7 +243,7 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         assertThat(dossiers).extracting(DossierOverzichtDto::dossierId).contains(concept, ingediend);
         assertThat(dossiers).extracting(DossierOverzichtDto::aangemaaktOp)
                 .doesNotContainNull()
-                .isSorted();
+                .isSortedAccordingTo(Comparator.reverseOrder());
         assertThat(dossiers).filteredOn(d -> d.dossierId().equals(concept)).singleElement()
                 .satisfies(d -> {
                     assertThat(d.status()).isEqualTo(DossierStatus.CONCEPT);

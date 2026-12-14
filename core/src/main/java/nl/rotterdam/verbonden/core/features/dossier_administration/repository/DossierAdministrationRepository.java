@@ -27,7 +27,7 @@ public interface DossierAdministrationRepository extends JpaRepository<Huwelijks
             SELECT new nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierOverzichtDto(
                 d.uuid, d.aangemaaktOp, d.ingediendOp, d.status)
             FROM HuwelijksDossierEntity d
-            ORDER BY d.aangemaaktOp, d.id
+            ORDER BY d.aangemaaktOp desc, d.id desc
             """)
     List<DossierOverzichtDto> findOverzicht();
 

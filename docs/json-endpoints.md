@@ -6,7 +6,7 @@ en verwerkt, bijvoorbeeld om gegevens over te nemen in een ander systeem.
 
 | Endpoint | Inhoud |
 |----------|--------|
-| `GET /beheer/dossiers/json` | Lijst van alle dossiers met UUID, aanmaakmoment, indieningsmoment en status |
+| `GET /beheer/dossiers/json` | Lijst van alle dossiers met UUID, aanmaakmoment, indieningsmoment en status, nieuwste eerst |
 | `GET /beheer/dossiers/{dossierId}/json` | Alle gegevens van één dossier |
 
 Een gebruikelijke werkwijze: haal eerst de lijst op, kies de dossiers die verwerkt moeten worden (bijvoorbeeld op

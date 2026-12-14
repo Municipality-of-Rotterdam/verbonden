@@ -40,7 +40,7 @@ public interface DossierAdministrationService {
     long count(String zoekterm);
 
     /**
-     * Alle dossiers met alleen hun UUID, aanmaak- en indieningsmoment en status, oudste eerst. Bevat geen
+     * Alle dossiers met alleen hun UUID, aanmaak- en indieningsmoment en status, nieuwste eerst. Bevat geen
      * persoonsgegevens en raadpleegt de BRP niet.
      */
     List<DossierOverzichtDto> findOverzicht();
