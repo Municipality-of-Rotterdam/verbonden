@@ -26,6 +26,7 @@ Dit project heeft de status: **development** (proof-of-concept). Zie
 - [Applicatie-architectuur](docs/applicatie-architectuur.md)
 - [Beoogde koppelingen](docs/beoogde-koppelingen.md)
 - [Online betalen](docs/online-betalen.md)
+- [JSON-endpoints voor dossiers (RPA en virtuele assistenten)](docs/json-endpoints.md)
 - [Checklist organisatorische stappen open source publicatie](docs/open-source-publicatie-checklist.md)
 
 ## Modules
@@ -173,7 +174,7 @@ verbonden.mijn-loket-url=https://loket.amsterdam.nl/jouwloket
 ./mvnw verify
 ```
 
-De tests gebruiken een embedded PostgreSQL 18 database
+De tests gebruiken een embedded PostgreSQL 15 database
 (via [embedded-database-spring-test](https://github.com/zonkyio/embedded-database-spring-test))
 en vereisen geen draaiende Docker-container.
 

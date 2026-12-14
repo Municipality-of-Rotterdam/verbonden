@@ -154,19 +154,21 @@ public class HuwelijksDossierEntity {
      * Voegt een partner toe die zich online met DigiD heeft geÃ¯dentificeerd; de eerste partner krijgt
      * volgorde 1, de tweede volgorde 2.
      *
+     * @param brpNaam de naam uit de BRP, voor de dossierslijst; {@code null} wanneer de BRP die niet gaf
      * @throws IllegalStateException wanneer het dossier al twee partners heeft
      */
-    public void voegPartnerToe(BurgerServiceNummer bsn) {
-        voegToe(bsn, null, null);
+    public void voegPartnerToe(BurgerServiceNummer bsn, String brpNaam) {
+        voegToe(bsn, null, brpNaam, null);
     }
 
     /**
      * Voegt een partner met BSN toe van wie een medewerker de identiteit heeft gecontroleerd.
      *
+     * @param brpNaam de naam uit de BRP, voor de dossierslijst; {@code null} wanneer de BRP die niet gaf
      * @throws IllegalStateException wanneer het dossier al twee partners heeft
      */
-    public void voegPartnerToe(BurgerServiceNummer bsn, String identiteitGecontroleerdDoor) {
-        voegToe(bsn, null, identiteitGecontroleerdDoor);
+    public void voegPartnerToe(BurgerServiceNummer bsn, String brpNaam, String identiteitGecontroleerdDoor) {
+        voegToe(bsn, null, brpNaam, identiteitGecontroleerdDoor);
     }
 
     /**
@@ -180,16 +182,16 @@ public class HuwelijksDossierEntity {
         if (partners.isEmpty()) {
             throw new IllegalStateException("De eerste partner van dossier " + uuid + " moet een BSN hebben");
         }
-        return voegToe(null, persoonsnummer, identiteitGecontroleerdDoor);
+        return voegToe(null, persoonsnummer, null, identiteitGecontroleerdDoor);
     }
 
     private HuwelijksDossiersPartnerEntity voegToe(BurgerServiceNummer bsn, BuitenlandsPersoonsnummer persoonsnummer,
-                                                   String identiteitGecontroleerdDoor) {
+                                                   String brpNaam, String identiteitGecontroleerdDoor) {
         if (partners.size() >= 2) {
             throw new IllegalStateException("Dossier " + uuid + " heeft al twee partners");
         }
         HuwelijksDossiersPartnerEntity partner = new HuwelijksDossiersPartnerEntity(
-                this, partners.size() + 1, bsn, persoonsnummer, identiteitGecontroleerdDoor);
+                this, partners.size() + 1, bsn, persoonsnummer, brpNaam, identiteitGecontroleerdDoor);
         partners.add(partner);
         return partner;
     }

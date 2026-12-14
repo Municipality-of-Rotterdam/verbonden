@@ -94,6 +94,9 @@ public interface MarriageIntakeService {
      * invitation. Re-checks the {@link DossierAccessOutcome.Scenario#INVITED} conditions, since the
      * dossier may have changed since the invitation was shown. A concept of the BSN itself is cancelled
      * ({@link DossierStatus#GEANNULEERD}): a BSN has at most one active dossier.
+     * <p>
+     * Accepting again when the BSN is already a partner of this dossier does nothing, so a second click on the
+     * accept button (for example while the first request is still running) does not end in an error.
      *
      * @throws IllegalStateException when the BSN is not (or no longer) invited to this dossier
      */

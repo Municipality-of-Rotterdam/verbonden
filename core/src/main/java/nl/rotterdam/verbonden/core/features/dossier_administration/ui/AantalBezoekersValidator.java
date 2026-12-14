@@ -1,0 +1,41 @@
+package nl.rotterdam.verbonden.core.features.dossier_administration.ui;
+
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
+import nl.rotterdam.verbonden.core.features.marriage_type_administration.domain.ListMarriageTypeDto;
+import org.apache.wicket.markup.html.form.Form;
+import org.apache.wicket.markup.html.form.FormComponent;
+import org.apache.wicket.markup.html.form.validation.AbstractFormValidator;
+
+/**
+ * Controleert dat het aantal bezoekers past bij de ceremoniesoort van het gekozen huwelijkstype.
+ */
+class AantalBezoekersValidator extends AbstractFormValidator {
+
+    private final FormComponent<ListMarriageTypeDto> huwelijkstype;
+    private final FormComponent<Integer> aantalBezoekers;
+
+    AantalBezoekersValidator(FormComponent<ListMarriageTypeDto> huwelijkstype, FormComponent<Integer> aantalBezoekers) {
+        this.huwelijkstype = huwelijkstype;
+        this.aantalBezoekers = aantalBezoekers;
+    }
+
+    @Override
+    public FormComponent<?>[] getDependentFormComponents() {
+        return new FormComponent<?>[]{huwelijkstype, aantalBezoekers};
+    }
+
+    @Override
+    public void validate(Form<?> form) {
+        ListMarriageTypeDto type = huwelijkstype.getConvertedInput();
+        Integer aantal = aantalBezoekers.getConvertedInput();
+        if (type == null || aantal == null) {
+            return;
+        }
+        CeremonieSoort soort = type.soort();
+        if (aantal < soort.getMinAantalBezoekers() || aantal > soort.getMaxAantalBezoekers()) {
+            aantalBezoekers.error("Bij een " + soort.getLabel().toLowerCase() + " huwelijk komen minimaal "
+                    + soort.getMinAantalBezoekers() + " en maximaal "
+                    + soort.getMaxAantalBezoekers() + " bezoekers.");
+        }
+    }
+}

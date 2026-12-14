@@ -24,7 +24,7 @@ public interface MarriageTypeRepository extends JpaRepository<MarriageTypeEntity
             FROM MarriageTypeEntity m
             LEFT JOIN m.location mtl
             LEFT JOIN mtl.locatie l
-            ORDER BY m.titel ASC
+            ORDER BY m.prijs ASC, m.titel ASC
             """)
     List<ListMarriageTypeDto> findAllProjected();
 }

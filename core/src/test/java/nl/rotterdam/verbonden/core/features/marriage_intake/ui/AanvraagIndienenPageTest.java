@@ -159,6 +159,8 @@ class AanvraagIndienenPageTest extends BaseWicketTest {
         tester.assertContains("Uw gegevens");
         tester.assertContains("Uw getuigen");
         tester.assertContains("Totaal bedrag");
+        // Een gratis ceremonie toont het totaal als € 0, zodat het paar ziet dat er niets te betalen is
+        tester.assertContains("€&nbsp;<span>0</span>");
         tester.assertEnabled(PAGE_BODY + ":bevestigForm:bevestigButton");
 
         tester.assertEnabled(PAGE_BODY + ":vorigeStapContainer:vorigeStap");

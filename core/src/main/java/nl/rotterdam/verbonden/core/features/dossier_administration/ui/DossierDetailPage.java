@@ -146,7 +146,7 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                     new Label("taal", dossier.taal() != null ? dossier.taal().getLabel() : "Nog niet gekozen"),
                     new Label("aantalBezoekers", dossier.aantalBezoekers() != null
                             ? String.valueOf(dossier.aantalBezoekers()) : "Nog niet ingevuld"),
-                    new Label("ceremoniePrijs", prijs(dossier.ceremoniePrijs())),
+                    new Label("locatiePrijs", prijs(dossier.locatiePrijs())),
                     new Label("locatie", tekst(dossier.locatieNaam())),
                     vrijeLocatieDetails(),
 
@@ -394,7 +394,7 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                             LambdaModel.of(getModel(), DossierNotitieFormDto::getTekst,
                                     DossierNotitieFormDto::setTekst),
                             Model.of("Notitie"),
-                            Model.of("Maximaal 1000 tekens."))
+                            Model.of(String.format(NEDERLAND, "Maximaal %,d tekens.", CreateDossierNotitieDto.MAX_LENGTE)))
                             .setRequired(true)
                             .withTextArea((textArea, formField) -> textArea.add(
                                     AttributeModifier.replace("maxlength", CreateDossierNotitieDto.MAX_LENGTE),

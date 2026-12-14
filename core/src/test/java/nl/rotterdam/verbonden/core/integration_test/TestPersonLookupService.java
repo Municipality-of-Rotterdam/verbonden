@@ -19,8 +19,8 @@ import java.util.concurrent.atomic.AtomicInteger;
  * duplicates the same mock BSN dataset as remote-local's {@code MockPersonLookupService}
  * — several of the moved tests hardcode those exact BSNs.
  *
- * <p>Daarnaast faalt het opzoeken voor {@link #ONBEREIKBAAR_BSN} (alsof de BRP onbereikbaar is),
- * en wordt per BSN geteld hoe vaak er is opgezocht.
+ * <p>Daarnaast faalt het opzoeken voor {@link #ONBEREIKBAAR_BSN} (alsof de BRP onbereikbaar is), of voor elk
+ * BSN na {@link #setOnbereikbaar(boolean)}, en wordt per BSN geteld hoe vaak er is opgezocht.
  */
 @Component
 public class TestPersonLookupService implements PersonLookupService {
@@ -44,13 +44,23 @@ public class TestPersonLookupService implements PersonLookupService {
 
     private final Map<String, AtomicInteger> lookupCounts = new ConcurrentHashMap<>();
 
+    private volatile boolean onbereikbaar;
+
     @Override
     public Optional<PersonInfo> findByBsn(BurgerServiceNummer bsn) {
         lookupCounts.computeIfAbsent(bsn.getValue(), _ -> new AtomicInteger()).incrementAndGet();
-        if (ONBEREIKBAAR_BSN.equals(bsn.getValue())) {
+        if (onbereikbaar || ONBEREIKBAAR_BSN.equals(bsn.getValue())) {
             throw new IllegalStateException("BRP onbereikbaar");
         }
         return Optional.ofNullable(MOCK_PERSONEN.get(bsn.getValue()));
+    }
+
+    /**
+     * Laat het opzoeken voor elk BSN mislukken. Zet het in een {@code @AfterEach} terug: deze bean wordt door
+     * alle integratietests gedeeld.
+     */
+    public void setOnbereikbaar(boolean onbereikbaar) {
+        this.onbereikbaar = onbereikbaar;
     }
 
     public int getLookupCount(String bsn) {
