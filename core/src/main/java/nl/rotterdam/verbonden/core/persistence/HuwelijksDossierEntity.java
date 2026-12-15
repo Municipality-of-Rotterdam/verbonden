@@ -259,8 +259,9 @@ public class HuwelijksDossierEntity {
     }
 
     /**
-     * Wijzigt het soort registratie en de ceremonie. Muziek kan alleen bij een grote ceremonie. Een eerder
-     * opgegeven aantal bezoekers vervalt wanneer het niet binnen de grenzen van de nieuwe ceremonie past.
+     * Wijzigt het soort registratie en de ceremonie. Muziek kan alleen bij een grote ceremonie, een internationale
+     * akte alleen bij een huwelijk. Een eerder opgegeven aantal bezoekers vervalt wanneer het niet binnen de grenzen
+     * van de nieuwe ceremonie past.
      */
     public void wijzigCeremonie(RegistratieType registratieType, MarriageTypeEntity huwelijkstype,
                                 TrouwlocatieEntity locatie) {
@@ -277,10 +278,32 @@ public class HuwelijksDossierEntity {
         if (ceremonieSoort != CeremonieSoort.GROOT) {
             this.muziek = false;
         }
+        if (registratieType != RegistratieType.HUWELIJK) {
+            this.internationaleAkte = false;
+        }
         if (ceremonieSoort == CeremonieSoort.KLEIN) {
             stelAantalBezoekersKleinIn();
         } else if (aantalBezoekers != null && (aantalBezoekers < ceremonieSoort.getMinAantalBezoekers()
                 || aantalBezoekers > ceremonieSoort.getMaxAantalBezoekers())) {
+            this.aantalBezoekers = null;
+        }
+    }
+
+    /**
+     * Wist de extra's en het aantal bezoekers, zodat de burger ze na het kiezen van een andere ceremonie opnieuw
+     * invult. De stap Extra's telt daarna weer als niet doorlopen. Bij een kleine ceremonie ligt het aantal bezoekers
+     * vast; dat wordt opnieuw ingesteld in plaats van gewist.
+     */
+    public void wisExtrasEnAantalBezoekers() {
+        this.ringenUitwisselen = false;
+        this.muziek = false;
+        this.trouwboekje = null;
+        this.internationaleAkte = false;
+        this.extrasDoorlopen = false;
+        // Een kleine ceremonie heeft altijd een vast aantal bezoekers.
+        if (getCeremonieSoort() == CeremonieSoort.KLEIN) {
+            stelAantalBezoekersKleinIn();
+        } else {
             this.aantalBezoekers = null;
         }
     }
