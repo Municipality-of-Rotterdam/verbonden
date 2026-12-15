@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html xmlns:wicket="http://wicket.apache.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Import dossiers</title>
+</head>
+<body>
+<wicket:extend>
+    <h1>Import dossiers</h1>
+
+    <p><a wicket:id="terugLink" class="utrecht-button utrecht-button--secondary-action">Terug naar dossiers</a></p>
+
+    <p>Importeer dossiers uit een ander systeem met een Excel-bestand. Download eerst de template: daarin staat welke
+        kolommen er zijn, hoe u de gegevens van het andere systeem met formules omzet, en een voorbeeldrij. De
+        keuzelijsten in de template bevatten de huwelijkstypen, locaties en trouwboekjes van dit moment.</p>
+    <p><a wicket:id="templateLink" class="utrecht-button utrecht-button--secondary-action">Download template</a></p>
+
+    <p>Controleer het bestand eerst. Er wordt dan nog niets opgeslagen. Zijn er geen fouten, dan kunt u importeren.
+        Een dossier waarvan het dossiernummer al in Verbonden staat, wordt niet gewijzigd.</p>
+
+    <div wicket:id="feedback"></div>
+
+    <form wicket:id="importForm" class="d-flex flex-column gap-3 mb-4">
+        <div wicket:id="bestand">
+            <input wicket:id="input" type="file" accept=".xlsx,.xlsm"/>
+        </div>
+        <div class="d-flex gap-2">
+            <button wicket:id="controleren" type="submit"></button>
+            <button wicket:id="importeren" type="submit"></button>
+        </div>
+    </form>
+
+    <section wicket:id="resultaat">
+        <h2>Resultaat</h2>
+        <p wicket:id="samenvatting"></p>
+        <ul class="utrecht-unordered-list">
+            <li wicket:id="bestandsfouten" class="utrecht-unordered-list__item"><span wicket:id="fout"></span></li>
+        </ul>
+        <table class="utrecht-table">
+            <thead class="utrecht-table__header">
+            <tr class="utrecht-table__row">
+                <th class="utrecht-table__header-cell">Rij</th>
+                <th class="utrecht-table__header-cell">Dossiernummer</th>
+                <th class="utrecht-table__header-cell">Uitkomst</th>
+                <th class="utrecht-table__header-cell">Meldingen</th>
+            </tr>
+            </thead>
+            <tbody class="utrecht-table__body">
+            <tr wicket:id="rijen" class="utrecht-table__row">
+                <td class="utrecht-table__cell" wicket:id="rij"></td>
+                <td class="utrecht-table__cell"><span wicket:id="dossiernummer"></span></td>
+                <td class="utrecht-table__cell" wicket:id="uitkomst"></td>
+                <td class="utrecht-table__cell">
+                    <div wicket:id="meldingen"><span wicket:id="melding"></span></div>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <wicket:fragment wicket:id="dossierLinkFragment">
+        <a wicket:id="link"><span wicket:id="dossiernummer"></span></a>
+    </wicket:fragment>
+</wicket:extend>
+</body>
+</html>

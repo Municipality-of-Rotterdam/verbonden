@@ -70,10 +70,10 @@ class DossierAdministrationPageTest extends BaseWicketTest {
         // Zorg dat de laatste pagina 7 dossiers heeft: 7 deelt de offset van die pagina niet.
         // Annuleer elk conceptdossier meteen: anders geeft de volgende aanvraag van dezelfde partner
         // hetzelfde actieve dossier terug en groeit het aantal niet.
-        while (dossierAdministrationService.count("") < 21 || dossierAdministrationService.count("") % 20 != 7) {
+        while (dossierAdministrationService.count("", null) < 21 || dossierAdministrationService.count("", null) % 20 != 7) {
             dossierAdministrationService.annuleer(testData.maakConceptDossier());
         }
-        long aantal = dossierAdministrationService.count("");
+        long aantal = dossierAdministrationService.count("", null);
 
         DossierAdministrationPage page = tester.startPage(DossierAdministrationPage.class);
         DataTable<?, ?> tabel = page.visitChildren(DataTable.class, (DataTable<?, ?> t, IVisit<DataTable<?, ?>> visit) -> visit.stop(t));
@@ -81,14 +81,14 @@ class DossierAdministrationPageTest extends BaseWicketTest {
         for (long pagina = 0; pagina < tabel.getPageCount(); pagina++) {
             tabel.setCurrentPage(pagina);
             tester.startPage(page);
-            getoond.addAll(dossierIds(tester.getLastResponseAsString()));
+            getoond.addAll(dossiernummers(tester.getLastResponseAsString()));
         }
 
         assertThat(getoond).hasSize((int) aantal).doesNotHaveDuplicates();
     }
 
-    private static List<String> dossierIds(String html) {
-        Matcher matcher = Pattern.compile(">([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})<").matcher(html);
+    private static List<String> dossiernummers(String html) {
+        Matcher matcher = Pattern.compile(">(vb-[0-9]{4}-[a-z]{3}-[0-9]+)<").matcher(html);
         List<String> ids = new ArrayList<>();
         while (matcher.find()) {
             ids.add(matcher.group(1));
