@@ -160,12 +160,12 @@ class ExtrasPageTest extends BaseWicketTest {
             "KLEIN, 4, true",
             "KLEIN, 8, true",
             "KLEIN, 9, false",
-            "MIDDELGROOT, 5, false",
-            "MIDDELGROOT, 6, true",
+            "MIDDELGROOT, 3, false",
+            "MIDDELGROOT, 4, true",
             "MIDDELGROOT, 16, true",
             "MIDDELGROOT, 17, false",
-            "GROOT, 5, false",
-            "GROOT, 6, true"})
+            "GROOT, 3, false",
+            "GROOT, 4, true"})
     @WithMockUser(username = "999990007")
     void aantalBezoekersValideertMinimumEnMaximumVanDeCeremonie(CeremonieSoort soort, int aantal, boolean geldig) {
         UUID dossierId = marriageIntakeService.create(

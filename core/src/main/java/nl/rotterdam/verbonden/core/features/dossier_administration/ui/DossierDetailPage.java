@@ -187,7 +187,8 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                     new BookmarkablePageLink<>("getuigenWijzigen", DossierGetuigenUpdatePage.class,
                             parametersVoor(dossierId)),
                     new Label("getuigenAantal", dossier.getuigen().stream().filter(g -> g.naam() != null).count()
-                            + " van " + dossier.ceremonieSoort().getAantalGetuigen() + " ingevuld"),
+                            + " ingevuld, " + DossierGetuigenUpdatePage.aantalGetuigenTekst(dossier.ceremonieSoort())
+                            + " nodig"),
                     new GetuigenListView("getuigen", dossier.getuigen())
             );
         }
