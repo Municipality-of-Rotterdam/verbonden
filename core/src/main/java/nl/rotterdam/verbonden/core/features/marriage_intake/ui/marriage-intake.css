@@ -436,6 +436,8 @@ a.rd-keuze-card--niet-beschikbaar:hover .rd-keuze-card__overlay {
     color: #404b4f;
 }
 
+/* Stappen in de zijbalk: standaard onderstreept, zodat zonder hover (ook op touch) te zien is dat ze klikbaar zijn.
+   Bij hover verdwijnt de onderstreping. Niet onderstreept: de huidige stap en een uitgeschakelde stap (geen href). */
 .rd-keuzes-section__heading a,
 .rd-keuzes-section__heading a:visited,
 .rd-keuzes-subheading a,
@@ -444,9 +446,16 @@ a.rd-keuze-card--niet-beschikbaar:hover .rd-keuze-card__overlay {
     text-decoration: none;
 }
 
-.rd-keuzes-section__heading a:hover,
-.rd-keuzes-subheading a:hover {
+.rd-keuzes-section__heading a[href],
+.rd-keuzes-subheading a[href] {
     text-decoration: underline;
+}
+
+.rd-keuzes-section__heading a[href]:hover,
+.rd-keuzes-subheading a[href]:hover,
+.rd-keuzes-section__heading a[aria-current="step"],
+.rd-keuzes-subheading a[aria-current="step"] {
+    text-decoration: none;
 }
 
 .rd-keuzes-subheading {
@@ -486,10 +495,16 @@ a.rd-keuze-card--niet-beschikbaar:hover .rd-keuze-card__overlay {
     text-decoration: underline;
 }
 
-/* Links inside running text in the sidebar: same green, but keep the underline so they stand out from the text */
+/* Links inside running text in the sidebar: same green, but keep the underline so they stand out from the text.
+   Bij hover verdwijnt de onderstreping, net als bij de stappen. */
 .rd-keuzes-info a,
 .rd-keuzes-hint a {
     color: var(--rd-color-green-500, #007a3e);
+}
+
+.rd-keuzes-info a:hover,
+.rd-keuzes-hint a:hover {
+    text-decoration: none;
 }
 
 .rd-keuzes-item--muted,
