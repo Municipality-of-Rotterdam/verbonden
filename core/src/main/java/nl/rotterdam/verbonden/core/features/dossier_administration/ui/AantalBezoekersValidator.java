@@ -21,6 +21,10 @@ class AantalBezoekersValidator extends AbstractFormValidator {
 
     @Override
     public FormComponent<?>[] getDependentFormComponents() {
+        ListMarriageTypeDto type = huwelijkstype.getModelObject();
+        if (type == null || type.soort() == CeremonieSoort.KLEIN) {
+            return new FormComponent<?>[]{huwelijkstype};
+        }
         return new FormComponent<?>[]{huwelijkstype, aantalBezoekers};
     }
 
@@ -28,7 +32,7 @@ class AantalBezoekersValidator extends AbstractFormValidator {
     public void validate(Form<?> form) {
         ListMarriageTypeDto type = huwelijkstype.getConvertedInput();
         Integer aantal = aantalBezoekers.getConvertedInput();
-        if (type == null || aantal == null) {
+        if (type == null || type.soort() == CeremonieSoort.KLEIN || aantal == null) {
             return;
         }
         CeremonieSoort soort = type.soort();

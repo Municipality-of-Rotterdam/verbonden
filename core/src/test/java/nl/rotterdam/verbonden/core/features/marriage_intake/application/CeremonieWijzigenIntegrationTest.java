@@ -85,7 +85,8 @@ class CeremonieWijzigenIntegrationTest {
         DossierSamenvattingDto dossier = marriageIntakeService.findByDossierId(dossierId);
         assertThat(marriageIntakeService.findGetuigen(dossierId)).isEmpty();
         assertThat(dossier.getuigenBevestigd()).isFalse();
-        assertThat(dossier.aantalBezoekers()).isNull();
+        // Een kleine ceremonie heeft een vast aantal bezoekers (4, of 5 met een tolk); het gekozen aantal 7 vervalt
+        assertThat(dossier.aantalBezoekers()).isEqualTo(4);
     }
 
     @Test

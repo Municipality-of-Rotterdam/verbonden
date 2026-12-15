@@ -65,6 +65,10 @@ public abstract class IntakeBasePage extends BurgerBasePage {
         return true;
     }
 
+    protected boolean toonVolgendeStap() {
+        return true;
+    }
+
     protected boolean hasIntakeStepLayout() {
         return hasStepNavigation();
     }
@@ -184,9 +188,9 @@ public abstract class IntakeBasePage extends BurgerBasePage {
                 intakeHeader,
                 stepDetails,
                 createNavigationContainer("vorigeStapContainer", createNavigationLink("vorigeStap", vorigeStap()),
-                        vorigeStap(), "intake.button.vorige"),
+                        vorigeStap(), "intake.button.vorige", false),
                 createNavigationContainer("volgendeStapContainer", newVolgendeStapLink("volgendeStap", volgendeStap()),
-                        volgendeStap(), "intake.button.volgende")
+                        volgendeStap(), "intake.button.volgende", true)
         );
 
         keuzesSidebar = new IntakeSidebarPanel("keuzesSidebar", getSidebarDossierModel(),
@@ -194,9 +198,16 @@ public abstract class IntakeBasePage extends BurgerBasePage {
         pageBody.add(keuzesSidebar);
     }
 
-    private WebMarkupContainer createNavigationContainer(String id, AbstractLink link, IntakeStep targetStep, String labelKey) {
-        WebMarkupContainer container = new WebMarkupContainer(id);
-        container.setVisible(hasIntakeStepLayout() && hasStepNavigation() && targetStep != null);
+    private WebMarkupContainer createNavigationContainer(String id, AbstractLink link, IntakeStep targetStep,
+                                                         String labelKey, boolean volgendeStap) {
+        WebMarkupContainer container = new WebMarkupContainer(id) {
+            @Override
+            protected void onConfigure() {
+                super.onConfigure();
+                setVisible(hasIntakeStepLayout() && hasStepNavigation() && targetStep != null
+                        && (!volgendeStap || toonVolgendeStap()));
+            }
+        };
         link.add(new Label("label", new ResourceModel(labelKey)));
         container.add(link);
         return container;
