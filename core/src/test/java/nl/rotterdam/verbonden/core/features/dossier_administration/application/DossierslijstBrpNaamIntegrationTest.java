@@ -84,7 +84,7 @@ class DossierslijstBrpNaamIntegrationTest {
     }
 
     private ListDossierDto zoek(UUID dossierId) {
-        return dossierAdministrationService.search(dossierId.toString(), PageRequest.of(0, 10)).getFirst();
+        return dossierAdministrationService.search(dossierId.toString(), null, PageRequest.of(0, 10)).getFirst();
     }
 
     private int lookups(String bsn) {

@@ -29,6 +29,7 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListBe
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierBestandDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierMailDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierNotitieDto;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.AanmaakKanaal;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierNietCompleetException;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.PartnerGegevensDto;
@@ -90,7 +91,7 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                 .toList();
 
         pageBody.add(
-                new Label("titel", "Dossier " + dossierId),
+                new Label("titel", "Dossier " + dossier.dossiernummer()),
                 new BookmarkablePageLink<>("terugLink", DossierAdministrationPage.class),
                 new ResourceLink<>("jsonLink", new DossierJsonResourceReference(), parametersVoor(dossierId)),
                 new FeedbackPanel("feedback"),
@@ -167,7 +168,7 @@ public class DossierDetailPage extends DossierBeheerBasePage {
         protected void onInitialize() {
             super.onInitialize();
             add(
-                    new PartnersListView("partners", dossier.partners()),
+                    new PartnersListView("partners", dossier.partners(), dossier.kanaal()),
                     new Label("partner2NietGekoppeld", "Partner 2 is nog niet aan het dossier gekoppeld.")
                             .setVisible(dossier.partners().size() < 2)
             );
@@ -503,8 +504,11 @@ public class DossierDetailPage extends DossierBeheerBasePage {
 
     private class PartnersListView extends ListView<DetailPartnerDto> {
 
-        PartnersListView(String id, List<DetailPartnerDto> partners) {
+        private final AanmaakKanaal kanaal;
+
+        PartnersListView(String id, List<DetailPartnerDto> partners, AanmaakKanaal kanaal) {
             super(id, partners);
+            this.kanaal = kanaal;
         }
 
         @Override
@@ -531,11 +535,21 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                     new Label("gekozenAchternaam", tekst(gegevens.gekozenAchternaam())),
                     new Label("telefoonnummer", gegevens.telefoonnummer() != null ? gegevens.telefoonnummer().getValue() : "-"),
                     new Label("emailadres", gegevens.emailadres() != null ? gegevens.emailadres().getValue() : "-"),
-                    new Label("identiteit", partner.identiteitGecontroleerdDoor() != null
-                            ? "Gecontroleerd door " + partner.identiteitGecontroleerdDoor()
-                              + " op " + datumTijd(partner.identiteitGecontroleerdOp())
-                            : "Ingelogd met DigiD")
+                    new Label("identiteit", identiteit(partner))
             );
+        }
+
+        /**
+         * Hoe de identiteit van de partner vaststaat. Een medewerker legt een controle aan de balie of in een
+         * videogesprek vast; een online aanvraag is met DigiD gedaan. Bij een geïmporteerd dossier gebeurde dat in
+         * het andere systeem en is hier niets van bekend.
+         */
+        private String identiteit(DetailPartnerDto partner) {
+            if (partner.identiteitGecontroleerdDoor() != null) {
+                return "Gecontroleerd door " + partner.identiteitGecontroleerdDoor()
+                        + " op " + datumTijd(partner.identiteitGecontroleerdOp());
+            }
+            return kanaal == AanmaakKanaal.IMPORT ? "Vastgesteld in het andere systeem" : "Ingelogd met DigiD";
         }
     }
 
