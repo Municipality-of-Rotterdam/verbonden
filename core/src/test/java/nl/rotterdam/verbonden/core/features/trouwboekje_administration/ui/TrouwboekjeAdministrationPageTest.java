@@ -37,4 +37,31 @@ class TrouwboekjeAdministrationPageTest extends BaseWicketTest {
                 .contains("rods-icon-trash")
                 .doesNotContain(">Bewerken</a>", ">Verwijderen</a>");
     }
+
+    /**
+     * Een afbeelding met een pad binnen de applicatie (bijv. {@code /trouwboekjes/rood.webp}) krijgt het context path
+     * ervoor; een volledige URL en een pad waar het context path al in staat, blijven zoals ze zijn.
+     */
+    @Test
+    void afbeeldingMetPadBinnenDeApplicatieKrijgtHetContextPath() {
+        tester.startPage(TrouwboekjeAdministrationPage.class);
+        String contextPath = tester.getRequest().getContextPath();
+        assertThat(contextPath).isNotEmpty();
+        maakTrouwboekje("Rood", "/trouwboekjes/rood.webp");
+        maakTrouwboekje("Zwart", contextPath + "/trouwboekjes/zwart.webp");
+        maakTrouwboekje("Wit", "https://example.org/wit.webp");
+
+        tester.startPage(TrouwboekjeAdministrationPage.class);
+
+        assertThat(tester.getLastResponseAsString())
+                .contains("src=\"" + contextPath + "/trouwboekjes/rood.webp\"")
+                .contains("src=\"" + contextPath + "/trouwboekjes/zwart.webp\"")
+                .doesNotContain(contextPath + contextPath)
+                .contains("src=\"https://example.org/wit.webp\"");
+    }
+
+    private void maakTrouwboekje(String naam, String afbeelding) {
+        trouwboekjeAdministrationService.create(new CreateTrouwboekjeDto(
+                naam, null, afbeelding, new Bedrag(new BigDecimal("40.50")), null, null));
+    }
 }

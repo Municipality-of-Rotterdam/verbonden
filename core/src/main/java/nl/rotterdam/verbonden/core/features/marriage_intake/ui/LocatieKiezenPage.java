@@ -105,7 +105,7 @@ public class LocatieKiezenPage extends IntakeBasePage {
                             vrijeLocatie.add(new VrijeTrouwlocatieForm("vrijeTrouwlocatieForm"));
                         }
                         item.add(
-                                new ExternalImage("foto", Model.of(hasFoto ? locatie.fotoUrl().trim() : ""))
+                                new ExternalImage("foto", Model.of(hasFoto ? opgeslagenUrl(locatie.fotoUrl().trim()) : ""))
                                         .add(AttributeModifier.replace("alt", locatie.naam()))
                                         .setVisible(hasFoto),
                                 new Label("naam", locatie.naam()),

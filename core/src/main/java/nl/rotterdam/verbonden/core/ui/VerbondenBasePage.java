@@ -46,10 +46,29 @@ public abstract class VerbondenBasePage extends WebPage {
      * {@code contextUrl("/")} is de context root.
      */
     protected String contextUrl(String pad) {
-        String contextPath = ((ServletWebRequest) getRequest())
+        return contextPath() + pad;
+    }
+
+    /**
+     * Een URL uit de database, zoals de foto van een trouwlocatie. Een pad dat met {@code /} begint, wijst naar
+     * een bestand van de applicatie en krijgt het context path ervoor. Een volledige URL, of een pad waar het
+     * context path al in staat, blijft zoals het is.
+     */
+    protected String opgeslagenUrl(String url) {
+        if (url == null || !url.startsWith("/") || url.startsWith("//")) {
+            return url;
+        }
+        String contextPath = contextPath();
+        if (contextPath.isEmpty() || url.startsWith(contextPath + "/")) {
+            return url;
+        }
+        return contextPath + url;
+    }
+
+    private String contextPath() {
+        return ((ServletWebRequest) getRequest())
                 .getContainerRequest()
                 .getContextPath();
-        return contextPath + pad;
     }
 
     @Override
