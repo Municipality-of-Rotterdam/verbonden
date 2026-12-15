@@ -43,6 +43,8 @@ class BaliebetalingPaginaTest extends BaseWicketTest {
         UUID dossierId = testData.maakCompleetBetaaldDossier();
         tester.startPage(DossierDetailPage.class, DossierBeheerBasePage.parametersVoor(dossierId, DossierTab.KOSTEN));
         tester.assertVisible(pad("baliebetalingVastleggen"));
+        // Een dossier dat geld kost, dient in via de betaling, niet met de knop Indienen
+        tester.assertInvisible(pad("indienen"));
         // Gemount onder /beheer, zodat de pagina achter de beheerbeveiliging valt en niet op /wicket/bookmarkable
         assertThat(tester.getLastResponseAsString()).contains("/" + dossierId + "/baliebetaling\"");
         tester.clickLink(pad("baliebetalingVastleggen"));
@@ -60,6 +62,16 @@ class BaliebetalingPaginaTest extends BaseWicketTest {
         tester.assertRenderedPage(DossierDetailPage.class);
         assertThat(tester.getLastResponseAsString()).contains("Aan de balie, vastgelegd door medewerker");
         assertThat(dossierAdministrationService.findDetail(dossierId).status()).isEqualTo(DossierStatus.INGEDIEND);
+    }
+
+    @Test
+    void gratisDossier_toontIndienenEnGeenBetalingAanDeBalie() {
+        UUID dossierId = testData.maakCompleetDossier();
+
+        tester.startPage(DossierDetailPage.class, DossierBeheerBasePage.parametersVoor(dossierId, DossierTab.KOSTEN));
+
+        tester.assertVisible(pad("indienen"));
+        tester.assertInvisible(pad("baliebetalingVastleggen"));
     }
 
     @Test

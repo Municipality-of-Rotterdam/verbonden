@@ -14,6 +14,7 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.domain.Balieb
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.BestandNietToegestaanException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateBaliebetalingDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierBijlageType;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.IndienenZonderBetalingNietMogelijkException;
 import nl.rotterdam.verbonden.core.online_betalen.BetaalSoort;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ChangeCeremonieDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ChangeExtrasDto;
@@ -713,6 +714,11 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
     @Override
     @Transactional
     public void dienIn(UUID dossierId) {
+        Bedrag totaalPrijs = marriageIntakeService.findByDossierId(dossierId).totalPrijs();
+        if (totaalPrijs != null && totaalPrijs.isPositive()) {
+            throw new IndienenZonderBetalingNietMogelijkException(
+                    "Dit dossier kost geld. Het wordt ingediend zodra het paar online betaalt, of leg een betaling aan de balie vast.");
+        }
         marriageIntakeService.dienIn(dossierId);
     }
 

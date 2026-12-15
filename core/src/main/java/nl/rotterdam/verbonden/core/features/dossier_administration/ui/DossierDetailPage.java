@@ -24,6 +24,7 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.domain.Detail
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DetailPartnerDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierBestandDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierBestandType;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.IndienenZonderBetalingNietMogelijkException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierBijlageType;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListBetaalmutatieDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierBestandDto;
@@ -219,8 +220,7 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                             : ""), RdAlertType.WARNING).setVisible(dossier.teVeelBetaald() != null),
                     new BookmarkablePageLink<>("baliebetalingVastleggen", BaliebetalingCreatePage.class,
                             parametersVoor(dossierId))
-                            .setVisible(dossier.status() == DossierStatus.CONCEPT && dossier.compleet()
-                                    && dossier.totaalPrijs() != null && dossier.totaalPrijs().isPositive()),
+                            .setVisible(dossier.status() == DossierStatus.CONCEPT && dossier.compleet() && kostGeld()),
                     new BetalingenListView("betalingen", dossier.betalingen()),
                     new Label("geenBetalingen", "Er zijn nog geen betalingen.")
                             .setVisible(dossier.betalingen().isEmpty()),
@@ -506,11 +506,14 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                         naarDetailPagina(gekozenTab);
                     } catch (DossierNietCompleetException e) {
                         error("Het dossier is nog niet compleet.");
+                    } catch (IndienenZonderBetalingNietMogelijkException e) {
+                        error(e.getMessage());
                     }
                 }
             };
             indienen.setAppearance(RdButtonAppearance.PRIMARY_ACTION);
-            indienen.setVisible(dossier.status() == DossierStatus.CONCEPT && dossier.compleet());
+            // Kost het dossier geld, dan dient het in via de betaling (online of aan de balie)
+            indienen.setVisible(dossier.status() == DossierStatus.CONCEPT && dossier.compleet() && !kostGeld());
 
             RdButton accepteren = new RdButton("accepteren", Model.of("Accepteren")) {
                 @Override
@@ -855,6 +858,11 @@ public class DossierDetailPage extends DossierBeheerBasePage {
 
     static String datumTijd(LocalDateTime datumTijd) {
         return datumTijd != null ? datumTijd.format(DATUM_TIJD) : "-";
+    }
+
+    /** Of het paar voor het dossier moet betalen. */
+    private boolean kostGeld() {
+        return dossier.totaalPrijs() != null && dossier.totaalPrijs().isPositive();
     }
 
     static String prijs(Bedrag prijs) {

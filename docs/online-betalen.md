@@ -109,6 +109,9 @@ Loopt er nog een online betaling waarvan de uitslag niet binnen is, dan kan de b
 vastgelegd, om dubbel betalen te voorkomen. Het betaalbewijs komt bij de bestanden van het dossier en kan daar
 niet worden verwijderd.
 
+Een concept-dossier dat geld kost, kan een medewerker niet met de knop **Indienen** indienen: het wordt ingediend
+via de betaling, online of aan de balie. **Indienen** staat er alleen bij een compleet dossier dat niets kost.
+
 Wordt een dossier na het indienen goedkoper (bijvoorbeeld een extra geschrapt), dan maakt Verbonden geen
 negatief bedrag aan. De dossierdetails tonen dan een waarschuwing: "Er is € … meer betaald of te betalen dan
 het dossier nu kost. Terugbetalen gaat buiten Verbonden om."

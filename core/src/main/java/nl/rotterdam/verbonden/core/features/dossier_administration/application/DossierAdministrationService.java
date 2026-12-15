@@ -11,6 +11,7 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.domain.Change
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ChangePartnerDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateBalieDossierDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateBaliebetalingDto;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.IndienenZonderBetalingNietMogelijkException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateDossierBestandDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateDossierNotitieDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierBestandDto;
@@ -114,9 +115,11 @@ public interface DossierAdministrationService {
     void updateExtras(UUID dossierId, ChangeExtrasDto dto);
 
     /**
-     * Dient een (aan de balie aangemaakt) dossier in, zodat het beoordeeld kan worden.
+     * Dient een (aan de balie aangemaakt) dossier in dat niets kost, zodat het beoordeeld kan worden. Kost het
+     * dossier geld, dan dient het in via de betaling: online, of met {@link #createBaliebetaling(UUID, CreateBaliebetalingDto)}.
      *
      * @throws DossierNietWijzigbaarException wanneer het dossier niet de status {@link DossierStatus#CONCEPT} heeft
+     * @throws IndienenZonderBetalingNietMogelijkException wanneer het dossier geld kost
      * @throws nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierNietCompleetException
      *         wanneer nog niet alles is ingevuld
      */

@@ -9,6 +9,7 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.domain.Create
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierBestandType;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierBijlageType;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierDetailDto;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.IndienenZonderBetalingNietMogelijkException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierBestandDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.OnlineBetalenService;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BetaalWijze;
@@ -100,6 +101,25 @@ class BaliebetalingIntegrationTest {
         });
         assertThat(onlineBetalenService.findBetaaloverzicht(dossierId))
                 .isEqualTo(new BetaaloverzichtDto(totaalPrijs, Bedrag.ZERO, Bedrag.ZERO, Bedrag.ZERO));
+    }
+
+    @Test
+    void dossierDatGeldKost_kanNietZonderBetalingWordenIngediend() {
+        UUID dossierId = testData.maakCompleetBetaaldDossier();
+
+        assertThatThrownBy(() -> dossierAdministrationService.dienIn(dossierId))
+                .isInstanceOf(IndienenZonderBetalingNietMogelijkException.class);
+
+        assertThat(dossierAdministrationService.findDetail(dossierId).status()).isEqualTo(DossierStatus.CONCEPT);
+    }
+
+    @Test
+    void gratisDossier_kanZonderBetalingWordenIngediend() {
+        UUID dossierId = testData.maakCompleetDossier();
+
+        dossierAdministrationService.dienIn(dossierId);
+
+        assertThat(dossierAdministrationService.findDetail(dossierId).status()).isEqualTo(DossierStatus.INGEDIEND);
     }
 
     @Test
