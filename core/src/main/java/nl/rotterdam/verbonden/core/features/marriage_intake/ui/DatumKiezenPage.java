@@ -4,8 +4,6 @@ import nl.rotterdam.verbonden.core.burger_common.BurgerBasePage;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierAccessOutcome;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
-import nl.rotterdam.verbonden.core.burger_common.MijnLoketBreadcrumbPanel;
-import nl.rotterdam.verbonden.core.burger_common.MijnLoketBreadcrumbPanel.Kruimel;
 import nl.rotterdam.nl_design_system.wicket.components.button.RdButton;
 import nl.rotterdam.nl_design_system.wicket.components.date_picker.RdDatePicker;
 import org.apache.wicket.RestartResponseException;
@@ -25,7 +23,6 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.Collection;
-import java.util.List;
 import java.util.UUID;
 
 import static nl.rotterdam.verbonden.core.features.marriage_intake.ui.DossierPageParameterUtil.extractDossierId;
@@ -70,11 +67,6 @@ public class DatumKiezenPage extends BurgerBasePage {
         if (marriageIntakeService.findStatus(dossierId) != DossierStatus.CONCEPT) {
             throw new RestartResponseException(AanvraagStatusPage.class, makeDossierPageParameters(dossierId));
         }
-
-        pageBody.add(new MijnLoketBreadcrumbPanel("breadcrumb", List.of(
-                new Kruimel(getString("intake.breadcrumb.mijndag"), MarriageIntakePage.class, makeDossierPageParameters(dossierId)),
-                new Kruimel(getString("intake.tab.dedag"), DeDagPage.class, makeDossierPageParameters(dossierId)),
-                new Kruimel(getString("datum.kiezen.breadcrumb"), DatumKiezenPage.class, makeDossierPageParameters(dossierId)))));
 
         pageBody.add(new BookmarkablePageLink<>("terugLink", DeDagPage.class,  makeDossierPageParameters(dossierId)));
 

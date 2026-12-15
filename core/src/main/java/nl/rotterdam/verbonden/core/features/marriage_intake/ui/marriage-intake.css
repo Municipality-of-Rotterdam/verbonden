@@ -2,48 +2,6 @@
 
 
 
-/* Breadcrumb spacing and list reset */
-.utrecht-breadcrumb-nav {
-    margin-bottom: 1.5rem;
-    padding: 0.5rem 0;
-}
-
-.utrecht-breadcrumb-nav__list {
-    list-style: none !important;
-    padding: 0 !important;
-    margin: 0;
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 0;
-}
-
-.utrecht-breadcrumb-nav__item {
-    display: flex;
-    align-items: center;
-}
-
-.utrecht-breadcrumb-nav__item + .utrecht-breadcrumb-nav__item::before {
-    content: "›";
-    margin: 0 0.5rem;
-    color: #666;
-    font-size: 1rem;
-}
-
-/* Altijd groen, ook als de link al bezocht is */
-.utrecht-breadcrumb-nav__link,
-.utrecht-breadcrumb-nav__link:visited,
-.utrecht-breadcrumb-nav__link:hover,
-.utrecht-breadcrumb-nav__link:active {
-    font-size: 0.9375rem;
-    color: var(--rd-color-green-500, #007a3e);
-}
-
-.utrecht-breadcrumb-nav__link[aria-current="page"] {
-    text-decoration: none;
-    cursor: default;
-}
-
 /* Intro paragraph */
 .rd-intro-text {
     margin: 2rem 0 1.5rem;
@@ -783,13 +741,7 @@ a.rd-keuze-card--niet-beschikbaar:hover .rd-keuze-card__overlay {
    Datum kiezen page
    ============================================================ */
 
-/* Breadcrumb en terug-link naast elkaar; op een smal scherm komt de link eronder */
 .datum-kiezen__kop {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    column-gap: 1rem;
     margin-bottom: 1rem;
 }
 
