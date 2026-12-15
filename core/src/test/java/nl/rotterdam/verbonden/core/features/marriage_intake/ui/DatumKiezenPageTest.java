@@ -181,6 +181,39 @@ class DatumKiezenPageTest extends BaseWicketTest {
 
     @Test
     @WithMockUser(username = "999990007", roles = "BURGER")
+    void kalenderOpentOpMaandVanEersteBeschikbareTijdslot() {
+        long locatieId = vindGekoppeldeLocatieId(CeremonieSoort.KLEIN);
+        LocalDate vanaf = LocalDate.now().plusMonths(3).withDayOfMonth(1);
+        maakBeschikbaarheid(locatieId, CeremonieSoort.KLEIN, DayOfWeek.MONDAY,
+                LocalTime.of(9, 0), LocalTime.of(10, 0), 10, vanaf);
+        UUID dossierId = maakDossier(CeremonieSoort.KLEIN);
+        LocalDate eersteDag = marriageIntakeService.findAllBeschikbareSlots(dossierId).stream()
+                .min(LocalDateTime::compareTo).orElseThrow().toLocalDate();
+
+        tester.startPage(DatumKiezenPage.class, dossierParams(dossierId));
+
+        assertThat(eersteDag).isAfterOrEqualTo(vanaf);
+        assertThat(tester.getLastResponseAsString()).contains("visible-date=\"" + eersteDag + "\"");
+    }
+
+    @Test
+    @WithMockUser(username = "999990007", roles = "BURGER")
+    void kalenderMetGeboektTijdslot_krijgtGeenVisibleDate() {
+        long locatieId = vindGekoppeldeLocatieId(CeremonieSoort.KLEIN);
+        maakBeschikbaarheid(locatieId, CeremonieSoort.KLEIN, DayOfWeek.MONDAY,
+                LocalTime.of(9, 0), LocalTime.of(10, 0), 10);
+        UUID dossierId = maakDossier(CeremonieSoort.KLEIN);
+        LocalDateTime geboekt = marriageIntakeService.findAllBeschikbareSlots(dossierId).iterator().next();
+        marriageIntakeService.slaAfspraakOp(dossierId, geboekt.toLocalDate(), geboekt.toLocalTime());
+
+        tester.startPage(DatumKiezenPage.class, dossierParams(dossierId));
+
+        // De kalender opent dan al op de maand van de gekozen datum (via value).
+        assertThat(tester.getLastResponseAsString()).doesNotContain("visible-date");
+    }
+
+    @Test
+    @WithMockUser(username = "999990007", roles = "BURGER")
     void geboektTijdslotIsGeselecteerdEnKiesbaar() {
         long locatieId = vindGekoppeldeLocatieId(CeremonieSoort.KLEIN);
         maakBeschikbaarheid(locatieId, CeremonieSoort.KLEIN, DayOfWeek.MONDAY,
@@ -329,8 +362,14 @@ class DatumKiezenPageTest extends BaseWicketTest {
 
     private void maakBeschikbaarheid(long locatieId, CeremonieSoort type,
                                      DayOfWeek dag, LocalTime start, LocalTime eind, int duur) {
+        maakBeschikbaarheid(locatieId, type, dag, start, eind, duur, LocalDate.now().minusMonths(1));
+    }
+
+    private void maakBeschikbaarheid(long locatieId, CeremonieSoort type,
+                                     DayOfWeek dag, LocalTime start, LocalTime eind, int duur,
+                                     LocalDate vanaf) {
         locationAdministrationService.createBeschikbaarheid(new CreateBeschikbaarheidDto(
                 locatieId, type, dag, start, eind, duur, Bedrag.ZERO,
-                LocalDate.now().minusMonths(1), LocalDate.now().plusYears(2)));
+                vanaf, LocalDate.now().plusYears(2)));
     }
 }

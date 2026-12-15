@@ -3,6 +3,7 @@ package nl.rotterdam.verbonden.core.features.marriage_intake.ui;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
 import nl.rotterdam.nl_design_system.wicket.components.button.RdButton;
 import nl.rotterdam.nl_design_system.wicket.components.date_picker.RdDatePicker;
+import org.apache.wicket.markup.ComponentTag;
 import org.apache.wicket.markup.head.IHeaderResponse;
 import org.apache.wicket.markup.head.OnDomReadyHeaderItem;
 import org.apache.wicket.markup.html.form.Form;
@@ -16,6 +17,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.UUID;
 
 import static nl.rotterdam.verbonden.core.features.marriage_intake.ui.DossierPageParameterUtil.makeDossierPageParameters;
@@ -64,6 +66,17 @@ class DatumKiezenPanel extends Panel {
                         input = zoned.withZoneSameInstant(ZoneId.of("Europe/Amsterdam")).toLocalDateTime().toString();
                     }
                     return input;
+                }
+
+                @Override
+                protected void onComponentTag(ComponentTag tag) {
+                    super.onComponentTag(tag);
+                    // Zonder gekozen datum opent de kalender op vandaag; spring naar de eerste maand met vrije tijden.
+                    if (selectedModel.getObject() == null) {
+                        beschikbareSlots.getObject().stream()
+                                .min(Comparator.naturalOrder())
+                                .ifPresent(eerste -> tag.put("visible-date", eerste.toLocalDate().toString()));
+                    }
                 }
             }.withAvailableDateTimes(beschikbareSlots);
             datePicker.setType(LocalDateTime.class);
