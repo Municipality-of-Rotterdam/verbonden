@@ -181,7 +181,10 @@
         </section>
 
         <section class="rd-dossier-sectie">
-            <h2>Betalingen</h2>
+            <div class="d-flex gap-3 align-items-baseline">
+                <h2>Betalingen</h2>
+                <a wicket:id="baliebetalingVastleggen">Betaling aan de balie vastleggen</a>
+            </div>
             <div wicket:id="teVeelBetaald"></div>
             <table class="utrecht-table">
                 <thead class="utrecht-table__header">
@@ -191,7 +194,7 @@
                     <th class="utrecht-table__header-cell">Bedrag</th>
                     <th class="utrecht-table__header-cell">Status</th>
                     <th class="utrecht-table__header-cell">Afgerond op</th>
-                    <th class="utrecht-table__header-cell">Betaald door (BSN)</th>
+                    <th class="utrecht-table__header-cell">Betaald door</th>
                     <th class="utrecht-table__header-cell">Betalingskenmerk</th>
                 </tr>
                 </thead>
@@ -215,8 +218,9 @@
                 <h2>Betaalmutaties</h2>
                 <a wicket:id="betaalmutatieToevoegen">Toevoegen</a>
             </div>
-            <p>Een bedrag dat het paar na het indienen nog online moet betalen, bijvoorbeeld voor een bijbesteld
-                trouwboekje. Het paar ziet het als "Te betalen" als het inlogt.</p>
+            <p>Een bedrag dat het paar na het indienen nog moet betalen, bijvoorbeeld voor een bijbesteld
+                trouwboekje. Het paar ziet het als "Te betalen" als het inlogt en kan het online betalen, of het
+                betaalt aan de balie.</p>
             <table class="utrecht-table">
                 <thead class="utrecht-table__header">
                 <tr class="utrecht-table__row">
@@ -224,6 +228,7 @@
                     <th class="utrecht-table__header-cell">Bedrag</th>
                     <th class="utrecht-table__header-cell">Status</th>
                     <th class="utrecht-table__header-cell">Toegevoegd</th>
+                    <th class="utrecht-table__header-cell"></th>
                     <th class="utrecht-table__header-cell"></th>
                 </tr>
                 </thead>
@@ -233,6 +238,7 @@
                     <td class="utrecht-table__cell" wicket:id="bedrag">-</td>
                     <td class="utrecht-table__cell" wicket:id="status">-</td>
                     <td class="utrecht-table__cell" wicket:id="aangemaakt">-</td>
+                    <td class="utrecht-table__cell"><a wicket:id="aanDeBalieBetaald">Aan de balie betaald</a></td>
                     <td class="utrecht-table__cell">
                         <form wicket:id="verwijderForm">
                             <button wicket:id="verwijderen" type="submit"></button>

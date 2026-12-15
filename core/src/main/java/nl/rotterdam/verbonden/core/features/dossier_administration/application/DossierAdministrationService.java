@@ -4,11 +4,13 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.domain.AanmaakKanaal
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierOverzichtDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.BetaalmutatieNietMogelijkException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateBetaalmutatieDto;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.BaliebetalingNietMogelijkException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.BestandNietToegestaanException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ChangeCeremonieDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ChangeExtrasDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ChangePartnerDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateBalieDossierDto;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateBaliebetalingDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateDossierBestandDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateDossierNotitieDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierBestandDto;
@@ -161,6 +163,11 @@ public interface DossierAdministrationService {
      */
     DossierBestandDto findBestand(UUID dossierId, long bestandId);
 
+    /**
+     * Verwijdert een bestand van het dossier.
+     *
+     * @throws BestandNietToegestaanException wanneer het bestand een betaalbewijs is: dat blijft bewaard
+     */
     void deleteBestand(UUID dossierId, long bestandId);
 
     /**
@@ -207,4 +214,26 @@ public interface DossierAdministrationService {
      * @throws BetaalmutatieNietMogelijkException wanneer er al een betaling voor is gestart
      */
     void deleteBetaalmutatie(UUID dossierId, long betaalmutatieId);
+
+    /**
+     * Legt vast dat het paar de aanvraag aan de balie heeft betaald, en dient het dossier in, net als na een
+     * gelukte online betaling. Het betaalbewijs komt bij de bestanden van het dossier.
+     *
+     * @return het id van de betaling
+     * @throws BaliebetalingNietMogelijkException wanneer het dossier geen concept is, niet compleet is, niets kost,
+     *                                            of er nog een online betaling loopt
+     * @throws BestandNietToegestaanException     wanneer het betaalbewijs geen pdf of afbeelding is, of te groot is
+     */
+    long createBaliebetaling(UUID dossierId, CreateBaliebetalingDto dto);
+
+    /**
+     * Legt vast dat het paar een betaalmutatie aan de balie heeft betaald. Het betaalbewijs komt bij de bestanden
+     * van het dossier.
+     *
+     * @return het id van de betaling
+     * @throws BaliebetalingNietMogelijkException wanneer het dossier geen betaalmutaties kent, de mutatie al
+     *                                            betaald is, of er nog een online betaling voor loopt
+     * @throws BestandNietToegestaanException     wanneer het betaalbewijs geen pdf of afbeelding is, of te groot is
+     */
+    long createBaliebetaling(UUID dossierId, long betaalmutatieId, CreateBaliebetalingDto dto);
 }

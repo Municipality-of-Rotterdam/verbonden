@@ -228,6 +228,20 @@ public class HuwelijksDossierEntity {
                 betalerBsn, gestartOp));
     }
 
+    /**
+     * Legt een betaling aan de balie vast, voor de aanvraag ({@code betaalmutatie} is {@code null}) of voor een
+     * betaalmutatie van dit dossier.
+     */
+    public BetalingEntity registreerBaliebetaling(BetaalmutatieEntity betaalmutatie, Bedrag bedrag,
+                                                  String vastgelegdDoor, DossierBestandEntity betaalbewijs,
+                                                  LocalDateTime vastgelegdOp) {
+        if (betaalmutatie != null && !betaalmutatie.getDossier().getId().equals(id)) {
+            throw new IllegalArgumentException("Betaalmutatie " + betaalmutatie.getId() + " hoort niet bij dossier " + uuid);
+        }
+        return voegBetalingToe(new BetalingEntity(this, betaalmutatie, bedrag, vastgelegdDoor, betaalbewijs,
+                vastgelegdOp));
+    }
+
     private BetalingEntity voegBetalingToe(BetalingEntity betaling) {
         betalingen.add(betaling);
         return betaling;
