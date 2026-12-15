@@ -16,6 +16,12 @@ updates:
       # the plugin supports 3.10.
       - dependency-name: "org.apache.maven:apache-maven"
         versions: [">= 3.10.0"]
+      # Blijf op Wicket 10.x: de overstap naar Wicket 11 doen we bewust, niet via Dependabot.
+      # Wicketstuff volgt de versienummers van Wicket, dus die houden we ook op 10.x.
+      - dependency-name: "org.apache.wicket:*"
+        versions: [">= 11.0.0"]
+      - dependency-name: "org.wicketstuff:*"
+        versions: [">= 11.0.0"]
       - dependency-name: "de.agilecoders.wicket.webjars:wicket-webjars"
         update-types: ["version-update:semver-major"]
       - dependency-name: "io.zonky.test.postgres:embedded-postgres-binaries-bom"
