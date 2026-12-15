@@ -33,6 +33,7 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.ui.DossierCre
 import nl.rotterdam.verbonden.core.features.dossier_import.ui.DossierImportPage;
 import nl.rotterdam.verbonden.core.features.dossier_administration.ui.DossierDetailPage;
 import nl.rotterdam.verbonden.core.features.dossier_administration.ui.DossierExtrasUpdatePage;
+import nl.rotterdam.verbonden.core.features.dossier_administration.ui.BaliebetalingCreatePage;
 import nl.rotterdam.verbonden.core.features.dossier_administration.ui.BetaalmutatieCreatePage;
 import nl.rotterdam.verbonden.core.features.betaling_administration.ui.BetalingAdministrationPage;
 import nl.rotterdam.verbonden.core.features.dossier_administration.ui.DossierJsonResourceReference;
@@ -246,6 +247,7 @@ public class WicketApplication extends WicketBootStandardWebApplication {
         mountPage("/beheer/dossiers/${dossierId}/extras", DossierExtrasUpdatePage.class);
         mountPage("/beheer/dossiers/${dossierId}/mails/${mailId}", DossierMailDetailPage.class);
         mountPage("/beheer/dossiers/${dossierId}/betaalmutaties/nieuw", BetaalmutatieCreatePage.class);
+        mountPage("/beheer/dossiers/${dossierId}/baliebetaling/#{betaalmutatie}", BaliebetalingCreatePage.class);
         mountPage("/beheer/betalingen", BetalingAdministrationPage.class);
         mountResource("/beheer/dossiers/json", new DossiersJsonResourceReference());
         mountResource("/beheer/dossiers/${dossierId}/json", new DossierJsonResourceReference());

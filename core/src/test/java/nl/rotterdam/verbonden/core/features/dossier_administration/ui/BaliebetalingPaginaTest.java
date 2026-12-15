@@ -43,6 +43,8 @@ class BaliebetalingPaginaTest extends BaseWicketTest {
         UUID dossierId = testData.maakCompleetBetaaldDossier();
         tester.startPage(DossierDetailPage.class, DossierBeheerBasePage.parametersVoor(dossierId, DossierTab.KOSTEN));
         tester.assertVisible(pad("baliebetalingVastleggen"));
+        // Gemount onder /beheer, zodat de pagina achter de beheerbeveiliging valt en niet op /wicket/bookmarkable
+        assertThat(tester.getLastResponseAsString()).contains("/" + dossierId + "/baliebetaling\"");
         tester.clickLink(pad("baliebetalingVastleggen"));
         tester.assertRenderedPage(BaliebetalingCreatePage.class);
         assertThat(tester.getLastResponseAsString())
@@ -97,6 +99,7 @@ class BaliebetalingPaginaTest extends BaseWicketTest {
                 new CreateBetaalmutatieDto("Trouwboekje Luxe (bijbesteld)", Bedrag.of("25.00")));
         tester.startPage(DossierDetailPage.class, DossierBeheerBasePage.parametersVoor(dossierId, DossierTab.KOSTEN));
         tester.assertInvisible(pad("baliebetalingVastleggen"));
+        assertThat(tester.getLastResponseAsString()).contains("/" + dossierId + "/baliebetaling/" + mutatieId + "\"");
         tester.clickLink(pad("aanDeBalieBetaald"));
         tester.assertRenderedPage(BaliebetalingCreatePage.class);
         assertThat(tester.getLastResponseAsString()).contains("Trouwboekje Luxe (bijbesteld)", DossierDetailPage.prijs(Bedrag.of("25.00")));
