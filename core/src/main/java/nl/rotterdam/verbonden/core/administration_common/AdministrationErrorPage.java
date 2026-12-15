@@ -3,6 +3,7 @@ package nl.rotterdam.verbonden.core.administration_common;
 import nl.rotterdam.verbonden.core.error_common.ServletErrorAttributes;
 import org.apache.wicket.authroles.authorization.strategies.role.annotations.AuthorizeInstantiation;
 import org.apache.wicket.markup.html.basic.Label;
+import org.apache.wicket.markup.html.link.ExternalLink;
 import org.apache.wicket.request.http.WebResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -47,6 +48,7 @@ public class AdministrationErrorPage extends AdministrationBasePage {
 
         pageBody.add(new Label("errorCode", String.valueOf(errorCode)));
         pageBody.add(new Label("errorMessage", errorMessage));
+        pageBody.add(new ExternalLink("beheerLink", contextUrl("/beheer")));
     }
 
     @Override

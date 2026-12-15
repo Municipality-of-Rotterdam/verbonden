@@ -38,10 +38,18 @@ public abstract class VerbondenBasePage extends WebPage {
 
     /** De URL van een afbeelding in {@code /images}, rekening houdend met het context path van de applicatie. */
     protected String imageUrl(String bestandsnaam) {
+        return contextUrl("/images/" + bestandsnaam);
+    }
+
+    /**
+     * Het absolute pad binnen de applicatie, voorafgegaan door het context path (bijv. {@code /verbonden}).
+     * {@code contextUrl("/")} is de context root.
+     */
+    protected String contextUrl(String pad) {
         String contextPath = ((ServletWebRequest) getRequest())
                 .getContainerRequest()
                 .getContextPath();
-        return contextPath + "/images/" + bestandsnaam;
+        return contextPath + pad;
     }
 
     @Override

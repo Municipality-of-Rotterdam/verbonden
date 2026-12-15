@@ -5,6 +5,7 @@ import nl.rotterdam.verbonden.core.error_common.ServletErrorAttributes;
 import org.apache.wicket.RestartResponseException;
 import org.apache.wicket.core.request.handler.PageProvider;
 import org.apache.wicket.markup.html.basic.Label;
+import org.apache.wicket.markup.html.link.ExternalLink;
 import org.apache.wicket.model.IModel;
 import org.apache.wicket.model.Model;
 import org.apache.wicket.core.request.handler.RenderPageRequestHandler.RedirectPolicy;
@@ -59,6 +60,7 @@ public class BurgerErrorPage extends BurgerBasePage {
 
         pageBody.add(new Label("errorCode", String.valueOf(errorCode)));
         pageBody.add(new Label("errorMessage", errorMessage));
+        pageBody.add(new ExternalLink("beginpaginaLink", contextUrl("/")));
     }
 
     @Override
