@@ -1,0 +1,364 @@
+package nl.rotterdam.verbonden.core.features.dossier_import.application;
+
+import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
+import nl.rotterdam.verbonden.core.features.dossier_administration.application.DossierAdministrationService;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DetailGetuigeDto;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierDetailDto;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierDto;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierNotitieDto;
+import nl.rotterdam.verbonden.core.features.dossier_import.domain.DossierImportResultaat;
+import nl.rotterdam.verbonden.core.features.dossier_import.domain.ImportRijResultaat;
+import nl.rotterdam.verbonden.core.features.dossier_import.domain.ImportRijResultaat.Uitkomst;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.AanmaakKanaal;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
+import nl.rotterdam.verbonden.core.identity.Roles;
+import nl.rotterdam.verbonden.core.integration_test.VerbondenIntegrationTest;
+import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.xssf.usermodel.XSSFFormulaEvaluator;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.function.Consumer;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@VerbondenIntegrationTest
+@Transactional
+@WithMockUser(username = "medewerker", roles = Roles.BEHEER)
+class DossierImportIntegrationTest {
+
+    private static final String VOORBEELD = "VOORBEELD-0001";
+
+    @Autowired
+    private DossierImportService dossierImportService;
+
+    @Autowired
+    private DossierAdministrationService dossierAdministrationService;
+
+    @Test
+    void voorbeeldrijUitDeTemplate_komtZonderFoutenDoorDeControle() {
+        DossierImportResultaat resultaat = dossierImportService.controleer(dossierImportService.maakTemplate());
+
+        assertThat(resultaat.heeftFouten()).isFalse();
+        assertThat(resultaat.geimporteerd()).isFalse();
+        assertThat(resultaat.rijen()).singleElement().satisfies(rij -> {
+            assertThat(rij.rij()).isEqualTo(2);
+            assertThat(rij.dossiernummer()).isEqualTo(VOORBEELD);
+            assertThat(rij.uitkomst()).isEqualTo(Uitkomst.NIEUW);
+        });
+        assertThat(zoek(VOORBEELD, null)).isEmpty();
+    }
+
+    @Test
+    void importeer_slaatHetDossierOpMetPartnersGetuigenAfspraakEnNotitie() {
+        DossierImportResultaat resultaat = dossierImportService.importeer(dossierImportService.maakTemplate());
+
+        assertThat(resultaat.geimporteerd()).isTrue();
+        ImportRijResultaat rij = resultaat.rijen().getFirst();
+        DossierDetailDto dossier = dossierAdministrationService.findDetail(rij.dossierId());
+        assertThat(dossier.dossiernummer()).isEqualTo(VOORBEELD);
+        assertThat(dossier.kanaal()).isEqualTo(AanmaakKanaal.IMPORT);
+        assertThat(dossier.aangemaaktDoor()).isEqualTo("medewerker");
+        assertThat(dossier.status()).isEqualTo(DossierStatus.GEACCEPTEERD);
+        assertThat(dossier.aangemaaktOp()).isEqualTo(LocalDateTime.of(2026, 11, 2, 10, 15));
+        assertThat(dossier.ingediendOp()).isEqualTo(LocalDateTime.of(2026, 11, 3, 9, 30));
+        assertThat(dossier.datumTijdHuwelijk()).isEqualTo(LocalDateTime.of(2027, 6, 18, 11, 0));
+        assertThat(dossier.partners()).extracting(partner -> partner.gegevens().bsn())
+                .containsExactly(new BurgerServiceNummer("999999540"), new BurgerServiceNummer("999999527"));
+        assertThat(dossier.partners()).allSatisfy(partner ->
+                assertThat(partner.identiteitGecontroleerdDoor()).isNull());
+        assertThat(dossier.getuigen()).extracting(DetailGetuigeDto::naam)
+                .containsExactly("Piet de Vries", "Anna Bakker");
+        assertThat(dossier.extraKeuzes().ringenUitwisselen()).isTrue();
+        assertThat(dossierAdministrationService.findNotities(rij.dossierId()))
+                .extracting(ListDossierNotitieDto::tekst)
+                .containsExactly("(Geïmporteerd via bulk-import) Paar wil graag een korte toespraak.");
+        assertThat(zoek(VOORBEELD, AanmaakKanaal.IMPORT)).singleElement()
+                .satisfies(dto -> assertThat(dto.dossierId()).isEqualTo(rij.dossierId()));
+        assertThat(zoek(VOORBEELD, AanmaakKanaal.BALIE)).isEmpty();
+    }
+
+    @Test
+    void opnieuwImporteren_slaatHetBestaandeDossierOverZonderVerschillen() {
+        byte[] template = dossierImportService.maakTemplate();
+        dossierImportService.importeer(template);
+
+        DossierImportResultaat resultaat = dossierImportService.importeer(template);
+
+        assertThat(resultaat.geimporteerd()).isTrue();
+        assertThat(resultaat.rijen()).singleElement().satisfies(rij -> {
+            assertThat(rij.uitkomst()).isEqualTo(Uitkomst.BESTOND_AL);
+            assertThat(rij.dossierId()).isNotNull();
+            assertThat(rij.meldingen()).isEmpty();
+        });
+        assertThat(zoek(VOORBEELD, null)).hasSize(1);
+    }
+
+    /**
+     * Een getuige die op de dag van de ceremonie (18-06-2027) nog geen 18 is, houdt de import niet tegen: de
+     * waarschuwing staat in het resultaat en komt als notitie bij het dossier. Precies 18 is goed.
+     */
+    @Test
+    void getuigeJongerDan18_isEenWaarschuwingInDeNotities() {
+        byte[] bestand = wijzig(dossierImportService.maakTemplate(), dossiers -> {
+            zet(dossiers, "Getuige 1 geboortedatum", "18-06-2009");
+            zet(dossiers, "Getuige 2 geboortedatum", "19-06-2009");
+        });
+        String waarschuwing = "Waarschuwing: getuige 2 (Anna Bakker) is op de dag van de ceremonie (18-06-2027) "
+                + "jonger dan 18 jaar.";
+
+        assertThat(dossierImportService.controleer(bestand).rijen()).singleElement().satisfies(rij -> {
+            assertThat(rij.uitkomst()).isEqualTo(Uitkomst.NIEUW);
+            assertThat(rij.meldingen()).containsExactly(waarschuwing);
+        });
+
+        DossierImportResultaat resultaat = dossierImportService.importeer(bestand);
+
+        assertThat(resultaat.geimporteerd()).isTrue();
+        ImportRijResultaat rij = resultaat.rijen().getFirst();
+        assertThat(rij.meldingen()).containsExactly(waarschuwing);
+        assertThat(dossierAdministrationService.findNotities(rij.dossierId()))
+                .extracting(ListDossierNotitieDto::tekst)
+                .containsExactlyInAnyOrder("(Geïmporteerd via bulk-import) Paar wil graag een korte toespraak.",
+                        "(Geïmporteerd via bulk-import) " + waarschuwing);
+        assertThat(dossierImportService.importeer(bestand).rijen()).singleElement()
+                .satisfies(opnieuw -> assertThat(opnieuw.meldingen()).isEmpty());
+    }
+
+    @Test
+    void gewijzigdeRij_noemtDeKolommenDieVerschillenEnWijzigtNiets() {
+        byte[] template = dossierImportService.maakTemplate();
+        DossierImportResultaat eerste = dossierImportService.importeer(template);
+
+        byte[] gewijzigd = wijzig(template, dossiers -> {
+            zet(dossiers, "Getuige 1 volledige naam", "Petra de Vries");
+            zet(dossiers, "Datum en tijd ceremonie", "18-06-2027 14:00");
+            zet(dossiers, "Notitie 2", "Nieuwe notitie");
+        });
+        DossierImportResultaat resultaat = dossierImportService.controleer(gewijzigd);
+
+        assertThat(resultaat.rijen()).singleElement().satisfies(rij -> {
+            assertThat(rij.uitkomst()).isEqualTo(Uitkomst.BESTOND_AL);
+            assertThat(rij.meldingen()).containsExactly(
+                    "Verschilt in: Datum en tijd ceremonie, Getuige 1 volledige naam, Notitie 2");
+        });
+        DossierDetailDto dossier = dossierAdministrationService.findDetail(eerste.rijen().getFirst().dossierId());
+        assertThat(dossier.getuigen().getFirst().naam()).isEqualTo("Piet de Vries");
+    }
+
+    @Test
+    void foutenInEenRij_wordenPerKolomGemeldEnNietsWordtOpgeslagen() {
+        byte[] bestand = wijzig(dossierImportService.maakTemplate(), dossiers -> {
+            zet(dossiers, "Registratietype", "SAMENWONEN");
+            zet(dossiers, "Partner 1 BSN", "123");
+            zet(dossiers, "Datum en tijd ceremonie", "31-02-2027 10:00");
+            zet(dossiers, "Getuige 2 volledige naam", null);
+            zet(dossiers, "Getuige 2 woonplaats", "Delft");
+        });
+
+        DossierImportResultaat resultaat = dossierImportService.importeer(bestand);
+
+        assertThat(resultaat.geimporteerd()).isFalse();
+        assertThat(resultaat.rijen()).singleElement().satisfies(rij -> {
+            assertThat(rij.uitkomst()).isEqualTo(Uitkomst.FOUT);
+            assertThat(rij.meldingen()).containsExactlyInAnyOrder(
+                    "Registratietype: 'SAMENWONEN' staat niet in de keuzelijst Registratietype",
+                    "Partner 1 BSN: '123' is geen geldig BSN",
+                    "Datum en tijd ceremonie: '31-02-2027 10:00' is geen datum en tijd "
+                            + "(dd-mm-jjjj uu:mm, of jjjj-mm-dd uu:mm:ss +01:00)",
+                    "Getuige 2 volledige naam: is verplicht als er iets van deze getuige is ingevuld");
+        });
+        assertThat(zoek(VOORBEELD, null)).isEmpty();
+    }
+
+    @Test
+    void eenFouteRij_houdtDeGoedeRijenOokTegen() {
+        byte[] bestand = wijzig(dossierImportService.maakTemplate(), dossiers -> {
+            kopieerRij(dossiers, 1, 2);
+            zetInRij(dossiers, 2, "Dossiernummer", "VOORBEELD-0002");
+            zetInRij(dossiers, 2, "Status", null);
+        });
+
+        DossierImportResultaat resultaat = dossierImportService.importeer(bestand);
+
+        assertThat(resultaat.geimporteerd()).isFalse();
+        assertThat(resultaat.rijen()).extracting(ImportRijResultaat::uitkomst)
+                .containsExactly(Uitkomst.NIEUW, Uitkomst.FOUT);
+        assertThat(resultaat.rijen().get(1).meldingen()).containsExactly("Status: is verplicht");
+        assertThat(zoek(VOORBEELD, null)).isEmpty();
+    }
+
+    @Test
+    void hetzelfdeDossiernummerTweeKeerInHetBestand_isEenFout() {
+        byte[] bestand = wijzig(dossierImportService.maakTemplate(), dossiers -> kopieerRij(dossiers, 1, 2));
+
+        DossierImportResultaat resultaat = dossierImportService.controleer(bestand);
+
+        assertThat(resultaat.rijen()).extracting(ImportRijResultaat::uitkomst)
+                .containsExactly(Uitkomst.NIEUW, Uitkomst.FOUT);
+        assertThat(resultaat.rijen().get(1).meldingen()).containsExactly("Dossiernummer: komt ook voor in rij 2");
+    }
+
+    /**
+     * Datum-tijden zoals een database ze exporteert. Met een tijdzone worden ze omgerekend naar Nederlandse tijd, met
+     * zomer- en wintertijd; zonder tijdzone zijn ze al Nederlandse tijd.
+     */
+    @Test
+    void datumTijdMetTijdzone_wordtOmgerekendNaarNederlandseTijd() {
+        byte[] bestand = wijzig(dossierImportService.maakTemplate(), dossiers -> {
+            zet(dossiers, "Aangemaakt op", "2026-10-26 11:20:00.0000000 +01:00");
+            zet(dossiers, "Ingediend op", "2026-11-03 09:30:00.0000000");
+            zet(dossiers, "Datum en tijd ceremonie", "2027-06-18T09:00:00Z");
+        });
+
+        DossierImportResultaat resultaat = dossierImportService.importeer(bestand);
+
+        assertThat(resultaat.geimporteerd()).isTrue();
+        DossierDetailDto dossier = dossierAdministrationService.findDetail(resultaat.rijen().getFirst().dossierId());
+        assertThat(dossier.aangemaaktOp()).isEqualTo(LocalDateTime.of(2026, 10, 26, 11, 20));
+        assertThat(dossier.ingediendOp()).isEqualTo(LocalDateTime.of(2026, 11, 3, 9, 30));
+        assertThat(dossier.datumTijdHuwelijk()).isEqualTo(LocalDateTime.of(2027, 6, 18, 11, 0));
+    }
+
+    @Test
+    void ongeldigeDatumMetTijdzone_isEenFout() {
+        byte[] bestand = wijzig(dossierImportService.maakTemplate(),
+                dossiers -> zet(dossiers, "Aangemaakt op", "2026-02-30 11:20:00 +01:00"));
+
+        assertThat(dossierImportService.controleer(bestand).rijen()).singleElement()
+                .satisfies(rij -> assertThat(rij.meldingen()).containsExactly("Aangemaakt op: '2026-02-30 11:20:00 "
+                        + "+01:00' is geen datum en tijd (dd-mm-jjjj uu:mm, of jjjj-mm-dd uu:mm:ss +01:00)"));
+    }
+
+    @Test
+    void formulesNaarEenAnderTabbladEnAfwijkendGeschrevenKoppen_werken() {
+        byte[] bestand = wijzig(dossierImportService.maakTemplate(), dossiers -> {
+            Sheet bron = dossiers.getWorkbook().createSheet("Bron");
+            Row bronrij = bron.createRow(0);
+            bronrij.createCell(0).setCellValue("ZAAK-77");
+            bronrij.createCell(1).setCellValue("P");
+            formule(dossiers, "Dossiernummer", "Bron!A1");
+            formule(dossiers, "Registratietype", "IF(Bron!B1=\"H\",\"HUWELIJK\",\"GEREGISTREERD_PARTNERSCHAP\")");
+            zet(dossiers, "Internationale akte", "Nee");
+            hernoemKop(dossiers, "Notitie 1", "NOTITIE_1");
+            XSSFFormulaEvaluator.evaluateAllFormulaCells((XSSFWorkbook) dossiers.getWorkbook());
+        });
+
+        DossierImportResultaat resultaat = dossierImportService.importeer(bestand);
+
+        assertThat(resultaat.geimporteerd()).isTrue();
+        DossierDetailDto dossier = dossierAdministrationService.findDetail(resultaat.rijen().getFirst().dossierId());
+        assertThat(dossier.dossiernummer()).isEqualTo("ZAAK-77");
+        assertThat(dossier.registratieType().name()).isEqualTo("GEREGISTREERD_PARTNERSCHAP");
+        assertThat(dossierAdministrationService.findNotities(dossier.dossierId())).hasSize(1);
+    }
+
+    @Test
+    void ontbrekendeVerplichteKolom_isEenFoutInHetBestand() {
+        byte[] bestand = wijzig(dossierImportService.maakTemplate(),
+                dossiers -> hernoemKop(dossiers, "Status", "Stand"));
+
+        DossierImportResultaat resultaat = dossierImportService.controleer(bestand);
+
+        assertThat(resultaat.bestandsfouten()).containsExactly("De verplichte kolom 'Status' ontbreekt in rij 1.");
+        assertThat(resultaat.rijen()).isEmpty();
+    }
+
+    @Test
+    void geenExcelBestand_isEenFoutInHetBestand() {
+        DossierImportResultaat resultaat =
+                dossierImportService.controleer("geen excel".getBytes(StandardCharsets.UTF_8));
+
+        assertThat(resultaat.bestandsfouten())
+                .containsExactly("Het bestand kan niet worden gelezen. Is het een Excel-bestand (.xlsx)?");
+    }
+
+    @Test
+    void template_heeftUitlegEnKeuzelijstenMetWaardenUitBeheer() throws IOException {
+        try (XSSFWorkbook workbook = new XSSFWorkbook(new ByteArrayInputStream(dossierImportService.maakTemplate()))) {
+            assertThat(workbook.getSheet("Uitleg")).isNotNull();
+            Sheet keuzelijsten = workbook.getSheet("Keuzelijsten");
+            assertThat(keuzelijsten.getRow(0).getCell(0).getStringCellValue()).isEqualTo("Registratietype");
+            assertThat(keuzelijsten.getRow(1).getCell(0).getStringCellValue()).isEqualTo("HUWELIJK");
+            assertThat(workbook.getName("lijst_Locatie").getRefersToFormula()).startsWith("OFFSET(Keuzelijsten!");
+            assertThat(workbook.getSheet("Dossiers").getDataValidations())
+                    .extracting(validatie -> validatie.getValidationConstraint().getFormula1())
+                    .contains("lijst_Taal", "lijst_Huwelijkstype", "lijst_JaNee");
+        }
+    }
+
+    private List<ListDossierDto> zoek(String zoekterm, AanmaakKanaal kanaal) {
+        return dossierAdministrationService.search(zoekterm, kanaal, PageRequest.of(0, 10));
+    }
+
+    private static byte[] wijzig(byte[] xlsx, Consumer<Sheet> wijziging) {
+        try (XSSFWorkbook workbook = new XSSFWorkbook(new ByteArrayInputStream(xlsx));
+             ByteArrayOutputStream uit = new ByteArrayOutputStream()) {
+            wijziging.accept(workbook.getSheet("Dossiers"));
+            workbook.write(uit);
+            return uit.toByteArray();
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static void zet(Sheet dossiers, String kop, String waarde) {
+        zetInRij(dossiers, 1, kop, waarde);
+    }
+
+    private static void zetInRij(Sheet dossiers, int rij, String kop, String waarde) {
+        Row row = dossiers.getRow(rij);
+        int kolom = kolom(dossiers, kop);
+        if (waarde == null) {
+            Cell cel = row.getCell(kolom);
+            if (cel != null) {
+                row.removeCell(cel);
+            }
+        } else {
+            row.createCell(kolom).setCellValue(waarde);
+        }
+    }
+
+    private static void formule(Sheet dossiers, String kop, String formule) {
+        dossiers.getRow(1).createCell(kolom(dossiers, kop)).setCellFormula(formule);
+    }
+
+    private static void hernoemKop(Sheet dossiers, String kop, String nieuweKop) {
+        dossiers.getRow(0).getCell(kolom(dossiers, kop)).setCellValue(nieuweKop);
+    }
+
+    private static void kopieerRij(Sheet dossiers, int van, int naar) {
+        Row bron = dossiers.getRow(van);
+        Row doel = dossiers.createRow(naar);
+        for (Cell cel : bron) {
+            Cell kopie = doel.createCell(cel.getColumnIndex());
+            kopie.setCellStyle(cel.getCellStyle());
+            switch (cel.getCellType()) {
+                case NUMERIC -> kopie.setCellValue(cel.getNumericCellValue());
+                case BOOLEAN -> kopie.setCellValue(cel.getBooleanCellValue());
+                default -> kopie.setCellValue(cel.getStringCellValue());
+            }
+        }
+    }
+
+    private static int kolom(Sheet dossiers, String kop) {
+        for (Cell cel : dossiers.getRow(0)) {
+            if (cel.getStringCellValue().equals(kop)) {
+                return cel.getColumnIndex();
+            }
+        }
+        throw new IllegalArgumentException("Geen kolom " + kop);
+    }
+}

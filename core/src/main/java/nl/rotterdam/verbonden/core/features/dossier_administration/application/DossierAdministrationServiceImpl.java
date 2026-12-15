@@ -34,6 +34,7 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.repository.Do
 import nl.rotterdam.verbonden.core.features.dossier_administration.repository.DossierInzageRepository;
 import nl.rotterdam.verbonden.core.features.dossier_administration.repository.DossierNotitieRepository;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.AfspraakPlanningService;
+import nl.rotterdam.verbonden.core.features.marriage_intake.application.DossiernummerService;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.AanmaakKanaal;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
@@ -104,6 +105,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
     private final CurrentUserProvider currentUserProvider;
     private final BetalingAdministrationService betalingAdministrationService;
     private final Clock clock;
+    private final DossiernummerService dossiernummerService;
 
     DossierAdministrationServiceImpl(DossierAdministrationRepository dossierAdministrationRepository,
                                      DossierBestandRepository dossierBestandRepository,
@@ -119,7 +121,8 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
                                      PersonLookupService personLookupService,
                                      CurrentUserProvider currentUserProvider,
                                      BetalingAdministrationService betalingAdministrationService,
-                                     Clock clock) {
+                                     Clock clock,
+                                     DossiernummerService dossiernummerService) {
         this.dossierAdministrationRepository = dossierAdministrationRepository;
         this.dossierBestandRepository = dossierBestandRepository;
         this.dossierInzageRepository = dossierInzageRepository;
@@ -135,14 +138,16 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
         this.currentUserProvider = currentUserProvider;
         this.betalingAdministrationService = betalingAdministrationService;
         this.clock = clock;
+        this.dossiernummerService = dossiernummerService;
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<ListDossierDto> search(String zoekterm, Pageable pageable) {
-        return dossierAdministrationRepository.search(zoekterm == null ? "" : zoekterm, pageable).stream()
+    public List<ListDossierDto> search(String zoekterm, AanmaakKanaal kanaal, Pageable pageable) {
+        return dossierAdministrationRepository.search(zoekterm == null ? "" : zoekterm, kanaal, pageable).stream()
                 .map(resultaat -> new ListDossierDto(
                         resultaat.dossierId(),
+                        resultaat.dossiernummer(),
                         naamPartner(resultaat.bsnPartner1(), resultaat.brpNaamPartner1(),
                                 resultaat.voornamenPartner1(), resultaat.achternaamPartner1()),
                         naamPartner(resultaat.bsnPartner2(), resultaat.brpNaamPartner2(),
@@ -188,8 +193,8 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
 
     @Override
     @Transactional(readOnly = true)
-    public long count(String zoekterm) {
-        return dossierAdministrationRepository.countByZoekterm(zoekterm == null ? "" : zoekterm);
+    public long count(String zoekterm, AanmaakKanaal kanaal) {
+        return dossierAdministrationRepository.countByZoekterm(zoekterm == null ? "" : zoekterm, kanaal);
     }
 
     @Override
@@ -216,6 +221,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
 
         return new DossierDetailDto(
                 dossierId,
+                dossier.getDossiernummer(),
                 dossier.getStatus(),
                 dossier.getKanaal(),
                 dossier.getAangemaaktDoor(),
@@ -236,7 +242,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
                 samenvatting.extras(),
                 extraKeuzes,
                 samenvatting.totalPrijs(),
-                samenvatting.compleet(),
+                samenvatting.ontbrekendeOnderdelen(),
                 dossierBestandRepository.findOverzichtByDossierId(dossier.getId()),
                 betalingAdministrationService.findByDossierId(dossierId),
                 betaalmutaties(dossier),
@@ -316,8 +322,8 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
     @Override
     @Transactional
     public UUID create(CreateBalieDossierDto dto) {
-        if (dto.kanaal() == AanmaakKanaal.ONLINE) {
-            throw new IllegalArgumentException("Een medewerker maakt een dossier aan via de balie of video, niet online");
+        if (dto.kanaal() != AanmaakKanaal.BALIE && dto.kanaal() != AanmaakKanaal.VIDEO) {
+            throw new IllegalArgumentException("Een medewerker maakt een dossier aan via de balie of video");
         }
         PersonInfo persoon1 = controleerNieuwePartner(dto.bsnPartner1());
         PersonInfo persoon2 = null;
@@ -335,7 +341,8 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
         }
 
         String medewerker = medewerker();
-        HuwelijksDossierEntity dossier = new HuwelijksDossierEntity(dto.kanaal(), medewerker);
+        HuwelijksDossierEntity dossier = new HuwelijksDossierEntity(
+                dossiernummerService.volgendDossiernummer(LocalDate.now(clock)), dto.kanaal(), medewerker);
         MarriageTypeEntity type = huwelijkstype(dto.huwelijkstypeId());
         boolean groot = type.getSoort() == CeremonieSoort.GROOT;
         if (groot && dto.locatieId() == null) {

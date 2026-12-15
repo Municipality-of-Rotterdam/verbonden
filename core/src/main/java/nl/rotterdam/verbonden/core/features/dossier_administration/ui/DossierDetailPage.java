@@ -29,8 +29,10 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListBe
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierBestandDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierMailDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierNotitieDto;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.AanmaakKanaal;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierNietCompleetException;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.OntbrekendOnderdeel;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.PartnerGegevensDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SidebarExtraItemDto;
 import nl.rotterdam.verbonden.core.domain.Telefoonnummer;
@@ -90,7 +92,7 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                 .toList();
 
         pageBody.add(
-                new Label("titel", "Dossier " + dossierId),
+                new Label("titel", "Dossier " + dossier.dossiernummer()),
                 new BookmarkablePageLink<>("terugLink", DossierAdministrationPage.class),
                 new ResourceLink<>("jsonLink", new DossierJsonResourceReference(), parametersVoor(dossierId)),
                 new FeedbackPanel("feedback"),
@@ -100,7 +102,8 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                 new Label("aangemaaktOp", datumTijd(dossier.aangemaaktOp())),
                 new Label("aangemaaktDoor", "door " + dossier.aangemaaktDoor()).setVisible(dossier.aangemaaktDoor() != null),
                 new Label("ingediendOp", datumTijd(dossier.ingediendOp())),
-                new Label("nietCompleet", "Nog niet alles is ingevuld; het dossier kan nog niet worden ingediend.")
+                new WebMarkupContainer("nietCompleet")
+                        .add(new OntbrekendeOnderdelenListView("ontbrekendeOnderdelen", dossier.ontbrekendeOnderdelen()))
                         .setVisible(dossier.status() == DossierStatus.CONCEPT && !dossier.compleet()),
                 new ActiesForm("actiesForm"),
 
@@ -167,7 +170,7 @@ public class DossierDetailPage extends DossierBeheerBasePage {
         protected void onInitialize() {
             super.onInitialize();
             add(
-                    new PartnersListView("partners", dossier.partners()),
+                    new PartnersListView("partners", dossier.partners(), dossier.kanaal()),
                     new Label("partner2NietGekoppeld", "Partner 2 is nog niet aan het dossier gekoppeld.")
                             .setVisible(dossier.partners().size() < 2)
             );
@@ -187,7 +190,8 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                     new BookmarkablePageLink<>("getuigenWijzigen", DossierGetuigenUpdatePage.class,
                             parametersVoor(dossierId)),
                     new Label("getuigenAantal", dossier.getuigen().stream().filter(g -> g.naam() != null).count()
-                            + " van " + dossier.ceremonieSoort().getAantalGetuigen() + " ingevuld"),
+                            + " ingevuld, " + DossierGetuigenUpdatePage.aantalGetuigenTekst(dossier.ceremonieSoort())
+                            + " nodig"),
                     new GetuigenListView("getuigen", dossier.getuigen())
             );
         }
@@ -363,6 +367,45 @@ public class DossierDetailPage extends DossierBeheerBasePage {
         }
     }
 
+    /** Wat nog ingevuld moet worden, elk met een link naar de plek waar de medewerker het kan invullen. */
+    private class OntbrekendeOnderdelenListView extends ListView<OntbrekendOnderdeel> {
+
+        OntbrekendeOnderdelenListView(String id, List<OntbrekendOnderdeel> onderdelen) {
+            super(id, onderdelen);
+        }
+
+        @Override
+        protected void populateItem(ListItem<OntbrekendOnderdeel> item) {
+            OntbrekendOnderdeel onderdeel = item.getModelObject();
+            item.add(linkNaarInvullen(onderdeel).add(new Label("label", omschrijving(onderdeel))));
+        }
+
+        private BookmarkablePageLink<Void> linkNaarInvullen(OntbrekendOnderdeel onderdeel) {
+            return switch (onderdeel) {
+                case TAAL, LOCATIE, AANTAL_BEZOEKERS ->
+                        new BookmarkablePageLink<>("link", DossierCeremonieUpdatePage.class, parametersVoor(dossierId));
+                case DATUM ->
+                        new BookmarkablePageLink<>("link", DossierAfspraakUpdatePage.class, parametersVoor(dossierId));
+                case GETUIGEN ->
+                        new BookmarkablePageLink<>("link", DossierGetuigenUpdatePage.class, parametersVoor(dossierId));
+                case PARTNER_GEKOPPELD, ACHTERNAMEN -> new BookmarkablePageLink<>("link", DossierDetailPage.class,
+                        parametersVoor(dossierId, DossierTab.PARTNERS));
+            };
+        }
+
+        private static String omschrijving(OntbrekendOnderdeel onderdeel) {
+            return switch (onderdeel) {
+                case TAAL -> "De taal van de ceremonie is nog niet gekozen.";
+                case DATUM -> "De datum en tijd zijn nog niet gekozen.";
+                case LOCATIE -> "De trouwlocatie is nog niet gekozen.";
+                case PARTNER_GEKOPPELD -> "Partner 2 is nog niet aan het dossier gekoppeld.";
+                case ACHTERNAMEN -> "Nog niet beide partners hebben hun achternaam gekozen.";
+                case GETUIGEN -> "De gegevens van de getuigen zijn nog niet compleet.";
+                case AANTAL_BEZOEKERS -> "Het aantal bezoekers is nog niet ingevuld.";
+            };
+        }
+    }
+
     private class NotitiesListView extends ListView<ListDossierNotitieDto> {
 
         NotitiesListView(String id, List<ListDossierNotitieDto> notities) {
@@ -503,8 +546,11 @@ public class DossierDetailPage extends DossierBeheerBasePage {
 
     private class PartnersListView extends ListView<DetailPartnerDto> {
 
-        PartnersListView(String id, List<DetailPartnerDto> partners) {
+        private final AanmaakKanaal kanaal;
+
+        PartnersListView(String id, List<DetailPartnerDto> partners, AanmaakKanaal kanaal) {
             super(id, partners);
+            this.kanaal = kanaal;
         }
 
         @Override
@@ -531,11 +577,21 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                     new Label("gekozenAchternaam", tekst(gegevens.gekozenAchternaam())),
                     new Label("telefoonnummer", gegevens.telefoonnummer() != null ? gegevens.telefoonnummer().getValue() : "-"),
                     new Label("emailadres", gegevens.emailadres() != null ? gegevens.emailadres().getValue() : "-"),
-                    new Label("identiteit", partner.identiteitGecontroleerdDoor() != null
-                            ? "Gecontroleerd door " + partner.identiteitGecontroleerdDoor()
-                              + " op " + datumTijd(partner.identiteitGecontroleerdOp())
-                            : "Ingelogd met DigiD")
+                    new Label("identiteit", identiteit(partner))
             );
+        }
+
+        /**
+         * Hoe de identiteit van de partner vaststaat. Een medewerker legt een controle aan de balie of in een
+         * videogesprek vast; een online aanvraag is met DigiD gedaan. Bij een geïmporteerd dossier gebeurde dat in
+         * het andere systeem en is hier niets van bekend.
+         */
+        private String identiteit(DetailPartnerDto partner) {
+            if (partner.identiteitGecontroleerdDoor() != null) {
+                return "Gecontroleerd door " + partner.identiteitGecontroleerdDoor()
+                        + " op " + datumTijd(partner.identiteitGecontroleerdOp());
+            }
+            return kanaal == AanmaakKanaal.IMPORT ? "Vastgesteld in het andere systeem" : "Ingelogd met DigiD";
         }
     }
 

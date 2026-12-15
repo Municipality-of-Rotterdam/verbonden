@@ -30,6 +30,7 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.ui.DossierAdm
 import nl.rotterdam.verbonden.core.features.dossier_administration.ui.DossierAfspraakUpdatePage;
 import nl.rotterdam.verbonden.core.features.dossier_administration.ui.DossierCeremonieUpdatePage;
 import nl.rotterdam.verbonden.core.features.dossier_administration.ui.DossierCreatePage;
+import nl.rotterdam.verbonden.core.features.dossier_import.ui.DossierImportPage;
 import nl.rotterdam.verbonden.core.features.dossier_administration.ui.DossierDetailPage;
 import nl.rotterdam.verbonden.core.features.dossier_administration.ui.DossierExtrasUpdatePage;
 import nl.rotterdam.verbonden.core.features.dossier_administration.ui.BetaalmutatieCreatePage;
@@ -224,6 +225,7 @@ public class WicketApplication extends WicketBootStandardWebApplication {
         mountPage("/mijn-dag/${dossierId}/aanvraag", AanvraagStatusPage.class);
         mountPage("/beheer/dossiers", DossierAdministrationPage.class);
         mountPage("/beheer/dossiers/nieuw", DossierCreatePage.class);
+        mountPage("/beheer/dossiers/import", DossierImportPage.class);
         mountPage("/beheer/dossiers/${dossierId}", DossierDetailPage.class);
         mountPage("/beheer/dossiers/${dossierId}/ceremonie", DossierCeremonieUpdatePage.class);
         mountPage("/beheer/dossiers/${dossierId}/datum", DossierAfspraakUpdatePage.class);
