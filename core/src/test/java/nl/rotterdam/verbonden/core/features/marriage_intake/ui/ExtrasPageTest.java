@@ -152,7 +152,7 @@ class ExtrasPageTest extends BaseWicketTest {
         tester.startPage(ExtrasPage.class, new PageParameters().add("dossierId", dossierId.toString()));
 
         assertThat(tester.getLastResponseAsString())
-                .contains("Dat zijn er minimaal 6 en maximaal 16. U, uw partner, de getuigen en eventueel de tolk tellen mee.")
+                .contains("Dat zijn er minimaal 4 en maximaal 16. U, uw partner, de getuigen en eventueel de tolk tellen mee.")
                 .doesNotContain("{0}");
     }
 
@@ -218,12 +218,12 @@ class ExtrasPageTest extends BaseWicketTest {
 
     @ParameterizedTest(name = "{0}: {1} bezoekers geldig = {2}")
     @CsvSource({
-            "MIDDELGROOT, 5, false",
-            "MIDDELGROOT, 6, true",
+            "MIDDELGROOT, 3, false",
+            "MIDDELGROOT, 4, true",
             "MIDDELGROOT, 16, true",
             "MIDDELGROOT, 17, false",
-            "GROOT, 5, false",
-            "GROOT, 6, true"})
+            "GROOT, 3, false",
+            "GROOT, 4, true"})
     @WithMockUser(username = "999990007")
     void aantalBezoekersValideertMinimumEnMaximumVanDeCeremonie(CeremonieSoort soort, int aantal, boolean geldig) {
         UUID dossierId = marriageIntakeService.create(
@@ -245,7 +245,7 @@ class ExtrasPageTest extends BaseWicketTest {
     }
 
     @ParameterizedTest(name = "aantal bezoekers \"{0}\" blokkeert de volgende stap")
-    @CsvSource(value = {"''", "5", "17", "abc"})
+    @CsvSource(value = {"''", "3", "17", "abc"})
     @WithMockUser(username = "999990007")
     void volgendeStapBlijftOpExtrasZonderGeldigAantalBezoekers(String aantal) {
         UUID dossierId = marriageIntakeService.create(

@@ -800,7 +800,7 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         tester.executeAjaxEvent(huwelijkstype.getInput(), "change");
 
         tester.assertVisible(pad("aantalBezoekers"));
-        tester.assertContains("minimaal 6 en maximaal 16. U, uw partner, de getuigen en eventueel de tolk tellen mee.");
+        tester.assertContains("minimaal 4 en maximaal 16. U, uw partner, de getuigen en eventueel de tolk tellen mee.");
     }
 
     @Test
@@ -852,7 +852,7 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         tester.executeAjaxEvent(huwelijkstype.getInput(), "change");
         form = formTester("dossierForm");
         form.select(veld("dossierForm", "taal"), 0);
-        form.setValue(veld("dossierForm", "aantalBezoekers"), "5");
+        form.setValue(veld("dossierForm", "aantalBezoekers"), "3");
         form.setValue(veld("dossierForm", "bsnPartner1"), "999990007");
         form.setValue(veld("dossierForm", "identiteitPartner1Gecontroleerd"), true);
         form.setValue(veld("dossierForm", "bsnPartner2"), "999990019");
@@ -861,7 +861,7 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         form.submit(veld("dossierForm", "aanmaken"));
 
         tester.assertRenderedPage(DossierCreatePage.class);
-        tester.assertErrorMessages("Bij een middelgroot huwelijk komen minimaal 6 en maximaal 16 bezoekers.");
+        tester.assertErrorMessages("Bij een middelgroot huwelijk komen minimaal 4 en maximaal 16 bezoekers.");
         assertThat(marriageIntakeService.findDossierIdByBsn(BSN_PARTNER_1)).isEmpty();
     }
 

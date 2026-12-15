@@ -486,7 +486,7 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
     }
 
     private static int vereistAantalGetuigen(HuwelijksDossierEntity dossier) {
-        return dossier.getCeremonieSoort().getAantalGetuigen();
+        return dossier.getCeremonieSoort().getMinAantalGetuigen();
     }
 
     private static int aantalGekozenAchternamen(HuwelijksDossierEntity dossier) {
