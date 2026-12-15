@@ -99,16 +99,19 @@ class ControlerenPageTest extends BaseWicketTest {
 
     @Test
     @WithMockUser(username = "999990020")
-    void sidebarToontNogGeenAantalMensenOfLocatiekostenZonderTijdslot() {
+    void sidebarToontNogGeenLocatiekostenZonderTijdslot() {
         UUID dossierId = testData.maakConceptDossier();
 
         tester.startPage(DeGetuigenPage.class, makeDossierPageParameters(dossierId));
 
-        tester.assertInvisible(pad("aantalMensenRij"));
+        // Bij een klein huwelijk ligt het aantal mensen vast, dus dat is al zonder tijdslot bekend
+        tester.assertVisible(pad("aantalMensenRij"));
+        tester.assertLabel(pad("aantalMensen"), "4");
         // De locatie hoort vast bij een klein huwelijk; de kosten volgen pas uit het gekozen tijdslot
         tester.assertVisible(pad("locatieGekozen"));
         tester.assertInvisible(pad("locatiePrijsContainer"));
-        tester.assertVisible(pad("extrasNogNiet"));
+        // Het vaste aantal mensen staat al bij de extra's, dus geen melding dat er nog niets gekozen is
+        tester.assertInvisible(pad("extrasNogNiet"));
     }
 
     @Test

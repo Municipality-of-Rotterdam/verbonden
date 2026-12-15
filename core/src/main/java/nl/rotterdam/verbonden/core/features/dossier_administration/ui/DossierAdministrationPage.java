@@ -3,6 +3,8 @@ package nl.rotterdam.verbonden.core.features.dossier_administration.ui;
 import nl.rotterdam.verbonden.core.administration_common.AdministrationBasePage;
 import nl.rotterdam.verbonden.core.features.dossier_administration.application.DossierAdministrationService;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierDto;
+import nl.rotterdam.verbonden.core.features.dossier_import.ui.DossierImportPage;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.AanmaakKanaal;
 import nl.rotterdam.nl_design_system.wicket.components.button.RdAjaxButton;
 import nl.rotterdam.nl_design_system.wicket.components.table.RdDataTable;
 import nl.rotterdam.verbonden.core.identity.Roles;
@@ -14,7 +16,9 @@ import org.apache.wicket.extensions.markup.html.repeater.data.table.AbstractColu
 import org.apache.wicket.extensions.markup.html.repeater.data.table.IColumn;
 import org.apache.wicket.extensions.markup.html.repeater.util.SortableDataProvider;
 import org.apache.wicket.markup.html.basic.Label;
+import org.apache.wicket.markup.html.form.DropDownChoice;
 import org.apache.wicket.markup.html.form.Form;
+import org.apache.wicket.markup.html.form.LambdaChoiceRenderer;
 import org.apache.wicket.markup.html.form.TextField;
 import org.apache.wicket.markup.html.link.BookmarkablePageLink;
 import org.apache.wicket.markup.html.panel.Fragment;
@@ -42,6 +46,8 @@ public class DossierAdministrationPage extends AdministrationBasePage {
 
     private final Model<String> zoektermModel = Model.of("");
 
+    private final Model<AanmaakKanaal> kanaalModel = Model.of();
+
     private final RdDataTable<ListDossierDto, String> dossierTable;
 
     public DossierAdministrationPage() {
@@ -50,6 +56,9 @@ public class DossierAdministrationPage extends AdministrationBasePage {
 
         Form<?> zoekForm = new Form<>("zoekForm");
         zoekForm.add(new TextField<>("zoektermVeld", zoektermModel));
+        zoekForm.add(new DropDownChoice<>("kanaalVeld", kanaalModel, List.of(AanmaakKanaal.values()),
+                new LambdaChoiceRenderer<>(AanmaakKanaal::getLabel, (AanmaakKanaal k) -> k.name()))
+                .setNullValid(true));
         zoekForm.add(new RdAjaxButton("zoekButton") {
             @Override
             protected void onSubmit(AjaxRequestTarget target) {
@@ -59,6 +68,8 @@ public class DossierAdministrationPage extends AdministrationBasePage {
         });
 
         pageBody.add(new BookmarkablePageLink<>("nieuwDossierLink", DossierCreatePage.class));
+        pageBody.add(new BookmarkablePageLink<>("importLink", DossierImportPage.class)
+                .setVisible(magOpenen(DossierImportPage.class)));
         pageBody.add(zoekForm);
         pageBody.add(dossierTable);
     }
@@ -66,7 +77,7 @@ public class DossierAdministrationPage extends AdministrationBasePage {
     private RdDataTable<ListDossierDto, String> buildDossierTable() {
         List<IColumn<ListDossierDto, String>> columns = new ArrayList<>();
 
-        columns.add(new AbstractColumn<>(Model.of("Dossier ID")) {
+        columns.add(new AbstractColumn<>(Model.of("Dossiernummer"), "dossiernummer") {
             @Override
             public void populateItem(Item<ICellPopulator<ListDossierDto>> cellItem,
                                      String componentId,
@@ -165,12 +176,13 @@ public class DossierAdministrationPage extends AdministrationBasePage {
                 // het vaste aantal per pagina, anders klopt de offset niet.
                 PageRequest pageRequest = PageRequest.of((int) (first / DOSSIERS_PER_PAGINA), DOSSIERS_PER_PAGINA,
                         Sort.by(direction, sortProperty));
-                return dossierAdministrationService.search(zoektermModel.getObject(), pageRequest).iterator();
+                return dossierAdministrationService.search(zoektermModel.getObject(), kanaalModel.getObject(),
+                        pageRequest).iterator();
             }
 
             @Override
             public long size() {
-                return dossierAdministrationService.count(zoektermModel.getObject());
+                return dossierAdministrationService.count(zoektermModel.getObject(), kanaalModel.getObject());
             }
 
             @Override
@@ -184,7 +196,7 @@ public class DossierAdministrationPage extends AdministrationBasePage {
     }
 
     /**
-     * Het dossier-ID als link naar de detailpagina.
+     * Het dossiernummer als link naar de detailpagina.
      */
     private final class DossierLinkFragment extends Fragment {
 
@@ -192,7 +204,7 @@ public class DossierAdministrationPage extends AdministrationBasePage {
             super(id, "dossierLinkFragment", DossierAdministrationPage.this, dtoModel);
             BookmarkablePageLink<Void> link = new BookmarkablePageLink<>("link", DossierDetailPage.class,
                     DossierBeheerBasePage.parametersVoor(dtoModel.getObject().dossierId()));
-            link.add(new Label("dossierId", dtoModel.getObject().dossierId().toString()));
+            link.add(new Label("dossiernummer", dtoModel.getObject().dossiernummer()));
             add(link);
         }
     }

@@ -69,7 +69,7 @@ class DossierBeoordelingIntegrationTest {
     void search_toontStatusEnIndieningsmoment() {
         UUID dossierId = ingediendDossier();
 
-        assertThat(dossierAdministrationService.search(dossierId.toString(), PageRequest.of(0, 10)))
+        assertThat(dossierAdministrationService.search(dossierId.toString(), null, PageRequest.of(0, 10)))
                 .singleElement()
                 .satisfies(dto -> {
                     assertThat(dto.status()).isEqualTo(DossierStatus.INGEDIEND);

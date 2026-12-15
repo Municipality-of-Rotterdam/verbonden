@@ -28,6 +28,13 @@ public class HuwelijksDossierEntity {
     @Column(name = "uuid", nullable = false, unique = true, updatable = false)
     private UUID uuid;
 
+    /**
+     * Het leesbare nummer van het dossier, bijvoorbeeld {@code vb-2027-jan-12}. Een geïmporteerd dossier houdt het
+     * nummer uit het systeem waar het vandaan komt.
+     */
+    @Column(name = "dossiernummer", nullable = false, unique = true, updatable = false, length = 50)
+    private String dossiernummer;
+
     @PrePersist
     private void generateUuid() {
         if (uuid == null) {
@@ -104,7 +111,7 @@ public class HuwelijksDossierEntity {
     private AanmaakKanaal kanaal;
 
     /**
-     * De medewerker die het dossier aan de balie of in een videogesprek aanmaakte; {@code null} bij
+     * De medewerker die het dossier aan de balie, in een videogesprek of met een import aanmaakte; {@code null} bij
      * {@link AanmaakKanaal#ONLINE}.
      */
     @Column(name = "aangemaakt_door", updatable = false)
@@ -113,7 +120,8 @@ public class HuwelijksDossierEntity {
     protected HuwelijksDossierEntity() {
     }
 
-    public HuwelijksDossierEntity(AanmaakKanaal kanaal, String aangemaaktDoor) {
+    public HuwelijksDossierEntity(String dossiernummer, AanmaakKanaal kanaal, String aangemaaktDoor) {
+        this.dossiernummer = Objects.requireNonNull(dossiernummer);
         this.kanaal = kanaal;
         this.aangemaaktDoor = aangemaaktDoor;
     }
@@ -124,6 +132,10 @@ public class HuwelijksDossierEntity {
 
     public UUID getUuid() {
         return uuid;
+    }
+
+    public String getDossiernummer() {
+        return dossiernummer;
     }
 
     public RegistratieType getRegistratieType() {
@@ -281,7 +293,9 @@ public class HuwelijksDossierEntity {
         if (registratieType != RegistratieType.HUWELIJK) {
             this.internationaleAkte = false;
         }
-        if (aantalBezoekers != null && (aantalBezoekers < ceremonieSoort.getMinAantalBezoekers()
+        if (ceremonieSoort == CeremonieSoort.KLEIN) {
+            stelAantalBezoekersKleinIn();
+        } else if (aantalBezoekers != null && (aantalBezoekers < ceremonieSoort.getMinAantalBezoekers()
                 || aantalBezoekers > ceremonieSoort.getMaxAantalBezoekers())) {
             this.aantalBezoekers = null;
         }
@@ -289,7 +303,8 @@ public class HuwelijksDossierEntity {
 
     /**
      * Wist de extra's en het aantal bezoekers, zodat de burger ze na het kiezen van een andere ceremonie opnieuw
-     * invult. De stap Extra's telt daarna weer als niet doorlopen.
+     * invult. De stap Extra's telt daarna weer als niet doorlopen. Bij een kleine ceremonie ligt het aantal bezoekers
+     * vast; dat wordt opnieuw ingesteld in plaats van gewist.
      */
     public void wisExtrasEnAantalBezoekers() {
         this.ringenUitwisselen = false;
@@ -297,7 +312,12 @@ public class HuwelijksDossierEntity {
         this.trouwboekje = null;
         this.internationaleAkte = false;
         this.extrasDoorlopen = false;
-        this.aantalBezoekers = null;
+        // Een kleine ceremonie heeft altijd een vast aantal bezoekers.
+        if (getCeremonieSoort() == CeremonieSoort.KLEIN) {
+            stelAantalBezoekersKleinIn();
+        } else {
+            this.aantalBezoekers = null;
+        }
     }
 
     public CeremonieTaal getTaal() {
@@ -306,6 +326,13 @@ public class HuwelijksDossierEntity {
 
     public void wijzigTaal(CeremonieTaal taal) {
         this.taal = taal;
+        if (getCeremonieSoort() == CeremonieSoort.KLEIN) {
+            stelAantalBezoekersKleinIn();
+        }
+    }
+
+    private void stelAantalBezoekersKleinIn() {
+        this.aantalBezoekers = taal == CeremonieTaal.ANDERS ? 5 : 4;
     }
 
     public Integer getAantalBezoekers() {
@@ -323,7 +350,11 @@ public class HuwelijksDossierEntity {
             throw new IllegalArgumentException("Aantal bezoekers " + aantalBezoekers
                     + " is niet toegestaan bij ceremonie " + ceremonieSoort);
         }
-        this.aantalBezoekers = aantalBezoekers;
+        if (ceremonieSoort == CeremonieSoort.KLEIN) {
+            stelAantalBezoekersKleinIn();
+        } else {
+            this.aantalBezoekers = aantalBezoekers;
+        }
     }
 
     /**

@@ -29,6 +29,7 @@ import java.util.UUID;
  */
 public record DossierDetailDto(
         UUID dossierId,
+        String dossiernummer,
         DossierStatus status,
         AanmaakKanaal kanaal,
         String aangemaaktDoor,

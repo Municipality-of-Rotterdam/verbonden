@@ -1,5 +1,6 @@
 package nl.rotterdam.verbonden.core.features.dossier_administration.application;
 
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.AanmaakKanaal;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierOverzichtDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.BetaalmutatieNietMogelijkException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateBetaalmutatieDto;
@@ -35,9 +36,12 @@ import java.util.UUID;
  */
 public interface DossierAdministrationService {
 
-    List<ListDossierDto> search(String zoekterm, Pageable pageable);
+    /**
+     * @param kanaal alleen dossiers van dit kanaal, of {@code null} voor alle kanalen
+     */
+    List<ListDossierDto> search(String zoekterm, AanmaakKanaal kanaal, Pageable pageable);
 
-    long count(String zoekterm);
+    long count(String zoekterm, AanmaakKanaal kanaal);
 
     /**
      * Alle dossiers met alleen hun UUID, aanmaak- en indieningsmoment en status, nieuwste eerst. Bevat geen

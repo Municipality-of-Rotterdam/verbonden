@@ -72,6 +72,7 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
     private final PersonLookupService personLookupService;
     private final Clock clock;
     private final ApplicationEventPublisher eventPublisher;
+    private final DossiernummerService dossiernummerService;
 
     MarriageIntakeServiceImpl(DossierRepository dossierRepository,
                               LocatieRepository locatieRepository,
@@ -82,7 +83,8 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
                               TrouwboekjeRepository trouwboekjeRepository,
                               PersonLookupService personLookupService,
                               Clock clock,
-                              ApplicationEventPublisher eventPublisher) {
+                              ApplicationEventPublisher eventPublisher,
+                              DossiernummerService dossiernummerService) {
         this.dossierRepository = dossierRepository;
         this.locatieRepository = locatieRepository;
         this.marriageTypeRepository = marriageTypeRepository;
@@ -93,6 +95,7 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
         this.personLookupService = personLookupService;
         this.clock = clock;
         this.eventPublisher = eventPublisher;
+        this.dossiernummerService = dossiernummerService;
     }
 
     @Override
@@ -184,7 +187,8 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
             return dossier.getUuid();
         }
 
-        HuwelijksDossierEntity entity = new HuwelijksDossierEntity(AanmaakKanaal.ONLINE, null);
+        HuwelijksDossierEntity entity = new HuwelijksDossierEntity(
+                dossiernummerService.volgendDossiernummer(LocalDate.now(clock)), AanmaakKanaal.ONLINE, null);
         entity.wijzigCeremonie(dto.registratieType(), huwelijkstype, locatie);
         if (dto.bsn1() != null) {
             entity.voegPartnerToe(dto.bsn1(), brpNaam(dto.bsn1()));
