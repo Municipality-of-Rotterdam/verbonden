@@ -281,7 +281,9 @@ public class HuwelijksDossierEntity {
         if (registratieType != RegistratieType.HUWELIJK) {
             this.internationaleAkte = false;
         }
-        if (aantalBezoekers != null && (aantalBezoekers < ceremonieSoort.getMinAantalBezoekers()
+        if (ceremonieSoort == CeremonieSoort.KLEIN) {
+            stelAantalBezoekersKleinIn();
+        } else if (aantalBezoekers != null && (aantalBezoekers < ceremonieSoort.getMinAantalBezoekers()
                 || aantalBezoekers > ceremonieSoort.getMaxAantalBezoekers())) {
             this.aantalBezoekers = null;
         }
@@ -289,7 +291,8 @@ public class HuwelijksDossierEntity {
 
     /**
      * Wist de extra's en het aantal bezoekers, zodat de burger ze na het kiezen van een andere ceremonie opnieuw
-     * invult. De stap Extra's telt daarna weer als niet doorlopen.
+     * invult. De stap Extra's telt daarna weer als niet doorlopen. Bij een kleine ceremonie ligt het aantal bezoekers
+     * vast; dat wordt opnieuw ingesteld in plaats van gewist.
      */
     public void wisExtrasEnAantalBezoekers() {
         this.ringenUitwisselen = false;
@@ -297,7 +300,12 @@ public class HuwelijksDossierEntity {
         this.trouwboekje = null;
         this.internationaleAkte = false;
         this.extrasDoorlopen = false;
-        this.aantalBezoekers = null;
+        // Een kleine ceremonie heeft altijd een vast aantal bezoekers.
+        if (getCeremonieSoort() == CeremonieSoort.KLEIN) {
+            stelAantalBezoekersKleinIn();
+        } else {
+            this.aantalBezoekers = null;
+        }
     }
 
     public CeremonieTaal getTaal() {
@@ -306,6 +314,13 @@ public class HuwelijksDossierEntity {
 
     public void wijzigTaal(CeremonieTaal taal) {
         this.taal = taal;
+        if (getCeremonieSoort() == CeremonieSoort.KLEIN) {
+            stelAantalBezoekersKleinIn();
+        }
+    }
+
+    private void stelAantalBezoekersKleinIn() {
+        this.aantalBezoekers = taal == CeremonieTaal.ANDERS ? 5 : 4;
     }
 
     public Integer getAantalBezoekers() {
@@ -323,7 +338,11 @@ public class HuwelijksDossierEntity {
             throw new IllegalArgumentException("Aantal bezoekers " + aantalBezoekers
                     + " is niet toegestaan bij ceremonie " + ceremonieSoort);
         }
-        this.aantalBezoekers = aantalBezoekers;
+        if (ceremonieSoort == CeremonieSoort.KLEIN) {
+            stelAantalBezoekersKleinIn();
+        } else {
+            this.aantalBezoekers = aantalBezoekers;
+        }
     }
 
     /**
