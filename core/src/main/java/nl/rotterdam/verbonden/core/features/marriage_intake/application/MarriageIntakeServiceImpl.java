@@ -24,6 +24,7 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.domain.IntakeMarriag
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.InternationaleAkteTarief;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.PartnerGegevensDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SaveGetuigenDto;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieType;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SaveVrijeTrouwlocatieDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.VrijeTrouwlocatieDto;
 import nl.rotterdam.verbonden.core.features.location_administration.domain.ListLocatieDto;
@@ -179,7 +180,7 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
         Optional<HuwelijksDossierEntity> bestaand = dto.bsn1() != null ? findActiefDossier(dto.bsn1()) : Optional.empty();
         if (bestaand.isPresent()) {
             HuwelijksDossierEntity dossier = getWijzigbaarDossier(bestaand.get().getUuid());
-            dossier.wijzigCeremonie(dto.registratieType(), huwelijkstype, locatie);
+            wijzigCeremonie(dossier, dto.registratieType(), huwelijkstype, locatie);
             return dossier.getUuid();
         }
 
@@ -195,9 +196,25 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
     @Transactional
     public void updateIntake(UUID dossierId, ChangeIntakeDto dto) {
         HuwelijksDossierEntity e = getWijzigbaarDossier(dossierId);
-        e.wijzigCeremonie(dto.registratieType(), huwelijkstype(dto.huwelijkstypeId()), dto.locatieId() != null
+        wijzigCeremonie(e, dto.registratieType(), huwelijkstype(dto.huwelijkstypeId()), dto.locatieId() != null
                 ? locatieRepository.findById(dto.locatieId()).orElse(null)
                 : null);
+    }
+
+    /**
+     * Kiest de burger een andere ceremonie, dan passen de datum, de getuigen, het aantal bezoekers en de extra's
+     * mogelijk niet meer: het aantal getuigen, de locatie en het tarief horen bij de ceremonie. Die vervallen dan,
+     * zodat de burger ze opnieuw invult. Kiest de burger dezelfde ceremonie opnieuw, dan blijft alles staan.
+     */
+    private void wijzigCeremonie(HuwelijksDossierEntity dossier, RegistratieType registratieType,
+                                 MarriageTypeEntity huwelijkstype, TrouwlocatieEntity locatie) {
+        boolean andereCeremonie = !Objects.equals(dossier.getHuwelijkstype().getId(), huwelijkstype.getId());
+        dossier.wijzigCeremonie(registratieType, huwelijkstype, locatie);
+        if (andereCeremonie) {
+            dossier.wisExtrasEnAantalBezoekers();
+            getuigenRepository.deleteByDossier_Id(dossier.getId());
+            afspraakRepository.deleteByDossier_Id(dossier.getId());
+        }
     }
 
     private MarriageTypeEntity huwelijkstype(long id) {

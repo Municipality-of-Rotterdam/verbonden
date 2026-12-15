@@ -38,6 +38,10 @@ public interface MarriageIntakeService {
 
     UUID create(CreateDossierDto dto);
 
+    /**
+     * Wijzigt het soort registratie en de ceremonie. Bij een andere ceremonie vervallen de datum, de getuigen, het
+     * aantal bezoekers en de extra's: die vult de burger opnieuw in.
+     */
     void updateIntake(UUID dossierId, ChangeIntakeDto dto);
 
     List<BeschikbareLocatieDto> findBeschikbareLocaties(UUID dossierId);
