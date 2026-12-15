@@ -16,6 +16,7 @@ import org.apache.wicket.markup.html.form.CheckBox;
 import org.apache.wicket.markup.html.form.TextField;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
 import org.apache.wicket.util.tester.FormTester;
+import org.apache.wicket.util.tester.TagTester;
 import org.apache.wicket.util.visit.IVisit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -153,6 +154,20 @@ class ExtrasPageTest extends BaseWicketTest {
         assertThat(tester.getLastResponseAsString())
                 .contains("Dat zijn er minimaal 6 en maximaal 16. U, uw partner, de getuigen en eventueel de tolk tellen mee.")
                 .doesNotContain("{0}");
+    }
+
+    @Test
+    @WithMockUser(username = "999990020")
+    void aantalBezoekersIsTekstveldMetNumeriekToetsenbordZonderStepper() {
+        UUID dossierId = marriageIntakeService.create(
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.MIDDELGROOT), null,
+                        new BurgerServiceNummer("999990020")));
+
+        tester.startPage(ExtrasPage.class, new PageParameters().add("dossierId", dossierId.toString()));
+
+        TagTester veld = TagTester.createTagByAttribute(tester.getLastResponseAsString(), "inputmode", "numeric");
+        assertThat(veld).isNotNull();
+        assertThat(veld.getAttribute("type")).isEqualTo("text");
     }
 
     @ParameterizedTest

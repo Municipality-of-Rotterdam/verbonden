@@ -143,11 +143,13 @@ public class ExtrasPage extends IntakeBasePage {
             RdFormFieldTextInput<Integer> aantalBezoekersVeld = new RdFormFieldTextInput<>("aantalBezoekersInput",
                     LambdaModel.of(model, ExtrasFormDto::getAantalBezoekers, ExtrasFormDto::setAantalBezoekers),
                     new ResourceModel("extras.bezoekers.label"));
-            aantalBezoekersVeld.setHtmlInputType("number").setModelType(Integer.class);
+            // Een tekstveld met numeriek toetsenbord, zodat de browser geen stepper toont
+            aantalBezoekersVeld.setHtmlInputType("text").setModelType(Integer.class);
             aantalBezoekersVeld.setVisible(ceremonieSoort != CeremonieSoort.KLEIN);
             aantalBezoekersVeld.setOutputMarkupId(true);
             aantalBezoekersVeld.withTextInput((rdTextInput, _) -> {
                 rdTextInput.setRequired(true);
+                rdTextInput.add(AttributeModifier.replace("inputmode", "numeric"));
                 rdTextInput.add(RangeValidator.range(ceremonieSoort.getMinAantalBezoekers(), ceremonieSoort.getMaxAantalBezoekers()));
                 rdTextInput.add(new AjaxFormComponentUpdatingBehavior("change") {
                     @Override
