@@ -39,6 +39,7 @@ import org.apache.wicket.util.file.File;
 import org.apache.wicket.util.tester.FormTester;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
 import org.jsoup.Jsoup;
+import org.jsoup.nodes.Element;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -133,6 +134,38 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
                 .contains("class=\"ams-dialog\"")
                 .contains("rd-bijlage-upload")
                 .contains("Bijlage toevoegen");
+    }
+
+    @Test
+    void detailPagina_conceptDossier_toontWatErNogOntbreektMetLinksOmHetInTeVullen() {
+        UUID dossierId = testData.maakConceptDossier();
+
+        tester.startPage(DossierDetailPage.class, DossierBeheerBasePage.parametersVoor(dossierId));
+
+        assertThat(tester.getLastResponseAsString())
+                .contains("Dit ontbreekt nog:")
+                .contains("De datum en tijd zijn nog niet gekozen.")
+                .contains("Partner 2 is nog niet aan het dossier gekoppeld.")
+                .contains("Nog niet beide partners hebben hun achternaam gekozen.")
+                .contains("De gegevens van de getuigen zijn nog niet compleet.")
+                .doesNotContain("De taal van de ceremonie is nog niet gekozen.")
+                .doesNotContain("De trouwlocatie is nog niet gekozen.");
+
+        Element ontbrekend = Jsoup.parse(tester.getLastResponseAsString()).selectFirst("p:contains(Dit ontbreekt nog) + ul");
+        assertThat(ontbrekend).isNotNull();
+        assertThat(ontbrekend.select("a").eachAttr("href"))
+                .anySatisfy(href -> assertThat(href).endsWith(dossierId + "/datum"))
+                .anySatisfy(href -> assertThat(href).endsWith(dossierId + "/getuigen"))
+                .anySatisfy(href -> assertThat(href).contains("tab=partners"));
+    }
+
+    @Test
+    void detailPagina_compleetDossier_toontGeenOntbrekendeOnderdelen() {
+        UUID dossierId = testData.maakCompleetDossier();
+
+        tester.startPage(DossierDetailPage.class, DossierBeheerBasePage.parametersVoor(dossierId));
+
+        assertThat(tester.getLastResponseAsString()).doesNotContain("Dit ontbreekt nog:");
     }
 
     @Test

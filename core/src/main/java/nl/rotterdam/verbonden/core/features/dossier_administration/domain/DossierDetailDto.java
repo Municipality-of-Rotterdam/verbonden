@@ -5,6 +5,7 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.domain.AanmaakKanaal
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieTaal;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.OntbrekendOnderdeel;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieType;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.VrijeTrouwlocatieDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SidebarExtraItemDto;
@@ -21,7 +22,8 @@ import java.util.UUID;
  * @param aangemaaktDoor de medewerker die het dossier aanmaakte, of {@code null} bij {@link AanmaakKanaal#ONLINE}
  * @param extras         de gekozen extra's met hun prijs, voor de weergave
  * @param extraKeuzes    dezelfde keuzes, als uitgangspunt om ze te wijzigen
- * @param compleet       of alles is ingevuld wat nodig is om het dossier in te dienen
+ * @param ontbrekendeOnderdelen wat nog ingevuld moet worden voordat het dossier ingediend kan worden; leeg als het
+ *                       dossier compleet is
  * @param betalingen     alle online betaalpogingen, oudste eerst
  * @param betaalmutaties bedragen die na het indienen nog betaald moeten worden of zijn
  * @param teVeelBetaald  hoeveel er meer betaald of te betalen is dan het dossier nu kost, bijvoorbeeld na het
@@ -49,10 +51,15 @@ public record DossierDetailDto(
         List<SidebarExtraItemDto> extras,
         ChangeExtrasDto extraKeuzes,
         Bedrag totaalPrijs,
-        boolean compleet,
+        List<OntbrekendOnderdeel> ontbrekendeOnderdelen,
         List<ListDossierBestandDto> bestanden,
         List<ListBetalingDto> betalingen,
         List<ListBetaalmutatieDto> betaalmutaties,
         Bedrag teVeelBetaald
 ) implements Serializable {
+
+    /** Of alles is ingevuld wat nodig is om het dossier in te dienen. */
+    public boolean compleet() {
+        return ontbrekendeOnderdelen.isEmpty();
+    }
 }

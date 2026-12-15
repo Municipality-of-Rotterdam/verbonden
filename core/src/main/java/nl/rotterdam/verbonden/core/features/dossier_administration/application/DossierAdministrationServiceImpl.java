@@ -236,7 +236,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
                 samenvatting.extras(),
                 extraKeuzes,
                 samenvatting.totalPrijs(),
-                samenvatting.compleet(),
+                samenvatting.ontbrekendeOnderdelen(),
                 dossierBestandRepository.findOverzichtByDossierId(dossier.getId()),
                 betalingAdministrationService.findByDossierId(dossierId),
                 betaalmutaties(dossier),
