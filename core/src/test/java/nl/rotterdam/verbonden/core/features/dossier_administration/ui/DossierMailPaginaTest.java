@@ -14,10 +14,13 @@ import org.apache.wicket.util.tester.FormTester;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.transaction.annotation.Transactional;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Element;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -96,6 +99,13 @@ class DossierMailPaginaTest extends BaseWicketTest {
         assertThat(tester.getLastResponseAsString())
                 .contains("w-100", "Pas de adressen zo nodig aan. U kunt maximaal 10 e-mailadressen invullen; scheid deze met een komma.")
                 .contains("value=\"partner1@example.com, partner2@example.com\"");
+        var document = Jsoup.parse(tester.getLastResponseAsString());
+        List<Element> velden = List.of(
+                document.selectFirst("input[value='partner1@example.com, partner2@example.com']"),
+                document.selectFirst("input[value='Informatie over uw voorgenomen huwelijk (" + dossiernummer + ")']"),
+                document.selectFirst("textarea"));
+        assertThat(velden).allSatisfy(veld ->
+                assertThat(veld.parents()).anyMatch(ouder -> ouder.hasClass("w-100")));
         assertPaginaSerialiseerbaar();
 
         FormTester form = formTester("mailForm");
