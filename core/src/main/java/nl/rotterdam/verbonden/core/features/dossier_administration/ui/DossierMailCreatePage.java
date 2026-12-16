@@ -94,6 +94,7 @@ public class DossierMailCreatePage extends DossierBeheerBasePage {
                             LambdaModel.of(getModel(), DossierMailFormDto::getOntvangers, DossierMailFormDto::setOntvangers),
                             new ResourceModel("mail.opstellen.ontvangers.label"),
                             new ResourceModel("mail.opstellen.ontvangers.help"))
+                            .add(AttributeModifier.append("class", "w-100"))
                             .setRequired(true)
                             .withTextInput((input, field) -> input.add(
                                     AttributeModifier.append("class", "w-100"),
@@ -102,6 +103,7 @@ public class DossierMailCreatePage extends DossierBeheerBasePage {
                     new RdFormFieldTextInput<>("onderwerp",
                             LambdaModel.of(getModel(), DossierMailFormDto::getOnderwerp, DossierMailFormDto::setOnderwerp),
                             new ResourceModel("mail.opstellen.onderwerp.label"))
+                            .add(AttributeModifier.append("class", "w-100"))
                             .setRequired(true)
                             .withTextInput((input, field) -> input.add(
                                     AttributeModifier.append("class", "w-100"),
@@ -109,6 +111,7 @@ public class DossierMailCreatePage extends DossierBeheerBasePage {
                     new RdFormFieldTextArea<>("inhoud",
                             LambdaModel.of(getModel(), DossierMailFormDto::getInhoud, DossierMailFormDto::setInhoud),
                             new ResourceModel("mail.opstellen.bericht.label"))
+                            .add(AttributeModifier.append("class", "w-100"))
                             .setRequired(true)
                             .withTextArea((input, field) -> {
                                 input.add(StringValidator.maximumLength(100_000));
