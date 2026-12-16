@@ -173,7 +173,7 @@ class DeDagPageTest extends BaseWicketTest {
         String html = tester.getLastResponseAsString();
         assertThat(html)
                 .contains("<img")
-                .contains("src=\"/assets/tuinzaal.jpg\"")
+                .contains("src=\"" + tester.getRequest().getContextPath() + "/assets/tuinzaal.jpg\"")
                 .contains("<strong>mooie</strong>")
                 .contains("href=\"https://example.test/tuinzaal\"")
                 .contains("Meer informatie over deze locatie")

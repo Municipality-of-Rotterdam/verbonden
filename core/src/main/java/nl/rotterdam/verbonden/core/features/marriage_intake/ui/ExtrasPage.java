@@ -251,7 +251,7 @@ public class ExtrasPage extends IntakeBasePage {
 
                     if (trouwboekje.afbeelding() != null && !trouwboekje.afbeelding().isBlank()) {
                         keuzeItem.add(new WebMarkupContainer("afbeelding")
-                                .add(AttributeModifier.replace("src", trouwboekje.afbeelding())));
+                                .add(AttributeModifier.replace("src", opgeslagenUrl(trouwboekje.afbeelding()))));
                     } else {
                         keuzeItem.add(new WebMarkupContainer("afbeelding").setVisible(false));
                     }

@@ -1,8 +1,6 @@
 package nl.rotterdam.verbonden.core.features.marriage_intake.ui;
 
 import nl.rotterdam.verbonden.core.burger_common.BurgerBasePage;
-import nl.rotterdam.verbonden.core.burger_common.MijnLoketBreadcrumbPanel;
-import nl.rotterdam.verbonden.core.burger_common.MijnLoketBreadcrumbPanel.Kruimel;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierAccessOutcome;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierSamenvattingDto;
@@ -24,7 +22,6 @@ import org.apache.wicket.model.IModel;
 import org.apache.wicket.model.LoadableDetachableModel;
 import org.apache.wicket.model.Model;
 import org.apache.wicket.model.ResourceModel;
-import org.apache.wicket.request.mapper.parameter.PageParameters;
 import org.apache.wicket.request.resource.PackageResourceReference;
 import org.apache.wicket.spring.injection.annot.SpringBean;
 
@@ -140,10 +137,6 @@ public abstract class IntakeBasePage extends BurgerBasePage {
         if (ingediend && !isToegestaanNaIndienen()) {
             throw new RestartResponseException(AanvraagStatusPage.class, makeDossierPageParameters(dossierId));
         }
-
-        pageBody.add(new MijnLoketBreadcrumbPanel("breadcrumb", List.of(
-                new Kruimel(getString("intake.breadcrumb.mijndag"), MarriageIntakePage.class,
-                        dossierId != null ? makeDossierPageParameters(dossierId) : new PageParameters()))));
 
         RdAlert wrongDossierAlert = new RdAlert("wrongDossierAlert",
                 new ResourceModel("intake.alert.wrong.dossier"), RdAlertType.WARNING);

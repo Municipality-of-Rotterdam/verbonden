@@ -117,18 +117,18 @@ class DatumKiezenPageTest extends BaseWicketTest {
         assertThat(response).doesNotContain("el.options");
     }
 
+    /** Geen breadcrumb meer en dus ook geen link naar Mijn Loket; alleen de Terug-link blijft. */
     @Test
     @WithMockUser(username = "999990019", roles = "BURGER")
-    void breadcrumbLinktNaarGemounteMijnDagEnDeDagPagina() {
+    void toontGeenBreadcrumb() {
         UUID dossierId = maakDossier(CeremonieSoort.KLEIN);
 
         tester.startPage(DatumKiezenPage.class, dossierParams(dossierId));
 
         String response = tester.getLastResponseAsString();
-        // DatumKiezenPage hangt onder /mijn-dag/{dossierId}/de-dag/datum-kiezen
-        assertThat(response).contains("href=\"../../" + dossierId + "\"><span>Uw ceremonie</span>");
-        assertThat(response).contains("href=\"../de-dag\"><span>Uw ceremonie plannen</span>");
-        assertThat(response).doesNotContain("bookmarkable");
+        assertThat(response).doesNotContain("utrecht-breadcrumb-nav");
+        assertThat(response).doesNotContain("Mijn Loket");
+        assertThat(response).contains("href=\"../de-dag\"");
     }
 
     @Test
@@ -292,8 +292,8 @@ class DatumKiezenPageTest extends BaseWicketTest {
         tester.startPage(DatumKiezenPage.class, dossierParams(anderDossierId));
 
         tester.assertRenderedPage(DeDagPage.class);
-        // The links on the page point to the citizen's own dossier
-        assertThat(tester.getLastResponseAsString()).contains(eigenDossierId.toString());
+        // De pagina toont het eigen dossier van de burger
+        assertThat(((DeDagPage) tester.getLastRenderedPage()).dossierId).isEqualTo(eigenDossierId);
         tester.assertContains("Daarom ziet u nu uw eigen aanvraag");
     }
 

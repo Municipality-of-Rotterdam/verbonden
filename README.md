@@ -110,7 +110,7 @@ Installeer eerst de modules (o.a. `core`) in je lokale Maven-repository, en star
 Doe de eerste stap opnieuw na wijzigingen in `core` of `remote-local`; `spring-boot:run` gebruikt de geïnstalleerde
 versie van die modules. (Met `-am` probeert Maven ook de parent-module te starten, en dat mislukt.)
 
-De applicatie is daarna bereikbaar op <http://localhost:8080>.
+De applicatie draait onder het context path `/verbonden` en is daarna bereikbaar op <http://localhost:8080/verbonden/>.
 
 Draait er al een instantie op poort 8080, start dan een tweede op een andere poort:
 
@@ -120,7 +120,7 @@ Draait er al een instantie op poort 8080, start dan een tweede op een andere poo
 
 ### 3. Beheerderssectie
 
-De beheerpagina's zijn bereikbaar via <http://localhost:8080/beheer>.
+De beheerpagina's zijn bereikbaar via <http://localhost:8080/verbonden/beheer>.
 Je wordt doorgestuurd naar het inlogscherm.
 
 Standaard inloggegevens voor lokaal gebruik (geconfigureerd in `application.properties`):
@@ -141,31 +141,22 @@ beheer.gebruikers=beheerder:rotterdam
 
 ### 4. Burgerpagina's
 
-Open <http://localhost:8080/> zonder in te loggen. Je komt dan op de mock-DigiD-pagina (`/inloggen`, uit
+Open <http://localhost:8080/verbonden/> zonder in te loggen. Je komt dan op de mock-DigiD-pagina (`/verbonden/inloggen`, uit
 `remote-local`). Kies daar een testpersoon om als burger in te loggen.
 
 Je bent steeds als één gebruiker ingelogd. Na inloggen als beheerder geeft een burgerpagina 403 (en
-andersom). Wissel van gebruiker door eerst uit te loggen via `/uitloggen` (burger) of `/logout` (beheer).
+andersom). Wissel van gebruiker door eerst uit te loggen via `/verbonden/uitloggen` (burger) of `/verbonden/logout` (beheer).
 
 ### Uitloggen
 
 De Uitloggen-links op beheer- en burgerpagina's zijn verplicht in te stellen; `core` heeft
 geen standaardwaarde, zodat een applicatie die ze vergeet niet opstart. Lokaal wijzen ze naar
-de logout-endpoints van Spring Security. In productie kan dit een URL zijn die de infra
+de logout-endpoints van Spring Security. Het zijn absolute paden, dus inclusief het context path. In productie kan dit een URL zijn die de infra
 afvangt, bijvoorbeeld om ook bij de OIDC-provider uit te loggen.
 
 ```properties
-verbonden.logout.beheer-url=/logout
-verbonden.logout.burger-url=/uitloggen
-```
-
-### Mijn Loket
-
-De breadcrumb op burgerpagina's begint met een link naar Mijn Loket. Standaard is dat
-`/mijnloket`; met een volledige URL kan Mijn Loket ook op een andere host staan.
-
-```properties
-verbonden.mijn-loket-url=https://loket.amsterdam.nl/jouwloket
+verbonden.logout.beheer-url=/verbonden/logout
+verbonden.logout.burger-url=/verbonden/uitloggen
 ```
 
 ## Bouwen en testen

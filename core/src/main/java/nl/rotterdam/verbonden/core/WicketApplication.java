@@ -96,7 +96,6 @@ public class WicketApplication extends WicketBootStandardWebApplication {
     private final ObjectProvider<AdapterPageMount> adapterPageMounts;
     private final String beheerLogoutUrl;
     private final String burgerLogoutUrl;
-    private final String mijnLoketUrl;
     static final Locale NEDERLANDS = Locale.forLanguageTag("nl-NL");
 
     private final ObjectProvider<WicketSessionFactory> sessionFactoryProvider;
@@ -106,14 +105,12 @@ public class WicketApplication extends WicketBootStandardWebApplication {
                              ObjectProvider<AdapterPageMount> adapterPageMounts,
                              @Value("${verbonden.logout.beheer-url}") String beheerLogoutUrl,
                              @Value("${verbonden.logout.burger-url}") String burgerLogoutUrl,
-                             @Value("${verbonden.mijn-loket-url:/mijnloket}") String mijnLoketUrl,
                              ObjectProvider<WicketSessionFactory> sessionFactoryProvider,
                              CurrentUserProvider currentUserProvider) {
         this.burgerLoginPageMounts = burgerLoginPageMounts;
         this.adapterPageMounts = adapterPageMounts;
         this.beheerLogoutUrl = beheerLogoutUrl;
         this.burgerLogoutUrl = burgerLogoutUrl;
-        this.mijnLoketUrl = mijnLoketUrl;
         this.sessionFactoryProvider = sessionFactoryProvider;
         this.currentUserProvider = currentUserProvider;
     }
@@ -130,15 +127,6 @@ public class WicketApplication extends WicketBootStandardWebApplication {
     /** URL van de Uitloggen-link op burgerpagina's ({@code verbonden.logout.burger-url}). */
     public String getBurgerLogoutUrl() {
         return burgerLogoutUrl;
-    }
-
-    /**
-     * URL van Mijn Loket, het eerste item van de breadcrumb op burgerpagina's
-     * ({@code verbonden.mijn-loket-url}, standaard {@code /mijnloket}). Kan ook op een andere host staan,
-     * bijvoorbeeld {@code https://loket.amsterdam.nl/jouwloket}.
-     */
-    public String getMijnLoketUrl() {
-        return mijnLoketUrl;
     }
 
     @Override
