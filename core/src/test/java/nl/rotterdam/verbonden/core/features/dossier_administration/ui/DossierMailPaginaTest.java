@@ -97,7 +97,8 @@ class DossierMailPaginaTest extends BaseWicketTest {
                         "U kunt maximaal 10 bestanden kiezen. Samen mogen ze niet groter zijn dan 20 MB.",
                         "Onderwerp", "Bericht", "Bijlagen", "Terug naar dossier");
         assertThat(tester.getLastResponseAsString())
-                .contains("w-100", "Pas de adressen zo nodig aan. U kunt maximaal 10 e-mailadressen invullen; scheid deze met een komma.")
+                .contains("dossier-mail-create-form", "DossierMailCreatePage-ver-",
+                        "Pas de adressen zo nodig aan. U kunt maximaal 10 e-mailadressen invullen; scheid deze met een komma.")
                 .contains("value=\"partner1@example.com, partner2@example.com\"");
         var document = Jsoup.parse(tester.getLastResponseAsString());
         List<Element> velden = List.of(
