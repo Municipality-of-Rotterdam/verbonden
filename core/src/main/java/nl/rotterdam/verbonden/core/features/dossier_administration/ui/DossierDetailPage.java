@@ -24,6 +24,7 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.domain.Detail
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DetailPartnerDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierBestandDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierBestandType;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.IndienenZonderBetalingNietMogelijkException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierBijlageType;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListBetaalmutatieDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierBestandDto;
@@ -105,6 +106,11 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                 new WebMarkupContainer("nietCompleet")
                         .add(new OntbrekendeOnderdelenListView("ontbrekendeOnderdelen", dossier.ontbrekendeOnderdelen()))
                         .setVisible(dossier.status() == DossierStatus.CONCEPT && !dossier.compleet()),
+                new RdAlert("betalingNodig",
+                        Model.of("Er moet nog een betaling worden verwerkt. Zodra de betaling is gelukt, "
+                                + "wordt het dossier direct ingediend."),
+                        RdAlertType.INFO)
+                        .setVisible(dossier.status() == DossierStatus.CONCEPT && dossier.compleet() && kostGeld()),
                 new ActiesForm("actiesForm"),
 
                 new DossierTabbedPanel("tabs", dossierId, tabs, gekozenTab)
@@ -217,8 +223,11 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                             ? "Er is " + prijs(dossier.teVeelBetaald()) + " meer betaald of te betalen dan het dossier "
                               + "nu kost. Terugbetalen gaat buiten Verbonden om."
                             : ""), RdAlertType.WARNING).setVisible(dossier.teVeelBetaald() != null),
+                    new BookmarkablePageLink<>("baliebetalingVastleggen", BaliebetalingCreatePage.class,
+                            parametersVoor(dossierId))
+                            .setVisible(dossier.status() == DossierStatus.CONCEPT && dossier.compleet() && kostGeld()),
                     new BetalingenListView("betalingen", dossier.betalingen()),
-                    new Label("geenBetalingen", "Er zijn nog geen online betalingen.")
+                    new Label("geenBetalingen", "Er zijn nog geen betalingen.")
                             .setVisible(dossier.betalingen().isEmpty()),
 
                     new BookmarkablePageLink<>("betaalmutatieToevoegen", BetaalmutatieCreatePage.class,
@@ -502,11 +511,14 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                         naarDetailPagina(gekozenTab);
                     } catch (DossierNietCompleetException e) {
                         error("Het dossier is nog niet compleet.");
+                    } catch (IndienenZonderBetalingNietMogelijkException e) {
+                        error(e.getMessage());
                     }
                 }
             };
             indienen.setAppearance(RdButtonAppearance.PRIMARY_ACTION);
-            indienen.setVisible(dossier.status() == DossierStatus.CONCEPT && dossier.compleet());
+            // Kost het dossier geld, dan dient het in via de betaling (online of aan de balie)
+            indienen.setVisible(dossier.status() == DossierStatus.CONCEPT && dossier.compleet() && !kostGeld());
 
             RdButton accepteren = new RdButton("accepteren", Model.of("Accepteren")) {
                 @Override
@@ -610,8 +622,8 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                     new Label("bedrag", prijs(betaling.bedrag())),
                     new Label("status", BetalingAdministrationPage.statusLabel(betaling.status())),
                     new Label("afgerondOp", datumTijd(betaling.afgerondOp())),
-                    new Label("betaler", betaling.betalerBsn().getValue()),
-                    new Label("kenmerk", betaling.betalingskenmerk())
+                    new Label("betaler", betaling.betaaldDoor()),
+                    new Label("kenmerk", betaling.betalingskenmerk() != null ? betaling.betalingskenmerk() : "-")
             );
         }
     }
@@ -648,6 +660,10 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                     new Label("status", mutatie.betaald() ? "Betaald" : "Te betalen"),
                     new Label("aangemaakt", mutatie.aangemaaktDoor() + ", " + datumTijd(mutatie.aangemaaktOp())
                             + (mutatie.prijswijziging() ? " (prijswijziging)" : "")),
+                    new BookmarkablePageLink<>("aanDeBalieBetaald", BaliebetalingCreatePage.class,
+                            BaliebetalingCreatePage.parametersVoorMutatie(dossierId, mutatie.id()))
+                            .setVisible(!mutatie.betaald()
+                                    && DossierStatus.BETAALMUTATIES_MOGELIJK.contains(dossier.status())),
                     verwijderForm
             );
         }
@@ -669,12 +685,18 @@ public class DossierDetailPage extends DossierBeheerBasePage {
             RdButton verwijderen = new RdButton("verwijderen", Model.of("Verwijderen")) {
                 @Override
                 public void onSubmit() {
-                    dossierAdministrationService.deleteBestand(dossierId, bestand.id());
-                    naarDetailPagina(DossierTab.BESTANDEN);
+                    try {
+                        dossierAdministrationService.deleteBestand(dossierId, bestand.id());
+                        naarDetailPagina(DossierTab.BESTANDEN);
+                    } catch (BestandNietToegestaanException e) {
+                        error(e.getMessage());
+                    }
                 }
             };
             verwijderen.setAppearance(RdButtonAppearance.SECONDARY_ACTION);
             verwijderForm.add(verwijderen);
+            // Een betaalbewijs hoort bij een betaling aan de balie en blijft bewaard
+            verwijderForm.setVisible(bestand.bijlageType() != DossierBijlageType.BETAALBEWIJS);
 
             item.add(
                     download,
@@ -772,7 +794,9 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                     new RdFormFieldSelect<>("bijlageType",
                             LambdaModel.of(model, BijlageFormDto::getBijlageType, BijlageFormDto::setBijlageType),
                             Model.of("Type bijlage"),
-                            List.of(DossierBijlageType.values()),
+                            Arrays.stream(DossierBijlageType.values())
+                                    .filter(type -> type != DossierBijlageType.BETAALBEWIJS)
+                                    .toList(),
                             new LambdaChoiceRenderer<>(DossierBijlageType::getLabel, DossierBijlageType::name))
                             .setRequired(true),
                     new RdFormFieldTextInput<>("opmerking",
@@ -839,6 +863,11 @@ public class DossierDetailPage extends DossierBeheerBasePage {
 
     static String datumTijd(LocalDateTime datumTijd) {
         return datumTijd != null ? datumTijd.format(DATUM_TIJD) : "-";
+    }
+
+    /** Of het paar voor het dossier moet betalen. */
+    private boolean kostGeld() {
+        return dossier.totaalPrijs() != null && dossier.totaalPrijs().isPositive();
     }
 
     static String prijs(Bedrag prijs) {

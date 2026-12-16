@@ -24,7 +24,7 @@ import java.util.UUID;
  * @param extraKeuzes    dezelfde keuzes, als uitgangspunt om ze te wijzigen
  * @param ontbrekendeOnderdelen wat nog ingevuld moet worden voordat het dossier ingediend kan worden; leeg als het
  *                       dossier compleet is
- * @param betalingen     alle online betaalpogingen, oudste eerst
+ * @param betalingen     alle betaalpogingen, online en aan de balie, oudste eerst
  * @param betaalmutaties bedragen die na het indienen nog betaald moeten worden of zijn
  * @param teVeelBetaald  hoeveel er meer betaald of te betalen is dan het dossier nu kost, bijvoorbeeld na het
  *                       schrappen van een extra; {@code null} als dat niet zo is. Terugbetalen gaat buiten Verbonden om.

@@ -138,7 +138,7 @@ class BetalingenBeheerPaginaTest extends BaseWicketTest {
         tester.startPage(DossierDetailPage.class, kostenTabParameters(dossierId));
 
         tester.assertInvisible(pad("betaalmutatieToevoegen"));
-        tester.assertContains("Er zijn nog geen online betalingen.");
+        tester.assertContains("Er zijn nog geen betalingen.");
     }
 
     @Test

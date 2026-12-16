@@ -33,7 +33,7 @@ import java.util.Iterator;
 import java.util.List;
 
 /**
- * Alle online betalingen, nieuwste eerst, om de status te kunnen inzien. Crediteren valt buiten de applicatie.
+ * Alle betalingen, online en aan de balie, nieuwste eerst, om de status te kunnen inzien. Crediteren valt buiten de applicatie.
  */
 public class BetalingAdministrationPage extends AdministrationBasePage {
 
@@ -87,7 +87,9 @@ public class BetalingAdministrationPage extends AdministrationBasePage {
         kolommen.add(tekstKolom("Bedrag", betaling -> bedrag(betaling.bedrag())));
         kolommen.add(tekstKolom("Status", betaling -> statusLabel(betaling.status())));
         kolommen.add(tekstKolom("Afgerond op", betaling -> datumTijd(betaling.afgerondOp())));
-        kolommen.add(tekstKolom("Betalingskenmerk", ListBetalingDto::betalingskenmerk));
+        kolommen.add(tekstKolom("Betaald door", ListBetalingDto::betaaldDoor));
+        kolommen.add(tekstKolom("Betalingskenmerk",
+                betaling -> betaling.betalingskenmerk() != null ? betaling.betalingskenmerk() : "-"));
         kolommen.add(tekstKolom("Kenmerk betaalprovider",
                 betaling -> betaling.externeReferentie() != null ? betaling.externeReferentie() : "-"));
         return kolommen;
