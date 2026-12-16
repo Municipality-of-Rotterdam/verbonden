@@ -48,6 +48,15 @@ public class DossierMailCreatePage extends DossierBeheerBasePage {
         form.setOnderwerp("Informatie over uw voorgenomen "
                 + dossier.registratieType().getLabel().toLowerCase(Locale.ROOT)
                 + " (" + dossier.dossiernummer() + ")");
+        form.setInhoud("""
+                Met vriendelijke groet,
+
+                Afdeling Burgerzaken
+                Gemeente Rotterdam
+
+                PS: U kunt niet direct antwoorden op deze e-mail. Stuur uw e-mail naar kcc2@rotterdam.nl.
+                Zet in het onderwerp van uw e-mail uw dossiernummer.
+                """.stripTrailing());
         pageBody.add(
                 new Label("titel", "E-mail opstellen - dossier " + dossier.dossiernummer()),
                 new BookmarkablePageLink<>("terugLink", DossierDetailPage.class, parametersVoor(dossierId, DossierTab.COMMUNICATIE)),

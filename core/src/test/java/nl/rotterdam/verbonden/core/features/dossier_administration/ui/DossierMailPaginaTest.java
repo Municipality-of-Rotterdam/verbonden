@@ -84,6 +84,8 @@ class DossierMailPaginaTest extends BaseWicketTest {
         assertThat(tester.getLastResponseAsString())
                 .contains("partner1@example.com", "partner2@example.com")
                 .contains("value=\"Informatie over uw voorgenomen huwelijk (" + dossiernummer + ")\"")
+                .contains("Met vriendelijke groet,", "Afdeling Burgerzaken", "Gemeente Rotterdam",
+                        "kcc2@rotterdam.nl", "Zet in het onderwerp van uw e-mail uw dossiernummer.")
                 .contains("multiple=\"multiple\"");
         assertThat(tester.getLastResponseAsString())
                 .contains("dossier-mail-upload-ver-", "data-selected-files=\"gekozenBijlagen\"",
