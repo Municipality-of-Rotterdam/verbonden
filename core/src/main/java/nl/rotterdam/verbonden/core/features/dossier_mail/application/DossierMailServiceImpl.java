@@ -7,6 +7,7 @@ import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
 import nl.rotterdam.verbonden.core.config.MailConfig;
 import nl.rotterdam.verbonden.core.domain.Emailadres;
+import nl.rotterdam.verbonden.core.domain.EmailadresOngeldigException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierBestandType;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.InzageActie;
 import nl.rotterdam.verbonden.core.features.dossier_administration.repository.DossierInzageRepository;
@@ -79,6 +80,7 @@ class DossierMailServiceImpl implements DossierMailService {
     private static final String BEVESTIGING_TEMPLATE = "bevestiging-indiening.html";
     private static final int MAX_FOUTMELDING_LENGTE = 1000;
     private static final int MAX_BIJLAGEN = 10;
+    private static final int MAX_ONTVANGERS = 10;
     private static final int MAX_INHOUD_LENGTE = 100_000;
     private static final Pattern TITEL = Pattern.compile("<title>(.*?)</title>", Pattern.DOTALL | Pattern.CASE_INSENSITIVE);
 
@@ -139,15 +141,16 @@ class DossierMailServiceImpl implements DossierMailService {
         List<HandmatigeMailBijlageDto> bijlagen = valideerBijlagen(dto.bijlagen());
         HuwelijksDossierEntity dossier = dossierRepository.vergrendelOpUuid(dossierId)
                 .orElseThrow(() -> new IllegalArgumentException("Dossier niet gevonden: " + dossierId));
-        Set<String> ontvangers = dossierMailRepository.vergrendelPartnerEmailadressen(dossier.getId()).stream()
+        Set<String> partnerEmailadressen = dossierMailRepository.vergrendelPartnerEmailadressen(dossier.getId()).stream()
                 .filter(Objects::nonNull)
                 .collect(Collectors.toCollection(LinkedHashSet::new));
-        if (ontvangers.isEmpty()) {
+        if (partnerEmailadressen.isEmpty()) {
             throw new IllegalArgumentException("Geen van de partners heeft een e-mailadres.");
         }
-        if (!ontvangers.equals(new LinkedHashSet<>(dto.ontvangers()))) {
+        if (!partnerEmailadressen.equals(new LinkedHashSet<>(dto.verwachteOntvangers()))) {
             throw new IllegalArgumentException("De e-mailadressen zijn gewijzigd. Open het formulier opnieuw en controleer de ontvangers.");
         }
+        Set<String> ontvangers = valideerOntvangers(dto.ontvangers());
         String html = "<div style=\"white-space: pre-wrap\">" + HtmlUtils.htmlEscape(dto.inhoud()) + "</div>";
         LocalDateTime nu = LocalDateTime.now(clock);
         for (String ontvanger : ontvangers) {
@@ -160,6 +163,21 @@ class DossierMailServiceImpl implements DossierMailService {
         }
         dossierInzageRepository.save(new DossierInzageEntity(
                 dossierId, gebruiker.getUserId(), InzageActie.EMAIL_AANGEBODEN, nu));
+    }
+
+    private static Set<String> valideerOntvangers(List<String> ontvangers) {
+        if (ontvangers == null || ontvangers.isEmpty() || ontvangers.size() > MAX_ONTVANGERS) {
+            throw new IllegalArgumentException("Voer één tot 10 geldige e-mailadressen in.");
+        }
+        Set<String> resultaat = new LinkedHashSet<>();
+        for (String ontvanger : ontvangers) {
+            try {
+                resultaat.add(new Emailadres(ontvanger).getValue());
+            } catch (EmailadresOngeldigException e) {
+                throw new IllegalArgumentException("Voer één tot 10 geldige e-mailadressen in.");
+            }
+        }
+        return resultaat;
     }
 
     private static List<HandmatigeMailBijlageDto> valideerBijlagen(List<HandmatigeMailBijlageDto> bijlagen) {

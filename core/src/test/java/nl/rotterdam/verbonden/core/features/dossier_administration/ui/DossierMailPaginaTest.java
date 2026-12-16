@@ -93,6 +93,9 @@ class DossierMailPaginaTest extends BaseWicketTest {
                         "data-remove-label=\"Verwijderen\"", "data-remove-aria-label=\"Verwijder {0}\"",
                         "U kunt maximaal 10 bestanden kiezen. Samen mogen ze niet groter zijn dan 20 MB.",
                         "Onderwerp", "Bericht", "Bijlagen", "Terug naar dossier");
+        assertThat(tester.getLastResponseAsString())
+                .contains("w-100", "Pas de adressen zo nodig aan. U kunt maximaal 10 e-mailadressen invullen; scheid deze met een komma.")
+                .contains("value=\"partner1@example.com, partner2@example.com\"");
         assertPaginaSerialiseerbaar();
 
         FormTester form = formTester("mailForm");
@@ -108,6 +111,43 @@ class DossierMailPaginaTest extends BaseWicketTest {
                 .filter(m -> m.onderwerp().equals("Eigen onderwerp")).findFirst().orElseThrow();
         tester.startPage(DossierMailDetailPage.class, DossierMailDetailPage.parametersVoor(dossierId, mail.id()));
         assertThat(tester.getLastResponseAsString()).contains("Opgesteld door", "medewerker", "Een bericht.");
+    }
+
+    @Test
+    void mailOpstellen_ontvangersKunnenWordenAangepast() {
+        UUID dossierId = maakIngediendDossier();
+        tester.startPage(DossierMailCreatePage.class, DossierBeheerBasePage.parametersVoor(dossierId));
+
+        FormTester form = formTester("mailForm");
+        form.setValue(veld("mailForm", "ontvangers"), "aangepast@example.com");
+        form.setValue(veld("mailForm", "onderwerp"), "Aangepaste ontvanger");
+        form.setValue(veld("mailForm", "inhoud"), "Bericht aan aangepast adres.");
+        tester.addRequestHeader("sec-fetch-site", "same-origin");
+        form.submit(veld("mailForm", "versturen"));
+
+        tester.assertRenderedPage(DossierDetailPage.class);
+        assertThat(dossierAdministrationService.findMails(dossierId))
+                .filteredOn(mail -> mail.onderwerp().equals("Aangepaste ontvanger"))
+                .singleElement()
+                .satisfies(mail -> assertThat(mail.ontvanger()).isEqualTo("aangepast@example.com"));
+    }
+
+    @Test
+    void mailOpstellen_weigertOngeldigOntvangerAdres() {
+        UUID dossierId = maakIngediendDossier();
+        tester.startPage(DossierMailCreatePage.class, DossierBeheerBasePage.parametersVoor(dossierId));
+
+        FormTester form = formTester("mailForm");
+        form.setValue(veld("mailForm", "ontvangers"), "geen-emailadres");
+        form.setValue(veld("mailForm", "onderwerp"), "Ongeldige ontvanger");
+        form.setValue(veld("mailForm", "inhoud"), "Bericht.");
+        tester.addRequestHeader("sec-fetch-site", "same-origin");
+        form.submit(veld("mailForm", "versturen"));
+
+        tester.assertRenderedPage(DossierMailCreatePage.class);
+        tester.assertErrorMessages("Voer één tot 10 geldige e-mailadressen in.");
+        assertThat(dossierAdministrationService.findMails(dossierId))
+                .noneMatch(mail -> mail.onderwerp().equals("Ongeldige ontvanger"));
     }
 
     @Test

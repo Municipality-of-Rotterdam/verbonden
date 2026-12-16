@@ -21,8 +21,9 @@ public interface DossierMailService {
 
     /**
      * Plaatst een e-mail voor elke partner met een e-mailadres in de verzendwachtrij.
-     * De ingelogde medewerker en de bijlagen worden bij elke ontvanger vastgelegd. De opgegeven ontvangers moeten
-     * overeenkomen met de adressen die op het moment van aanbieden bij het dossier staan.
+     * De ingelogde medewerker en de bijlagen worden bij elke ontvanger vastgelegd. De opgegeven ontvangers mogen
+     * afwijken van de dossieradressen, maar die oorspronkelijke adressen moeten sinds het openen van het formulier
+     * ongewijzigd zijn gebleven.
      *
      * @throws IllegalArgumentException bij ongeldige invoer, een onbekend dossier of ontbrekende ontvangers
      * @throws org.springframework.security.access.AccessDeniedException als de gebruiker niet bevoegd is

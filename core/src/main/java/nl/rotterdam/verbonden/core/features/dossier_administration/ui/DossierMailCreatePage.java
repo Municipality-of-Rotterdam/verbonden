@@ -4,6 +4,8 @@ import nl.rotterdam.nl_design_system.wicket.components.button.RdButton;
 import nl.rotterdam.nl_design_system.wicket.components.form_field_text_input.RdFormFieldTextInput;
 import nl.rotterdam.nl_design_system.wicket.components.form_field_textarea.RdFormFieldTextArea;
 import nl.rotterdam.verbonden.core.administration_common.RdFormFieldFileUpload;
+import nl.rotterdam.verbonden.core.domain.Emailadres;
+import nl.rotterdam.verbonden.core.domain.EmailadresOngeldigException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierBestandType;
 import nl.rotterdam.verbonden.core.features.dossier_mail.application.DossierMailService;
 import nl.rotterdam.verbonden.core.features.dossier_mail.domain.CreateHandmatigeDossierMailDto;
@@ -47,6 +49,7 @@ public class DossierMailCreatePage extends DossierBeheerBasePage {
         List<String> ontvangers = partners.stream().map(PartnerGegevensDto::emailadres)
                 .filter(Objects::nonNull).map(email -> email.getValue()).distinct().toList();
         DossierMailFormDto form = new DossierMailFormDto();
+        form.setOntvangers(String.join(", ", ontvangers));
         form.setOnderwerp(new StringResourceModel("mail.opstellen.onderwerp", this)
                 .setParameters(dossier.registratieType().getLabel().toLowerCase(Locale.ROOT), dossier.dossiernummer())
                 .getObject());
@@ -58,10 +61,6 @@ public class DossierMailCreatePage extends DossierBeheerBasePage {
                         parametersVoor(dossierId, DossierTab.COMMUNICATIE))
                         .add(new Label("terugLabel", new ResourceModel("mail.opstellen.terug"))),
                 new FeedbackPanel("feedback"),
-                new Label("ontvangersLabel", new ResourceModel("mail.opstellen.ontvangers.label")),
-                new Label("ontvangers", ontvangers.isEmpty()
-                        ? new ResourceModel("mail.opstellen.ontvangers.geen")
-                        : Model.of(String.join(", ", ontvangers))),
                 new Label("geenOntvangers", new ResourceModel("mail.opstellen.geen.ontvangers"))
                         .setVisible(ontvangers.isEmpty()),
                 new CreateDossierMailForm("mailForm", form, ontvangers)
@@ -91,17 +90,29 @@ public class DossierMailCreatePage extends DossierBeheerBasePage {
         protected void onInitialize() {
             super.onInitialize();
             add(
+                    new RdFormFieldTextInput<>("ontvangers",
+                            LambdaModel.of(getModel(), DossierMailFormDto::getOntvangers, DossierMailFormDto::setOntvangers),
+                            new ResourceModel("mail.opstellen.ontvangers.label"),
+                            new ResourceModel("mail.opstellen.ontvangers.help"))
+                            .setRequired(true)
+                            .withTextInput((input, field) -> input.add(
+                                    AttributeModifier.append("class", "w-100"),
+                                    AttributeModifier.replace("maxlength", 2600),
+                                    StringValidator.maximumLength(2600))),
                     new RdFormFieldTextInput<>("onderwerp",
                             LambdaModel.of(getModel(), DossierMailFormDto::getOnderwerp, DossierMailFormDto::setOnderwerp),
                             new ResourceModel("mail.opstellen.onderwerp.label"))
                             .setRequired(true)
-                            .withTextInput((input, field) -> input.add(StringValidator.maximumLength(255))),
+                            .withTextInput((input, field) -> input.add(
+                                    AttributeModifier.append("class", "w-100"),
+                                    StringValidator.maximumLength(255))),
                     new RdFormFieldTextArea<>("inhoud",
                             LambdaModel.of(getModel(), DossierMailFormDto::getInhoud, DossierMailFormDto::setInhoud),
                             new ResourceModel("mail.opstellen.bericht.label"))
                             .setRequired(true)
                             .withTextArea((input, field) -> {
                                 input.add(StringValidator.maximumLength(100_000));
+                                input.add(AttributeModifier.append("class", "w-100"));
                                 input.add(AttributeModifier.replace("rows", 12));
                             }),
                     new RdFormFieldFileUpload("bijlagen", uploads, new ResourceModel("mail.opstellen.bijlagen.label"))
@@ -146,12 +157,23 @@ public class DossierMailCreatePage extends DossierBeheerBasePage {
                 return;
             }
             try {
+                List<String> ontvangers = List.of(getModelObject().getOntvangers().split(",", -1)).stream()
+                        .map(String::strip)
+                        .map(adres -> {
+                            try {
+                                return new Emailadres(adres).getValue();
+                            } catch (EmailadresOngeldigException e) {
+                                throw new IllegalArgumentException(getString("mail.opstellen.ontvangers.ongeldig"));
+                            }
+                        })
+                        .distinct()
+                        .toList();
                 List<HandmatigeMailBijlageDto> bijlagen = bestanden.stream()
                         .map(b -> new HandmatigeMailBijlageDto(b.getClientFileName(), b.getContentType(), b.getBytes()))
                         .toList();
                 dossierMailService.verstuurHandmatig(dossierId,
                         new CreateHandmatigeDossierMailDto(getModelObject().getOnderwerp(), getModelObject().getInhoud(),
-                                bijlagen, ontvangers));
+                                bijlagen, ontvangers, this.ontvangers));
                 getSession().info(getString("mail.opstellen.verzonden"));
                 naarDetailPagina(DossierTab.COMMUNICATIE);
             } catch (IllegalArgumentException e) {

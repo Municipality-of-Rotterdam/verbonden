@@ -6,6 +6,7 @@ public class DossierMailFormDto implements Serializable {
 
     private String onderwerp;
     private String inhoud;
+    private String ontvangers;
 
     public String getOnderwerp() {
         return onderwerp;
@@ -21,5 +22,13 @@ public class DossierMailFormDto implements Serializable {
 
     public void setInhoud(String inhoud) {
         this.inhoud = inhoud;
+    }
+
+    public String getOntvangers() {
+        return ontvangers;
+    }
+
+    public void setOntvangers(String ontvangers) {
+        this.ontvangers = ontvangers;
     }
 }
