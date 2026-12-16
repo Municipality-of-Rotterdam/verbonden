@@ -24,4 +24,9 @@ public interface DossierMailRepository extends JpaRepository<DossierMailEntity, 
     @Query("select m.id from DossierMailEntity m where m.status = :status and m.volgendePogingOp <= :tijdstip "
             + "order by m.volgendePogingOp, m.id")
     List<Long> findIdsKlaarVoorVerzending(DossierMailStatus status, LocalDateTime tijdstip);
+
+    /** Vergrendelt de contactgegevens tot de verzendopdrachten zijn vastgelegd. */
+    @Query(value = "select emailadres from dossier_partners where dossier_id = :dossierId order by id for update",
+            nativeQuery = true)
+    List<String> vergrendelPartnerEmailadressen(long dossierId);
 }

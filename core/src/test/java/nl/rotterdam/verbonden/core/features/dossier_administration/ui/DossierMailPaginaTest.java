@@ -10,10 +10,14 @@ import nl.rotterdam.verbonden.core.identity.Roles;
 import nl.rotterdam.verbonden.core.integration_test.BaseWicketTest;
 import nl.rotterdam.verbonden.core.integration_test.CompleetDossierTestData;
 import org.junit.jupiter.api.Test;
+import org.apache.wicket.util.tester.FormTester;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -58,6 +62,114 @@ class DossierMailPaginaTest extends BaseWicketTest {
                 DossierBeheerBasePage.parametersVoor(dossierId, DossierTab.COMMUNICATIE));
 
         assertThat(tester.getLastResponseAsString()).contains("Er zijn nog geen e-mails verstuurd.");
+        tester.assertVisible(pad("mailOpstellen"));
+    }
+
+    @Test
+    void mailOpstellen_zonderOntvangers_toontMeldingEnSchakeltVersturenUit() {
+        UUID dossierId = testData.maakConceptDossier();
+
+        tester.startPage(DossierMailCreatePage.class, DossierBeheerBasePage.parametersVoor(dossierId));
+
+        assertThat(tester.getLastResponseAsString()).contains("Er is geen e-mailadres bekend voor de partners");
+        tester.assertDisabled(pad("versturen"));
+        assertPaginaSerialiseerbaar();
+    }
+
+    @Test
+    void mailOpstellen_verstuurtAanPartnersEnToontMedewerkerInMaildetail() {
+        UUID dossierId = maakIngediendDossier();
+        tester.startPage(DossierMailCreatePage.class, DossierBeheerBasePage.parametersVoor(dossierId));
+        assertThat(tester.getLastResponseAsString())
+                .contains("partner1@example.com", "partner2@example.com")
+                .contains("Informatie met betrekking tot uw voorgenomen huwelijk")
+                .contains("multiple=\"multiple\"");
+        assertPaginaSerialiseerbaar();
+
+        FormTester form = formTester("mailForm");
+        form.setValue(veld("mailForm", "onderwerp"), "Eigen onderwerp");
+        form.setValue(veld("mailForm", "inhoud"), "Beste partners,\nEen bericht.");
+        tester.addRequestHeader("sec-fetch-site", "same-origin");
+        form.submit(veld("mailForm", "versturen"));
+
+        tester.assertRenderedPage(DossierDetailPage.class);
+        assertThat(tester.getLastResponseAsString()).contains("Eigen onderwerp", "partner1@example.com",
+                "partner2@example.com", "De e-mail staat klaar voor verzending.");
+        ListDossierMailDto mail = dossierAdministrationService.findMails(dossierId).stream()
+                .filter(m -> m.onderwerp().equals("Eigen onderwerp")).findFirst().orElseThrow();
+        tester.startPage(DossierMailDetailPage.class, DossierMailDetailPage.parametersVoor(dossierId, mail.id()));
+        assertThat(tester.getLastResponseAsString()).contains("Opgesteld door", "medewerker", "Een bericht.");
+    }
+
+    @Test
+    void mailOpstellen_vereistEenBericht() {
+        UUID dossierId = maakIngediendDossier();
+        tester.startPage(DossierMailCreatePage.class, DossierBeheerBasePage.parametersVoor(dossierId));
+
+        FormTester form = formTester("mailForm");
+        form.setValue(veld("mailForm", "onderwerp"), "Onderwerp");
+        form.setValue(veld("mailForm", "inhoud"), "");
+        tester.addRequestHeader("sec-fetch-site", "same-origin");
+        form.submit(veld("mailForm", "versturen"));
+
+        tester.assertRenderedPage(DossierMailCreatePage.class);
+        assertThat(tester.getLastResponseAsString()).contains("Bericht");
+        assertThat(dossierAdministrationService.findMails(dossierId)).noneMatch(m -> m.onderwerp().equals("Onderwerp"));
+    }
+
+    @Test
+    void mailOpstellen_metBijlage() throws IOException {
+        UUID dossierId = maakIngediendDossier();
+        Path bestand = Path.of("target", "mail-ui-bijlage.pdf");
+        Files.writeString(bestand, "%PDF-1.7 voorbeeld");
+        try {
+            tester.startPage(DossierMailCreatePage.class, DossierBeheerBasePage.parametersVoor(dossierId));
+            FormTester form = formTester("mailForm");
+            form.setValue(veld("mailForm", "onderwerp"), "Met bijlage");
+            form.setValue(veld("mailForm", "inhoud"), "Zie bijlage.");
+            form.setFile(veld("mailForm", "bijlagen"), new org.apache.wicket.util.file.File(bestand.toFile()), "application/pdf");
+            tester.addRequestHeader("sec-fetch-site", "same-origin");
+            form.submit(veld("mailForm", "versturen"));
+
+            tester.assertRenderedPage(DossierDetailPage.class);
+            assertThat(dossierAdministrationService.findMails(dossierId))
+                    .filteredOn(m -> m.onderwerp().equals("Met bijlage")).hasSize(2);
+        } finally {
+            Files.deleteIfExists(bestand);
+        }
+    }
+
+    @Test
+    void mailOpstellen_weigertGewijzigdeOntvangers() {
+        UUID dossierId = testData.maakConceptDossier();
+        long eersteVersie = marriageIntakeService.findPartnerGegevens(dossierId).getFirst().versie();
+        marriageIntakeService.slaContactGegevensOp(dossierId, 1, eersteVersie, null,
+                new Emailadres("partner1@example.com"));
+        tester.startPage(DossierMailCreatePage.class, DossierBeheerBasePage.parametersVoor(dossierId));
+
+        long versie = marriageIntakeService.findPartnerGegevens(dossierId).stream()
+                .filter(p -> p.volgorde() == 1).findFirst().orElseThrow().versie();
+        marriageIntakeService.slaContactGegevensOp(dossierId, 1, versie, null, new Emailadres("nieuw@example.com"));
+        FormTester form = formTester("mailForm");
+        form.setValue(veld("mailForm", "onderwerp"), "Vertrouwelijk");
+        form.setValue(veld("mailForm", "inhoud"), "Bericht");
+        tester.addRequestHeader("sec-fetch-site", "same-origin");
+        form.submit(veld("mailForm", "versturen"));
+
+        tester.assertRenderedPage(DossierMailCreatePage.class);
+        assertThat(dossierAdministrationService.findMails(dossierId))
+                .noneMatch(m -> m.onderwerp().equals("Vertrouwelijk"));
+        tester.assertErrorMessages("De e-mailadressen zijn gewijzigd. Open het formulier opnieuw en controleer de ontvangers.");
+    }
+
+    @Test
+    @WithMockUser(username = "planner", roles = Roles.PLANNER)
+    void planner_zietGeenLinkOmMailOpTeStellen() {
+        UUID dossierId = testData.maakConceptDossier();
+        tester.startPage(DossierDetailPage.class,
+                DossierBeheerBasePage.parametersVoor(dossierId, DossierTab.COMMUNICATIE));
+
+        tester.assertInvisible(pad("mailOpstellen"));
     }
 
     @Test

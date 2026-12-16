@@ -127,12 +127,25 @@ public enum DossierBestandType {
         }
         try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(inhoud))) {
             ZipEntry entry;
+            long uitgepakt = 0;
+            int onderdelen = 0;
+            byte[] buffer = new byte[8192];
             while ((entry = zip.getNextEntry()) != null) {
+                if (++onderdelen > 1000) {
+                    return false;
+                }
                 if (entry.getName().equals(onderdeel)) {
                     return true;
                 }
                 if (alleenAlsEerste) {
                     return false;
+                }
+                int gelezen;
+                while ((gelezen = zip.read(buffer)) != -1) {
+                    uitgepakt += gelezen;
+                    if (uitgepakt > MAX_GROOTTE) {
+                        return false;
+                    }
                 }
             }
             return false;

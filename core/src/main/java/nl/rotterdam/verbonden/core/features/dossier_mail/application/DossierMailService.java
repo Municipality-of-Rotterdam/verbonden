@@ -1,5 +1,7 @@
 package nl.rotterdam.verbonden.core.features.dossier_mail.application;
 
+import nl.rotterdam.verbonden.core.features.dossier_mail.domain.CreateHandmatigeDossierMailDto;
+
 import java.util.UUID;
 
 /**
@@ -16,6 +18,16 @@ public interface DossierMailService {
      * @throws IllegalArgumentException wanneer het dossier niet bestaat
      */
     void maakBevestigingsmail(UUID dossierId);
+
+    /**
+     * Plaatst een e-mail voor elke partner met een e-mailadres in de verzendwachtrij.
+     * De ingelogde medewerker en de bijlagen worden bij elke ontvanger vastgelegd. De opgegeven ontvangers moeten
+     * overeenkomen met de adressen die op het moment van aanbieden bij het dossier staan.
+     *
+     * @throws IllegalArgumentException bij ongeldige invoer, een onbekend dossier of ontbrekende ontvangers
+     * @throws org.springframework.security.access.AccessDeniedException als de gebruiker niet bevoegd is
+     */
+    void verstuurHandmatig(UUID dossierId, CreateHandmatigeDossierMailDto dto);
 
     /**
      * Verstuurt alle vastgelegde e-mails waarvan de volgende verzendpoging aan de beurt is. Een mislukte poging

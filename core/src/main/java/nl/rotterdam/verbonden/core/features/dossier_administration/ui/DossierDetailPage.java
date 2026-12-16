@@ -267,6 +267,8 @@ public class DossierDetailPage extends DossierBeheerBasePage {
             super.onInitialize();
             List<ListDossierMailDto> mails = dossierAdministrationService.findMails(dossierId);
             add(
+                    new BookmarkablePageLink<>("mailOpstellen", DossierMailCreatePage.class, parametersVoor(dossierId))
+                            .setVisible(magOpenen(DossierMailCreatePage.class)),
                     new MailsListView("mails", mails),
                     new Label("geenMails", "Er zijn nog geen e-mails verstuurd.").setVisible(mails.isEmpty())
             );

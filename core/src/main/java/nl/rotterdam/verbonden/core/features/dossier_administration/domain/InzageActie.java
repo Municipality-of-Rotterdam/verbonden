@@ -12,5 +12,11 @@ public enum InzageActie {
     BESTAND_GEDOWNLOAD,
 
     /** De inhoud van een aan de partners verstuurde e-mail bekeken. */
-    EMAIL_BEKEKEN
+    EMAIL_BEKEKEN,
+
+    /** Een medewerker heeft een e-mail voor de partners klaargezet. */
+    EMAIL_AANGEBODEN,
+
+    /** Een klaargezette e-mail is aan de mailserver aangeboden. */
+    EMAIL_VERSTUURD
 }

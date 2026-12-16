@@ -33,6 +33,7 @@ public class DossierMailDetailPage extends DossierBeheerBasePage {
 
                 new Label("onderwerp", mail.onderwerp()),
                 new Label("afzender", mail.afzender()),
+                new Label("medewerker", mail.medewerker() != null ? mail.medewerker() : "-"),
                 new Label("ontvanger", mail.ontvanger() != null ? mail.ontvanger() : "-"),
                 new Label("type", mail.type().getLabel()),
                 new Label("aangemaakt", datumTijd(mail.aangemaaktOp())),

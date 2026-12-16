@@ -781,6 +781,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
                 mail.getId(),
                 mail.getType(),
                 mail.getAfzender(),
+                mail.getMedewerker(),
                 mail.getOntvanger(),
                 mail.getOnderwerp(),
                 mail.getInhoud(),
