@@ -46,8 +46,8 @@ stap laat zien wat er betaald is en wat er nog openstaat:
 | De bank moet nog bevestigen | **Betaling in behandeling** — U heeft € 260,00 betaald. Uw bank moet de betaling van € 17,80 nog bevestigen. |
 | Laatste poging mislukt | **Betaling niet gelukt** — U heeft € 260,00 betaald. De betaling van € 17,80 is niet gelukt. U kunt het opnieuw proberen. |
 
-Is er nooit iets betaald en staat er niets open (een gratis aanvraag, of een aanvraag die aan de balie is
-afgerekend), dan staat deze stap er niet.
+Is er nooit iets betaald en staat er niets open (een gratis aanvraag), dan staat deze stap er niet. Een betaling
+aan de balie die een medewerker heeft vastgelegd, telt mee als betaald (zie [Betaling aan de balie](#betaling-aan-de-balie)).
 
 ### Later nog iets betalen
 
@@ -65,7 +65,8 @@ poging staan:
 - het dossier (met een link ernaartoe);
 - waarvoor betaald is ("Aanvraag" of de omschrijving van een betaalmutatie);
 - het bedrag en de status: wacht op uitslag, gelukt, of mislukt/afgebroken;
-- het betalingskenmerk en het kenmerk bij de betaalprovider.
+- wie er betaald heeft: de BSN van de partner, of "aan de balie" met de medewerker die de betaling vastlegde;
+- het betalingskenmerk en het kenmerk bij de betaalprovider (niet bij een betaling aan de balie).
 
 Een medewerker kan zoeken op het betalingskenmerk, op het kenmerk bij de betaalprovider of op het dossier-ID.
 Zo vindt hij een betaling die hij bij de betaalprovider of op een bankafschrift ziet snel terug, met het
@@ -91,6 +92,25 @@ Een betaalmutatie is een bedrag dat het paar na het indienen nog moet betalen. E
   een bedrag.
 
 Een betaalmutatie kan weer weg, zolang het paar er nog geen betaling voor heeft gestart.
+
+### Betaling aan de balie
+
+Betaalt het paar aan de balie, dan legt de medewerker dat vast in de dossierdetails, op het tabblad Kosten: de
+medewerker vinkt **Er is betaald** aan en voegt het **betaalbewijs** toe: een pdf of afbeelding (scan, foto of
+schermafdruk). Dat kan:
+
+- **voor de aanvraag**, bij een concept-dossier dat compleet is en iets kost (**Betaling aan de balie
+  vastleggen** bij Betalingen). Verbonden legt de totaalprijs vast als betaald en dient het dossier in, net als
+  na een gelukte online betaling;
+- **voor een betaalmutatie** die nog niet betaald is (**Aan de balie betaald** bij de mutatie). De mutatie staat
+  daarna op Betaald en het paar ziet hem niet meer bij "Te betalen".
+
+Loopt er nog een online betaling waarvan de uitslag niet binnen is, dan kan de betaling aan de balie niet worden
+vastgelegd, om dubbel betalen te voorkomen. Het betaalbewijs komt bij de bestanden van het dossier en kan daar
+niet worden verwijderd.
+
+Een concept-dossier dat geld kost, kan een medewerker niet met de knop **Indienen** indienen: het wordt ingediend
+via de betaling, online of aan de balie. **Indienen** staat er alleen bij een compleet dossier dat niets kost.
 
 Wordt een dossier na het indienen goedkoper (bijvoorbeeld een extra geschrapt), dan maakt Verbonden geen
 negatief bedrag aan. De dossierdetails tonen dan een waarschuwing: "Er is € … meer betaald of te betalen dan

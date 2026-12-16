@@ -9,7 +9,13 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BetalingStatu
 import nl.rotterdam.verbonden.core.persistence.BetaalmutatieEntity;
 import nl.rotterdam.verbonden.core.persistence.BetalingEntity;
 import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
+import nl.rotterdam.verbonden.core.domain.BijlageOpmerking;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.BaliebetalingNietMogelijkException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.BestandNietToegestaanException;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateBaliebetalingDto;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierBijlageType;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.IndienenZonderBetalingNietMogelijkException;
+import nl.rotterdam.verbonden.core.online_betalen.BetaalSoort;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ChangeCeremonieDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ChangeExtrasDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ChangePartnerDto;
@@ -317,6 +323,75 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
             throw new BetaalmutatieNietMogelijkException(
                     "Deze betaalmutatie kan niet meer weg: de burger heeft er al een betaling voor gestart.");
         }
+    }
+
+    @Override
+    @Transactional
+    public long createBaliebetaling(UUID dossierId, CreateBaliebetalingDto dto) {
+        HuwelijksDossierEntity dossier = getDossier(dossierId);
+        if (dossier.getStatus() != DossierStatus.CONCEPT) {
+            throw new BaliebetalingNietMogelijkException("De aanvraag is al ingediend.");
+        }
+        DossierSamenvattingDto samenvatting = marriageIntakeService.findByDossierId(dossierId);
+        if (!samenvatting.compleet()) {
+            throw new BaliebetalingNietMogelijkException(
+                    "Het dossier is nog niet compleet. Vul eerst aan wat ontbreekt.");
+        }
+        Bedrag bedrag = samenvatting.totalPrijs();
+        if (bedrag == null || !bedrag.isPositive()) {
+            throw new BaliebetalingNietMogelijkException(
+                    "Dit dossier kost niets. Het paar kan het zonder betalen indienen.");
+        }
+        if (dossier.getBetalingen().stream().anyMatch(betaling -> betaling.getSoort() == BetaalSoort.REGISTRATIE
+                && betaling.getStatus() == BetalingStatus.GESTART)) {
+            throw new BaliebetalingNietMogelijkException(
+                    "Er loopt nog een online betaling waarvan de uitslag niet binnen is.");
+        }
+        BetalingEntity betaling = dossier.registreerBaliebetaling(null, bedrag, medewerker(),
+                betaalbewijs(dossier, dto), LocalDateTime.now(clock));
+        dossierAdministrationRepository.flush();
+        marriageIntakeService.dienIn(dossierId);
+        return betaling.getId();
+    }
+
+    @Override
+    @Transactional
+    public long createBaliebetaling(UUID dossierId, long betaalmutatieId, CreateBaliebetalingDto dto) {
+        HuwelijksDossierEntity dossier = getDossier(dossierId);
+        if (!DossierStatus.BETAALMUTATIES_MOGELIJK.contains(dossier.getStatus())) {
+            throw new BaliebetalingNietMogelijkException(
+                    "Een betaalmutatie kan alleen bij een ingediend of geaccepteerd dossier.");
+        }
+        BetaalmutatieEntity mutatie = dossier.getBetaalmutaties().stream()
+                .filter(m -> m.getId() == betaalmutatieId)
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Betaalmutatie " + betaalmutatieId + " hoort niet bij dossier " + dossierId));
+        List<BetalingStatus> pogingen = dossier.getBetalingen().stream()
+                // Op id: getBetaalmutatie() kan een Hibernate-proxy zijn
+                .filter(betaling -> betaling.getBetaalmutatie() != null
+                        && betaling.getBetaalmutatie().getId().equals(mutatie.getId()))
+                .map(BetalingEntity::getStatus)
+                .toList();
+        if (pogingen.contains(BetalingStatus.GELUKT)) {
+            throw new BaliebetalingNietMogelijkException("Deze betaalmutatie is al betaald.");
+        }
+        if (pogingen.contains(BetalingStatus.GESTART)) {
+            throw new BaliebetalingNietMogelijkException(
+                    "Er loopt nog een online betaling voor deze betaalmutatie waarvan de uitslag niet binnen is.");
+        }
+        BetalingEntity betaling = dossier.registreerBaliebetaling(mutatie, mutatie.getBedrag(), medewerker(),
+                betaalbewijs(dossier, dto), LocalDateTime.now(clock));
+        dossierAdministrationRepository.flush();
+        return betaling.getId();
+    }
+
+    private DossierBestandEntity betaalbewijs(HuwelijksDossierEntity dossier, CreateBaliebetalingDto dto) {
+        if (dto.bestandsnaam() == null || dto.betaalbewijs() == null) {
+            throw new BestandNietToegestaanException("Voeg het betaalbewijs toe.");
+        }
+        return nieuwBestand(dossier, dto.bestandsnaam(), dto.betaalbewijs(), DossierBestandType.BETAALBEWIJS,
+                DossierBijlageType.BETAALBEWIJS, null);
     }
 
     @Override
@@ -639,6 +714,11 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
     @Override
     @Transactional
     public void dienIn(UUID dossierId) {
+        Bedrag totaalPrijs = marriageIntakeService.findByDossierId(dossierId).totalPrijs();
+        if (totaalPrijs != null && totaalPrijs.isPositive()) {
+            throw new IndienenZonderBetalingNietMogelijkException(
+                    "Dit dossier kost geld. Het wordt ingediend zodra het paar online betaalt, of leg een betaling aan de balie vast.");
+        }
         marriageIntakeService.dienIn(dossierId);
     }
 
@@ -676,27 +756,42 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
     @Transactional
     public long createBestand(UUID dossierId, CreateDossierBestandDto dto) {
         HuwelijksDossierEntity dossier = getDossier(dossierId);
-        String bestandsnaam = schoonBestandsnaamOp(dto.bestandsnaam());
-        DossierBestandType type = DossierBestandType.vanBestandsnaam(bestandsnaam)
+        if (dto.bijlageType() == DossierBijlageType.BETAALBEWIJS) {
+            throw new IllegalArgumentException("Een betaalbewijs komt bij het dossier via het vastleggen van een betaling aan de balie.");
+        }
+        return nieuwBestand(dossier, dto.bestandsnaam(), dto.inhoud(), DossierBestandType.alleTypes(),
+                dto.bijlageType(), dto.opmerking()).getId();
+    }
+
+    /**
+     * Controleert het bestand en slaat het op bij het dossier, namens de ingelogde medewerker.
+     *
+     * @param toegestaan de soorten bestanden die hier mogen
+     */
+    private DossierBestandEntity nieuwBestand(HuwelijksDossierEntity dossier, String bestandsnaam, byte[] inhoud,
+                                              Set<DossierBestandType> toegestaan, DossierBijlageType bijlageType,
+                                              BijlageOpmerking opmerking) {
+        String naam = schoonBestandsnaamOp(bestandsnaam);
+        DossierBestandType type = DossierBestandType.vanBestandsnaam(naam)
+                .filter(toegestaan::contains)
                 .orElseThrow(() -> new BestandNietToegestaanException("Dit soort bestand is niet toegestaan. Toegestaan zijn: "
-                        + String.join(", ", DossierBestandType.alleExtensies()) + "."));
-        if (dto.inhoud().length == 0) {
+                        + String.join(", ", DossierBestandType.extensies(toegestaan)) + "."));
+        if (inhoud.length == 0) {
             throw new BestandNietToegestaanException("Het bestand is leeg.");
         }
-        if (dto.inhoud().length > DossierBestandType.MAX_GROOTTE) {
+        if (inhoud.length > DossierBestandType.MAX_GROOTTE) {
             throw new BestandNietToegestaanException("Het bestand is groter dan "
                     + DossierBestandType.MAX_GROOTTE / (1024 * 1024) + " MB.");
         }
-        if (!type.heeftGeldigeInhoud(dto.inhoud())) {
+        if (!type.heeftGeldigeInhoud(inhoud)) {
             throw new BestandNietToegestaanException(
                     "De inhoud van het bestand past niet bij de extensie; het bestand is mogelijk beschadigd of hernoemd.");
         }
-        if (dto.bijlageType() == null) {
+        if (bijlageType == null) {
             throw new IllegalArgumentException("Selecteer een type bijlage.");
         }
-        DossierBestandEntity bestand = new DossierBestandEntity(dossier, bestandsnaam, type, dto.bijlageType(),
-                dto.opmerking(), dto.inhoud(), medewerker());
-        return dossierBestandRepository.save(bestand).getId();
+        return dossierBestandRepository.save(
+                new DossierBestandEntity(dossier, naam, type, bijlageType, opmerking, inhoud, medewerker()));
     }
 
     /**
@@ -725,7 +820,11 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
     @Override
     @Transactional
     public void deleteBestand(UUID dossierId, long bestandId) {
-        dossierBestandRepository.delete(getBestand(dossierId, bestandId));
+        DossierBestandEntity bestand = getBestand(dossierId, bestandId);
+        if (bestand.getBijlageType() == DossierBijlageType.BETAALBEWIJS) {
+            throw new BestandNietToegestaanException("Een betaalbewijs kan niet worden verwijderd.");
+        }
+        dossierBestandRepository.delete(bestand);
     }
 
     @Override
