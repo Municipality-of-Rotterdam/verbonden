@@ -52,6 +52,7 @@ import nl.rotterdam.verbonden.core.features.location_administration.ui.LocationC
 import nl.rotterdam.verbonden.core.features.location_administration.ui.LocationUpdatePage;
 import nl.rotterdam.verbonden.core.features.marriage_intake.ui.AanvraagStatusPage;
 import nl.rotterdam.verbonden.core.features.marriage_intake.ui.DatumKiezenPage;
+import nl.rotterdam.verbonden.core.features.marriage_intake.ui.LocatieKiezenPage;
 import nl.rotterdam.verbonden.core.features.marriage_intake.ui.DeDagPage;
 import nl.rotterdam.verbonden.core.features.marriage_intake.ui.DeGetuigenPage;
 import nl.rotterdam.verbonden.core.features.marriage_intake.ui.DossierUitnodigingPage;
@@ -229,6 +230,7 @@ public class WicketApplication extends WicketBootStandardWebApplication {
         mountPage("/mijn-dag/${dossierId}/uitnodiging", DossierUitnodigingPage.class);
         mountPage("/mijn-dag/${dossierId}/de-dag", DeDagPage.class);
         mountPage("/mijn-dag/${dossierId}/de-dag/datum-kiezen", DatumKiezenPage.class);
+        mountPage("/mijn-dag/${dossierId}/de-dag/locatie-kiezen", LocatieKiezenPage.class);
         mountPage("/mijn-dag/${dossierId}/jullie-gegevens", JullieGegevensPage.class);
         mountPage("/mijn-dag/${dossierId}/de-getuigen", DeGetuigenPage.class);
         mountPage("/mijn-dag/${dossierId}/extras", ExtrasPage.class);
