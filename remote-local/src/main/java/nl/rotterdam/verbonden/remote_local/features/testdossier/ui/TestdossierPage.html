@@ -1,0 +1,21 @@
+<wicket:extend>
+    <h1>Testdossier maken</h1>
+
+    <p>Alleen voor lokaal testen. Maakt een dossier met twee verzonnen testpersonen als partners. Bij een compleet
+        dossier zijn ook het eerste vrije tijdslot, de achternamen en de getuigen ingevuld.</p>
+
+    <div wicket:id="feedback"></div>
+
+    <form wicket:id="testdossierForm" class="d-flex flex-column gap-3">
+        <div wicket:id="huwelijkstype">
+            <select wicket:id="input"></select>
+        </div>
+        <div wicket:id="status">
+            <select wicket:id="input"></select>
+        </div>
+        <div wicket:id="internationaleAkte"></div>
+        <div>
+            <button wicket:id="maken" type="submit"></button>
+        </div>
+    </form>
+</wicket:extend>

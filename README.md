@@ -139,6 +139,13 @@ Extra beheerders kun je toevoegen via de eigenschap `beheer.gebruikers` in
 beheer.gebruikers=beheerder:rotterdam
 ```
 
+#### Testdossier maken
+
+Op <http://localhost:8080/beheer/testdossier> maak je in één stap een dossier om een beheerscherm mee te testen.
+Je kiest de ceremonie en de status (concept, compleet of ingediend), en of er een internationale akte bij moet.
+Met een internationale akte kost ook een gratis ceremonie geld. Als partners krijgt het dossier twee vrije
+testpersonen uit de mock-BRP (`MockTestpersonen` in `remote-local`). Deze pagina bestaat alleen in `remote-local`.
+
 ### 4. Burgerpagina's
 
 Open <http://localhost:8080/> zonder in te loggen. Je komt dan op de mock-DigiD-pagina (`/inloggen`, uit
