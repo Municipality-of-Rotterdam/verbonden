@@ -21,6 +21,8 @@ import org.apache.wicket.markup.html.link.BookmarkablePageLink;
 import org.apache.wicket.markup.html.panel.FeedbackPanel;
 import org.apache.wicket.model.LambdaModel;
 import org.apache.wicket.model.Model;
+import org.apache.wicket.model.ResourceModel;
+import org.apache.wicket.model.StringResourceModel;
 import org.apache.wicket.model.util.ListModel;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
 import org.apache.wicket.request.resource.PackageResourceReference;
@@ -45,24 +47,22 @@ public class DossierMailCreatePage extends DossierBeheerBasePage {
         List<String> ontvangers = partners.stream().map(PartnerGegevensDto::emailadres)
                 .filter(Objects::nonNull).map(email -> email.getValue()).distinct().toList();
         DossierMailFormDto form = new DossierMailFormDto();
-        form.setOnderwerp("Informatie over uw voorgenomen "
-                + dossier.registratieType().getLabel().toLowerCase(Locale.ROOT)
-                + " (" + dossier.dossiernummer() + ")");
-        form.setInhoud("""
-                Met vriendelijke groet,
-
-                Afdeling Burgerzaken
-                Gemeente Rotterdam
-
-                PS: U kunt niet direct antwoorden op deze e-mail. Stuur uw e-mail naar kcc2@rotterdam.nl.
-                Zet in het onderwerp van uw e-mail uw dossiernummer.
-                """.stripTrailing());
+        form.setOnderwerp(new StringResourceModel("mail.opstellen.onderwerp", this)
+                .setParameters(dossier.registratieType().getLabel().toLowerCase(Locale.ROOT), dossier.dossiernummer())
+                .getObject());
+        form.setInhoud(getString("mail.opstellen.inhoud.standaard"));
         pageBody.add(
-                new Label("titel", "E-mail opstellen - dossier " + dossier.dossiernummer()),
-                new BookmarkablePageLink<>("terugLink", DossierDetailPage.class, parametersVoor(dossierId, DossierTab.COMMUNICATIE)),
+                new Label("titel", new StringResourceModel("mail.opstellen.titel", this)
+                        .setParameters(dossier.dossiernummer())),
+                new BookmarkablePageLink<>("terugLink", DossierDetailPage.class,
+                        parametersVoor(dossierId, DossierTab.COMMUNICATIE))
+                        .add(new Label("terugLabel", new ResourceModel("mail.opstellen.terug"))),
                 new FeedbackPanel("feedback"),
-                new Label("ontvangers", ontvangers.isEmpty() ? "-" : String.join(", ", ontvangers)),
-                new Label("geenOntvangers", "Er is geen e-mailadres bekend voor de partners. Voeg eerst een e-mailadres toe.")
+                new Label("ontvangersLabel", new ResourceModel("mail.opstellen.ontvangers.label")),
+                new Label("ontvangers", ontvangers.isEmpty()
+                        ? new ResourceModel("mail.opstellen.ontvangers.geen")
+                        : Model.of(String.join(", ", ontvangers))),
+                new Label("geenOntvangers", new ResourceModel("mail.opstellen.geen.ontvangers"))
                         .setVisible(ontvangers.isEmpty()),
                 new CreateDossierMailForm("mailForm", form, ontvangers)
         );
@@ -93,38 +93,56 @@ public class DossierMailCreatePage extends DossierBeheerBasePage {
             add(
                     new RdFormFieldTextInput<>("onderwerp",
                             LambdaModel.of(getModel(), DossierMailFormDto::getOnderwerp, DossierMailFormDto::setOnderwerp),
-                            Model.of("Onderwerp"))
+                            new ResourceModel("mail.opstellen.onderwerp.label"))
                             .setRequired(true)
                             .withTextInput((input, field) -> input.add(StringValidator.maximumLength(255))),
                     new RdFormFieldTextArea<>("inhoud",
                             LambdaModel.of(getModel(), DossierMailFormDto::getInhoud, DossierMailFormDto::setInhoud),
-                            Model.of("Bericht"))
+                            new ResourceModel("mail.opstellen.bericht.label"))
                             .setRequired(true)
                             .withTextArea((input, field) -> {
                                 input.add(StringValidator.maximumLength(100_000));
                                 input.add(AttributeModifier.replace("rows", 12));
                             }),
-                    new RdFormFieldFileUpload("bijlagen", uploads, Model.of("Bijlagen"))
+                    new RdFormFieldFileUpload("bijlagen", uploads, new ResourceModel("mail.opstellen.bijlagen.label"))
                             .withInput(input -> input.add(
                                     AttributeModifier.replace("multiple", "multiple"),
                                     AttributeModifier.replace("accept", DossierBestandType.alleExtensies().stream()
                                             .map(extensie -> "." + extensie).collect(Collectors.joining(","))),
                                     AttributeModifier.replace("data-selected-files", "gekozenBijlagen"),
                                     AttributeModifier.replace("aria-describedby", "bijlagenHelp"))),
-                    new Label("bestandstypen", String.join(", ", DossierBestandType.alleExtensies())),
-                    new RdButton("versturen", Model.of("E-mail versturen")).setEnabled(!ontvangers.isEmpty())
+                    new Label("bijlagenHelp", new StringResourceModel("mail.opstellen.bijlagen.help",
+                            DossierMailCreatePage.this).setParameters(String.join(", ", DossierBestandType.alleExtensies()))),
+                    new Label("geenBijlagen", new ResourceModel("mail.opstellen.bijlagen.geen"))
+                            .add(AttributeModifier.replace("data-empty-label",
+                                            new ResourceModel("mail.opstellen.bijlagen.geen")))
+                            .add(AttributeModifier.replace("data-remove-label",
+                                            new ResourceModel("mail.opstellen.bijlagen.verwijderen")))
+                            .add(AttributeModifier.replace("data-remove-aria-label",
+                                            new ResourceModel("mail.opstellen.bijlagen.verwijderen.aria")))
+                            .add(AttributeModifier.replace("data-byte-unit",
+                                            new ResourceModel("mail.opstellen.bijlagen.eenheid.bytes")))
+                            .add(AttributeModifier.replace("data-kilobyte-unit",
+                                            new ResourceModel("mail.opstellen.bijlagen.eenheid.kb")))
+                            .add(AttributeModifier.replace("data-megabyte-unit",
+                                            new ResourceModel("mail.opstellen.bijlagen.eenheid.mb")))
+                            .add(AttributeModifier.replace("data-gigabyte-unit",
+                                            new ResourceModel("mail.opstellen.bijlagen.eenheid.gb"))),
+                    new RdButton("versturen", new ResourceModel("mail.opstellen.versturen"))
+                            .setEnabled(!ontvangers.isEmpty())
             );
         }
 
         @Override
         protected void onSubmit() {
             if (ontvangers.isEmpty()) {
-                error("Er is geen e-mailadres bekend voor de partners.");
+                error(getString("mail.opstellen.geen.ontvangers"));
                 return;
             }
             List<FileUpload> bestanden = uploads.getObject() != null ? uploads.getObject() : List.of();
             if (bestanden.size() > 10 || bestanden.stream().mapToLong(FileUpload::getSize).sum() > DossierBestandType.MAX_GROOTTE) {
-                error("Kies maximaal 10 bestanden van samen maximaal 20 MB.");
+                error(new StringResourceModel("mail.opstellen.bijlagen.maximum", DossierMailCreatePage.this)
+                        .setParameters(10, DossierBestandType.MAX_GROOTTE / (1024 * 1024)).getObject());
                 return;
             }
             try {
@@ -134,7 +152,7 @@ public class DossierMailCreatePage extends DossierBeheerBasePage {
                 dossierMailService.verstuurHandmatig(dossierId,
                         new CreateHandmatigeDossierMailDto(getModelObject().getOnderwerp(), getModelObject().getInhoud(),
                                 bijlagen, ontvangers));
-                getSession().info("De e-mail staat klaar voor verzending.");
+                getSession().info(getString("mail.opstellen.verzonden"));
                 naarDetailPagina(DossierTab.COMMUNICATIE);
             } catch (IllegalArgumentException e) {
                 error(e.getMessage());

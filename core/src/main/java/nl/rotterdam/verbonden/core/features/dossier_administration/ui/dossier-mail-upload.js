@@ -1,16 +1,18 @@
 document.addEventListener("DOMContentLoaded", () => {
     const input = document.querySelector("[data-selected-files='gekozenBijlagen']");
+    const leegItem = document.querySelector("#gekozenBijlagen [data-empty-label]");
     const lijst = document.getElementById("gekozenBijlagen");
-    if (!input || !lijst) {
+    if (!input || !lijst || !leegItem) {
         return;
     }
 
+    const teksten = leegItem.dataset;
     const bestanden = () => Array.from(input.files || []);
     const grootte = aantal => {
+        const eenheden = [teksten.kilobyteUnit, teksten.megabyteUnit, teksten.gigabyteUnit];
         if (aantal < 1024) {
-            return `${aantal} bytes`;
+            return `${aantal} ${teksten.byteUnit}`;
         }
-        const eenheden = ["KB", "MB", "GB"];
         let waarde = aantal;
         let eenheid = -1;
         do {
@@ -25,7 +27,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const selectie = bestanden();
         if (selectie.length === 0) {
             const leeg = document.createElement("li");
-            leeg.textContent = "Nog geen bestanden gekozen.";
+            leeg.textContent = teksten.emptyLabel;
             lijst.append(leeg);
             return;
         }
@@ -38,8 +40,8 @@ document.addEventListener("DOMContentLoaded", () => {
             const verwijderen = document.createElement("button");
             verwijderen.type = "button";
             verwijderen.className = "utrecht-button utrecht-button--secondary-action";
-            verwijderen.textContent = "Verwijderen";
-            verwijderen.setAttribute("aria-label", `Verwijder ${bestand.name}`);
+            verwijderen.textContent = teksten.removeLabel;
+            verwijderen.setAttribute("aria-label", teksten.removeAriaLabel.replace("{0}", bestand.name));
             verwijderen.dataset.removeFile = String(index);
 
             item.className = "d-flex align-items-center gap-2 mb-2";

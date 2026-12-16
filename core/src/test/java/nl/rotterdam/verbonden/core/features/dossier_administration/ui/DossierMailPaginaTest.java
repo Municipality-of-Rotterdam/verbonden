@@ -89,7 +89,10 @@ class DossierMailPaginaTest extends BaseWicketTest {
                 .contains("multiple=\"multiple\"");
         assertThat(tester.getLastResponseAsString())
                 .contains("dossier-mail-upload-ver-", "data-selected-files=\"gekozenBijlagen\"",
-                        "aria-live=\"polite\"", "Nog geen bestanden gekozen.");
+                        "aria-live=\"polite\"", "Nog geen bestanden gekozen.",
+                        "data-remove-label=\"Verwijderen\"", "data-remove-aria-label=\"Verwijder {0}\"",
+                        "U kunt maximaal 10 bestanden kiezen. Samen mogen ze niet groter zijn dan 20 MB.",
+                        "Onderwerp", "Bericht", "Bijlagen", "Terug naar dossier");
         assertPaginaSerialiseerbaar();
 
         FormTester form = formTester("mailForm");
