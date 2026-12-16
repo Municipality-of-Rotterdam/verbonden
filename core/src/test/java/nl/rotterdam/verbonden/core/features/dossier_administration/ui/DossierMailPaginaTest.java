@@ -80,10 +80,14 @@ class DossierMailPaginaTest extends BaseWicketTest {
     void mailOpstellen_verstuurtAanPartnersEnToontMedewerkerInMaildetail() {
         UUID dossierId = maakIngediendDossier();
         tester.startPage(DossierMailCreatePage.class, DossierBeheerBasePage.parametersVoor(dossierId));
+        String dossiernummer = dossierAdministrationService.findDetail(dossierId).dossiernummer();
         assertThat(tester.getLastResponseAsString())
                 .contains("partner1@example.com", "partner2@example.com")
-                .contains("Informatie met betrekking tot uw voorgenomen huwelijk")
+                .contains("value=\"Informatie over uw voorgenomen huwelijk (" + dossiernummer + ")\"")
                 .contains("multiple=\"multiple\"");
+        assertThat(tester.getLastResponseAsString())
+                .contains("dossier-mail-upload-ver-", "data-selected-files=\"gekozenBijlagen\"",
+                        "aria-live=\"polite\"", "Nog geen bestanden gekozen.");
         assertPaginaSerialiseerbaar();
 
         FormTester form = formTester("mailForm");

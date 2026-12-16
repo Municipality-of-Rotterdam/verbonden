@@ -8,7 +8,13 @@
         <div wicket:id="onderwerp"></div>
         <div wicket:id="inhoud"></div>
         <div wicket:id="bijlagen"><input wicket:id="input" type="file" multiple="multiple"/></div>
-        <p>Maximaal 10 bestanden, samen maximaal 20 MB. Toegestane bestandstypen: <span wicket:id="bestandstypen"></span>.</p>
+        <p id="bijlagenHelp">
+            U kunt maximaal 10 bestanden kiezen. Samen mogen ze niet groter zijn dan 20 MB.
+            Toegestane bestandstypen: <span wicket:id="bestandstypen"></span>.
+        </p>
+        <ul id="gekozenBijlagen" class="list-unstyled" aria-live="polite" aria-relevant="additions removals">
+            <li>Nog geen bestanden gekozen.</li>
+        </ul>
         <div><button wicket:id="versturen" type="submit"></button></div>
     </form>
 </wicket:extend>

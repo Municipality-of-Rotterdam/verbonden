@@ -12,6 +12,8 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.domain.PartnerGegeve
 import nl.rotterdam.verbonden.core.identity.Roles;
 import org.apache.wicket.AttributeModifier;
 import org.apache.wicket.authroles.authorization.strategies.role.annotations.AuthorizeInstantiation;
+import org.apache.wicket.markup.head.IHeaderResponse;
+import org.apache.wicket.markup.head.JavaScriptHeaderItem;
 import org.apache.wicket.markup.html.basic.Label;
 import org.apache.wicket.markup.html.form.Form;
 import org.apache.wicket.markup.html.form.upload.FileUpload;
@@ -21,6 +23,7 @@ import org.apache.wicket.model.LambdaModel;
 import org.apache.wicket.model.Model;
 import org.apache.wicket.model.util.ListModel;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
+import org.apache.wicket.request.resource.PackageResourceReference;
 import org.apache.wicket.spring.injection.annot.SpringBean;
 import org.apache.wicket.util.lang.Bytes;
 import org.apache.wicket.validation.validator.StringValidator;
@@ -41,12 +44,10 @@ public class DossierMailCreatePage extends DossierBeheerBasePage {
         List<PartnerGegevensDto> partners = dossier.partners().stream().map(p -> p.gegevens()).toList();
         List<String> ontvangers = partners.stream().map(PartnerGegevensDto::emailadres)
                 .filter(Objects::nonNull).map(email -> email.getValue()).distinct().toList();
-        String namen = partners.stream().map(PartnerGegevensDto::achternaam)
-                .filter(Objects::nonNull).filter(naam -> !naam.isBlank()).collect(Collectors.joining(" en "));
         DossierMailFormDto form = new DossierMailFormDto();
-        form.setOnderwerp("Informatie met betrekking tot uw voorgenomen "
-                + dossier.registratieType().getLabel().toLowerCase(Locale.ROOT) + " "
-                + (namen.isEmpty() ? dossier.dossiernummer() : namen));
+        form.setOnderwerp("Informatie over uw voorgenomen "
+                + dossier.registratieType().getLabel().toLowerCase(Locale.ROOT)
+                + " (" + dossier.dossiernummer() + ")");
         pageBody.add(
                 new Label("titel", "E-mail opstellen - dossier " + dossier.dossiernummer()),
                 new BookmarkablePageLink<>("terugLink", DossierDetailPage.class, parametersVoor(dossierId, DossierTab.COMMUNICATIE)),
@@ -56,6 +57,13 @@ public class DossierMailCreatePage extends DossierBeheerBasePage {
                         .setVisible(ontvangers.isEmpty()),
                 new CreateDossierMailForm("mailForm", form, ontvangers)
         );
+    }
+
+    @Override
+    public void renderHead(IHeaderResponse response) {
+        super.renderHead(response);
+        response.render(JavaScriptHeaderItem.forReference(
+                new PackageResourceReference(DossierMailCreatePage.class, "dossier-mail-upload.js")));
     }
 
     private class CreateDossierMailForm extends Form<DossierMailFormDto> {
@@ -88,9 +96,12 @@ public class DossierMailCreatePage extends DossierBeheerBasePage {
                                 input.add(AttributeModifier.replace("rows", 12));
                             }),
                     new RdFormFieldFileUpload("bijlagen", uploads, Model.of("Bijlagen"))
-                            .withInput(input -> input.add(AttributeModifier.replace("multiple", "multiple"),
+                            .withInput(input -> input.add(
+                                    AttributeModifier.replace("multiple", "multiple"),
                                     AttributeModifier.replace("accept", DossierBestandType.alleExtensies().stream()
-                                            .map(extensie -> "." + extensie).collect(Collectors.joining(","))))),
+                                            .map(extensie -> "." + extensie).collect(Collectors.joining(","))),
+                                    AttributeModifier.replace("data-selected-files", "gekozenBijlagen"),
+                                    AttributeModifier.replace("aria-describedby", "bijlagenHelp"))),
                     new Label("bestandstypen", String.join(", ", DossierBestandType.alleExtensies())),
                     new RdButton("versturen", Model.of("E-mail versturen")).setEnabled(!ontvangers.isEmpty())
             );
