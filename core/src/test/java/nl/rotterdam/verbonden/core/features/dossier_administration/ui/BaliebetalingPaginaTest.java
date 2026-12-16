@@ -45,6 +45,9 @@ class BaliebetalingPaginaTest extends BaseWicketTest {
         tester.assertVisible(pad("baliebetalingVastleggen"));
         // Een dossier dat geld kost, dient in via de betaling, niet met de knop Indienen
         tester.assertInvisible(pad("indienen"));
+        assertThat(tester.getLastResponseAsString())
+                .contains("Er moet nog een betaling worden verwerkt.")
+                .contains("wordt het dossier direct ingediend.");
         // Gemount onder /beheer, zodat de pagina achter de beheerbeveiliging valt en niet op /wicket/bookmarkable
         assertThat(tester.getLastResponseAsString()).contains("/" + dossierId + "/baliebetaling\"");
         tester.clickLink(pad("baliebetalingVastleggen"));
@@ -72,6 +75,7 @@ class BaliebetalingPaginaTest extends BaseWicketTest {
 
         tester.assertVisible(pad("indienen"));
         tester.assertInvisible(pad("baliebetalingVastleggen"));
+        assertThat(tester.getLastResponseAsString()).doesNotContain("Er moet nog een betaling worden verwerkt.");
     }
 
     @Test
