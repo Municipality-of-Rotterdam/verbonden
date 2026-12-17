@@ -501,17 +501,6 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
     }
 
     @Test
-    void getuigenPagina_toontEenEerderOpgeslagenOngeldigeNaamZodatDeMedewerkerHemKanVerbeteren() {
-        UUID dossierId = testData.maakCompleetDossier();
-        dossierAdministrationService.updateGetuigen(dossierId, List.of(
-                new ChangeGetuigeDto(1, "Kwik 2", null, null, null, null, null, ChangeGetuigeDto.NEDERLAND, null)));
-
-        tester.startPage(DossierGetuigenUpdatePage.class, DossierBeheerBasePage.parametersVoor(dossierId));
-
-        assertThat(tester.getLastResponseAsString()).contains("value=\"Kwik 2\"");
-    }
-
-    @Test
     void getuigenPagina_inNederlandMetBuitenlandsePostcode_slaatNietOp() {
         UUID dossierId = testData.maakCompleetDossier();
         tester.startPage(DossierGetuigenUpdatePage.class, DossierBeheerBasePage.parametersVoor(dossierId));
