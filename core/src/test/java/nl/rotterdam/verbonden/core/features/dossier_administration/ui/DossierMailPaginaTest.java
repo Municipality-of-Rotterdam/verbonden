@@ -249,7 +249,11 @@ class DossierMailPaginaTest extends BaseWicketTest {
                 .contains("Wij hebben uw aanvraag ontvangen")
                 .contains(mail.ontvanger())
                 .contains("Er is nog geen poging gedaan")
-                .contains("sandbox=\"\"")
+                // zonder allow-scripts: de inhoud van de mail kan geen scripts uitvoeren
+                .contains("sandbox=\"allow-same-origin\"")
+                .doesNotContain("allow-scripts")
+                // dossier-mail-inhoud.js maakt het iframe zo hoog als de inhoud
+                .contains("class=\"dossier-mail-inhoud\"", "dossier-mail-inhoud-ver-", "DossierMailDetailPage-ver-")
                 // de HTML van de mail staat veilig als attribuutwaarde, niet als markup in de beheerpagina
                 .contains("srcdoc=\"&lt;!DOCTYPE html&gt;")
                 .contains("Kwik van Willegenburgh");

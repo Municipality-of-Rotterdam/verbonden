@@ -9,6 +9,9 @@ import org.apache.wicket.Component;
 import org.apache.wicket.RestartResponseException;
 import org.apache.wicket.ajax.AbstractAjaxTimerBehavior;
 import org.apache.wicket.ajax.AjaxRequestTarget;
+import org.apache.wicket.markup.head.CssHeaderItem;
+import org.apache.wicket.markup.head.IHeaderResponse;
+import org.apache.wicket.markup.head.JavaScriptHeaderItem;
 import org.apache.wicket.markup.html.WebMarkupContainer;
 import org.apache.wicket.markup.html.basic.Label;
 import org.apache.wicket.markup.html.link.BookmarkablePageLink;
@@ -17,6 +20,7 @@ import org.apache.wicket.markup.html.list.ListView;
 import org.apache.wicket.model.IModel;
 import org.apache.wicket.model.LoadableDetachableModel;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
+import org.apache.wicket.request.resource.PackageResourceReference;
 import org.apache.wicket.util.string.StringValueConversionException;
 
 import java.time.Duration;
@@ -90,10 +94,20 @@ public class DossierMailDetailPage extends DossierBeheerBasePage {
                 volgendePoging.setOutputMarkupId(true),
                 verzendpogingen.setOutputMarkupId(true),
 
-                // sandbox zonder rechten: de inhoud kan geen scripts uitvoeren of de beheerpagina aanpassen
+                // sandbox zonder allow-scripts: de inhoud kan geen scripts uitvoeren of de beheerpagina aanpassen.
+                // allow-same-origin laat dossier-mail-inhoud.js de hoogte van de inhoud meten.
                 new WebMarkupContainer("inhoud").add(AttributeModifier.replace("srcdoc", mail.map(m -> m.inhoud())))
         );
         add(new VerversVerzending(status, volgendePoging, verzendpogingen));
+    }
+
+    @Override
+    public void renderHead(IHeaderResponse response) {
+        super.renderHead(response);
+        response.render(CssHeaderItem.forReference(
+                new PackageResourceReference(DossierMailDetailPage.class, "DossierMailDetailPage.css")));
+        response.render(JavaScriptHeaderItem.forReference(
+                new PackageResourceReference(DossierMailDetailPage.class, "dossier-mail-inhoud.js")));
     }
 
     @Override
