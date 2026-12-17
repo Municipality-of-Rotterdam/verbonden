@@ -102,11 +102,9 @@
                         <ol style="margin:0;padding-left:20px;">
                             <li style="margin-bottom:8px;"><strong>Uw aanvraag is ingediend.</strong>
                                 Uw keuzes zijn vastgelegd{{#betaald}} en uw betaling is ontvangen{{/betaald}}.</li>
-                            {{#wijzigenUrl}}
                             <li style="margin-bottom:8px;"><strong>Is er iets veranderd?</strong>
-                                {{#wijzigenVoorwaarden}}{{wijzigenVoorwaarden}}<br>{{/wijzigenVoorwaarden}}
+                                {{wijzigenVoorwaarden}}<br>
                                 Aanpassen of annuleren doet u via {{wijzigenUrl}}</li>
-                            {{/wijzigenUrl}}
                             <li style="margin-bottom:8px;"><strong>De gemeente controleert uw aanvraag.</strong>
                                 U hoort van ons als de aanvraag is beoordeeld.</li>
                             {{#isGroot}}
@@ -115,7 +113,7 @@
                             {{/isGroot}}
                             <li style="margin-bottom:8px;"><strong>Getuigen.</strong>
                                 Geef uiterlijk een maand voor de dag van uw ceremonie de extra gegevens
-                                van de getuigen door{{#getuigenUrl}} via {{getuigenUrl}}{{/getuigenUrl}}.</li>
+                                van de getuigen door via {{getuigenUrl}}.</li>
                             <li style="margin-bottom:8px;"><strong>Praktische zaken.</strong>
                                 U krijgt nog een e-mail over praktische zaken, bijvoorbeeld over parkeren.</li>
                             <li style="margin-bottom:8px;"><strong>Uw dag.</strong>
@@ -130,8 +128,8 @@
                 </tr>
                 <tr>
                     <td style="padding:16px 24px;background-color:#f3f3f3;font-size:12px;color:#555555;">
-                        U kunt niet antwoorden op deze e-mail.{{#heeftContact}} Hebt u vragen?{{#telefoonnummer}}
-                        Bel {{telefoonnummer}}.{{/telefoonnummer}}{{#antwoordAdres}} Mail naar {{antwoordAdres}}.{{/antwoordAdres}}{{/heeftContact}}
+                        U kunt niet antwoorden op deze e-mail. Hebt u vragen? Bel {{telefoonnummer}}.{{#antwoordAdres}}
+                        Mail naar {{antwoordAdres}}.{{/antwoordAdres}}
                     </td>
                 </tr>
             </table>

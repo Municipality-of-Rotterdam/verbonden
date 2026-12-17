@@ -65,33 +65,24 @@ class MailTemplateTest {
     }
 
     @Test
-    void render_zonderGemeentelijkeInstellingen_laatDieTekstWeg() {
+    void render_noemtDePaginasEnHetTelefoonnummerUitDeInstellingen() {
         String html = MailTemplate.laad("bevestiging-indiening.html").render(waarden("Jan en Piet"));
 
         assertThat(html)
-                .doesNotContain("Is er iets veranderd?")
-                .contains("van de getuigen door.")
-                .doesNotContain("Hebt u vragen?")
-                .contains("U kunt niet antwoorden op deze e-mail.");
+                .contains("Aanpassen kan 3 dagen gratis.", "Aanpassen of annuleren doet u via https://example.org/wijzigen")
+                .contains("van de getuigen door via https://example.org/getuigen.")
+                .contains("Hebt u vragen? Bel 14 000.");
     }
 
     @Test
-    void render_metGemeentelijkeInstellingen_noemtPaginasEnContact() {
+    void render_noemtHetAntwoordadresAlleenAlsHetIsIngesteld() {
+        String zonder = MailTemplate.laad("bevestiging-indiening.html").render(waarden("Jan en Piet"));
+        assertThat(zonder).doesNotContain("Mail naar");
+
         Map<String, Object> waarden = waarden("Jan en Piet");
-        waarden.put("wijzigenUrl", "https://example.org/wijzigen");
-        waarden.put("wijzigenVoorwaarden", "Aanpassen kan 3 dagen gratis.");
-        waarden.put("getuigenUrl", "https://example.org/getuigen");
-        waarden.put("telefoonnummer", "14 000");
         waarden.put("antwoordAdres", "info@example.org");
-        waarden.put("heeftContact", true);
-
-        String html = MailTemplate.laad("bevestiging-indiening.html").render(waarden);
-
-        assertThat(html)
-                .contains("Is er iets veranderd?", "Aanpassen kan 3 dagen gratis.",
-                        "Aanpassen of annuleren doet u via https://example.org/wijzigen")
-                .contains("door via https://example.org/getuigen.")
-                .contains("Hebt u vragen?", "Bel 14 000.", "Mail naar info@example.org.");
+        String met = MailTemplate.laad("bevestiging-indiening.html").render(waarden);
+        assertThat(met).contains("Mail naar info@example.org.");
     }
 
     @Test
@@ -169,12 +160,11 @@ class MailTemplateTest {
         waarden.put("totaalPrijs", "€ 100,00");
         waarden.put("betaald", false);
         waarden.put("isGroot", false);
-        waarden.put("wijzigenUrl", null);
-        waarden.put("wijzigenVoorwaarden", null);
-        waarden.put("getuigenUrl", null);
-        waarden.put("telefoonnummer", null);
+        waarden.put("wijzigenUrl", "https://example.org/wijzigen");
+        waarden.put("wijzigenVoorwaarden", "Aanpassen kan 3 dagen gratis.");
+        waarden.put("getuigenUrl", "https://example.org/getuigen");
+        waarden.put("telefoonnummer", "14 000");
         waarden.put("antwoordAdres", null);
-        waarden.put("heeftContact", false);
         waarden.put("ondertekening", List.of(Map.of("regel", "Gemeente Voorbeeldstad")));
         return waarden;
     }

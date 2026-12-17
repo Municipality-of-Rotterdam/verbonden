@@ -491,7 +491,6 @@ class DossierMailServiceImpl implements DossierMailService {
         waarden.put("getuigenUrl", mailConfig.getGetuigenUrl());
         waarden.put("telefoonnummer", mailConfig.getTelefoonnummer());
         waarden.put("antwoordAdres", mailConfig.getAntwoordAdres());
-        waarden.put("heeftContact", mailConfig.getTelefoonnummer() != null || mailConfig.getAntwoordAdres() != null);
         waarden.put("ondertekening", mailConfig.getOndertekening().lines()
                 .map(regel -> Map.<String, Object>of("regel", regel))
                 .toList());
