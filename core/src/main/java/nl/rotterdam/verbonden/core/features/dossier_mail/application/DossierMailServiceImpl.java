@@ -6,6 +6,7 @@ import jakarta.mail.internet.AddressException;
 import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
 import nl.rotterdam.verbonden.core.config.MailConfig;
+import nl.rotterdam.verbonden.core.domain.Bedrag;
 import nl.rotterdam.verbonden.core.domain.Emailadres;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierBestandType;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.InzageActie;
@@ -459,11 +460,12 @@ class DossierMailServiceImpl implements DossierMailService {
         for (SidebarExtraItemDto extra : dossier.extras() == null ? List.<SidebarExtraItemDto>of() : dossier.extras()) {
             Map<String, Object> item = new HashMap<>();
             item.put("naam", extra.naam());
-            item.put("prijs", extra.prijs() != null ? extra.prijs().format() : null);
+            item.put("prijs", euro(extra.prijs()));
             extras.add(item);
         }
 
         Map<String, Object> waarden = new HashMap<>();
+        waarden.put("afzenderNaam", mailConfig.getAfzenderNaam());
         waarden.put("aanhef", partners.stream()
                 .map(partner -> naam(partner.voornamen(), partner.achternaam()))
                 .filter(naam -> !naam.isBlank())
@@ -475,14 +477,14 @@ class DossierMailServiceImpl implements DossierMailService {
         waarden.put("huwelijkstype", dossier.huwelijkstypeTitel());
         waarden.put("taal", dossier.taal() != null ? dossier.taal().getLabel() : null);
         waarden.put("aantalBezoekers", dossier.aantalBezoekers() != null ? String.valueOf(dossier.aantalBezoekers()) : null);
-        waarden.put("locatiePrijs", dossier.locatiePrijs() != null ? dossier.locatiePrijs().format() : null);
+        waarden.put("locatiePrijs", euro(dossier.locatiePrijs()));
         waarden.put("datum", dossier.datumTijdHuwelijk() != null ? dossier.datumTijdHuwelijk().format(DATUM_FORMAT) : null);
         waarden.put("tijd", dossier.datumTijdHuwelijk() != null ? dossier.datumTijdHuwelijk().format(TIJD_FORMAT) : null);
         waarden.put("locatie", dossier.huwelijksLocatie());
         waarden.put("partners", partnerNamen);
         waarden.put("getuigen", getuigen.stream().map(g -> Map.<String, Object>of("naam", g.naam() == null ? "" : g.naam())).toList());
         waarden.put("extras", extras);
-        waarden.put("totaalPrijs", dossier.totalPrijs() != null ? dossier.totalPrijs().format() : null);
+        waarden.put("totaalPrijs", euro(dossier.totalPrijs()));
         // Een dossier dat geld kost, wordt pas ingediend als de betaling binnen is.
         waarden.put("betaald", dossier.totalPrijs() != null && dossier.totalPrijs().isPositive());
         waarden.put("isGroot", dossier.ceremonieSoort() == CeremonieSoort.GROOT);
@@ -495,6 +497,11 @@ class DossierMailServiceImpl implements DossierMailService {
                 .map(regel -> Map.<String, Object>of("regel", regel))
                 .toList());
         return waarden;
+    }
+
+    /** Een bedrag met eurosteken, bijvoorbeeld "€ 216,60"; {@code null} zonder bedrag. */
+    private static String euro(Bedrag bedrag) {
+        return bedrag != null ? "€ " + bedrag.format() : null;
     }
 
     /** De niet-lege delen van een naam, gescheiden door een spatie. */

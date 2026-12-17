@@ -39,7 +39,7 @@ class MailTemplateTest {
     void render_toontGekozenNaamAlleenAlsErEenIs() {
         String html = MailTemplate.laad("bevestiging-indiening.html").render(waarden("Jan en Piet"));
 
-        assertThat(html).contains("<li>Jan<br>Achternaam na de ceremonie: Jan Jansen</li>").contains("<li>Piet</li>");
+        assertThat(html).contains("<li>Jan<br>Naam na de ceremonie: Jan Jansen</li>").contains("<li>Piet</li>");
     }
 
     @Test
@@ -96,6 +96,13 @@ class MailTemplateTest {
     }
 
     @Test
+    void render_zetDeAfzendernaamInDeKop() {
+        String html = MailTemplate.laad("bevestiging-indiening.html").render(waarden("Jan en Piet"));
+
+        assertThat(html).contains("Gemeente Voorbeeldstad").doesNotContain("Gemeente Rotterdam");
+    }
+
+    @Test
     void render_zonderExtras_toontDatErGeenExtrasZijn() {
         String html = MailTemplate.laad("bevestiging-indiening.html").render(waarden("Jan en Piet"));
 
@@ -144,6 +151,7 @@ class MailTemplateTest {
 
     private static Map<String, Object> waarden(String aanhef) {
         Map<String, Object> waarden = new HashMap<>();
+        waarden.put("afzenderNaam", "Gemeente Voorbeeldstad");
         waarden.put("aanhef", aanhef);
         waarden.put("registratieType", "Huwelijk");
         waarden.put("registratieTypeTekst", "trouwen");
