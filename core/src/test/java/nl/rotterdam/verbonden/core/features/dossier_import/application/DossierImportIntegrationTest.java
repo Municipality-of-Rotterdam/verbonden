@@ -248,6 +248,37 @@ class DossierImportIntegrationTest {
                 List.of("Behandelaar: kan niet bij status Ingediend: het dossier is nog niet toegewezen"));
     }
 
+    @ParameterizedTest
+    @EnumSource(value = DossierStatus.class, names = {"CONCEPT", "GEANNULEERD"}, mode = EnumSource.Mode.EXCLUDE)
+    void ingediendOp_isVerplichtVanafIngediend(DossierStatus status) {
+        byte[] bestand = metStatus(status, "");
+
+        assertThat(dossierImportService.controleer(bestand).rijen()).singleElement()
+                .satisfies(rij -> assertThat(rij.meldingen())
+                        .containsExactly("Ingediend op: is verplicht bij status " + status.getLabel()));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = DossierStatus.class, names = {"CONCEPT", "GEANNULEERD"})
+    void ingediendOp_magOntbrekenBijConceptEnGeannuleerd(DossierStatus status) {
+        byte[] bestand = metStatus(status, "");
+
+        assertThat(dossierImportService.controleer(bestand).rijen()).singleElement()
+                .satisfies(rij -> assertThat(rij.meldingen()).isEmpty());
+    }
+
+    /** De voorbeeldrij met deze status, een behandelaar als die verplicht is, en deze waarde bij Ingediend op. */
+    private byte[] metStatus(DossierStatus status, String ingediendOp) {
+        boolean metBehandelaar = status.isActief() && status.kanToewijzen() && status != DossierStatus.INGEDIEND;
+        return wijzig(dossierImportService.maakTemplate(), dossiers -> {
+            zet(dossiers, "Status", status.name());
+            zet(dossiers, "Ingediend op", ingediendOp);
+            if (metBehandelaar) {
+                zet(dossiers, "Behandelaar", "j.jansen");
+            }
+        });
+    }
+
     @Test
     void afgerondDossier_magZonderBehandelaar() {
         byte[] bestand = wijzig(dossierImportService.maakTemplate(), dossiers ->

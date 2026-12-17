@@ -80,6 +80,13 @@ final class RijOmzetter {
     private static final Set<DossierStatus> ZONDER_BEHANDELAAR = EnumSet.of(DossierStatus.CONCEPT,
             DossierStatus.INGEDIEND);
 
+    /**
+     * Een dossier met een van deze statussen is ingediend. Een geannuleerd dossier kan ook een geannuleerd concept
+     * zijn; dat mag zonder datum.
+     */
+    private static final Set<DossierStatus> MET_INGEDIEND_OP = EnumSet.complementOf(
+            EnumSet.of(DossierStatus.CONCEPT, DossierStatus.GEANNULEERD));
+
     private static final Set<String> JA = Set.of("ja", "j", "waar", "true", "yes", "y", "1");
     private static final Set<String> NEE = Set.of("nee", "n", "onwaar", "false", "no", "0");
 
@@ -161,6 +168,10 @@ final class RijOmzetter {
         } else if (behandelaar != null && ZONDER_BEHANDELAAR.contains(status)) {
             fout(Kolommen.BEHANDELAAR, "kan niet bij status " + status.getLabel()
                     + ": het dossier is nog niet toegewezen");
+        }
+        if (status != null && ingediendOp == null && MET_INGEDIEND_OP.contains(status)
+                && heeftGeenFout(Kolommen.INGEDIEND_OP)) {
+            fout(Kolommen.INGEDIEND_OP, "is verplicht bij status " + status.getLabel());
         }
         if (locatie != null && beheerwaarden.vrijeLocaties().contains(locatie.toLowerCase(Locale.ROOT))) {
             fout(Kolommen.LOCATIE, "een vrije locatie kan nog niet worden geïmporteerd");

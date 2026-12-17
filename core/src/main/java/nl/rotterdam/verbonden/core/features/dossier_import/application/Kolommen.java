@@ -37,7 +37,8 @@ final class Kolommen {
     static final Kolom AANGEMAAKT_OP = new Kolom("Aangemaakt op", Formaat.DATUM_TIJD, true, null,
             "Wanneer het dossier in het oude systeem is aangemaakt.", ImportDossier::aangemaaktOp);
     static final Kolom INGEDIEND_OP = new Kolom("Ingediend op", Formaat.DATUM_TIJD, false, null,
-            "Wanneer de aanvraag is ingediend.", ImportDossier::ingediendOp);
+            "Wanneer de aanvraag is ingediend. Verplicht vanaf de status Ingediend, niet verplicht bij Concept en "
+                    + "Geannuleerd.", ImportDossier::ingediendOp);
     static final Kolom LOCATIE = new Kolom("Locatie", Formaat.KEUZE, false, Keuzelijst.LOCATIE,
             "De naam van de trouwlocatie, zoals in beheer onder Locaties. Verplicht als er een datum en tijd van de "
                     + "ceremonie is. Een vrije locatie kan nog niet worden geïmporteerd.",
