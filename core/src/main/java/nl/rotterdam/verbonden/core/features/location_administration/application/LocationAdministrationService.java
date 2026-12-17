@@ -9,6 +9,7 @@ import nl.rotterdam.verbonden.core.features.location_administration.domain.Creat
 import nl.rotterdam.verbonden.core.features.location_administration.domain.ListBeschikbaarheidDto;
 import nl.rotterdam.verbonden.core.features.location_administration.domain.ListLocatieDto;
 import nl.rotterdam.verbonden.core.features.location_administration.domain.ListNietBeschikbareDagDto;
+import nl.rotterdam.verbonden.core.features.location_administration.domain.VrijeLocatieBestaatAlException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
@@ -23,8 +24,10 @@ public interface LocationAdministrationService {
 
     Optional<ChangeLocatieDto> findById(long id);
 
+    /** @throws VrijeLocatieBestaatAlException als dit een vrije locatie is en er al een vrije locatie is */
     long create(CreateLocatieDto dto);
 
+    /** @throws VrijeLocatieBestaatAlException als dit een vrije locatie wordt en een andere locatie dat al is */
     void update(ChangeLocatieDto dto);
 
     void delete(long id);

@@ -9,6 +9,7 @@ import nl.rotterdam.verbonden.core.features.location_administration.domain.Creat
 import nl.rotterdam.verbonden.core.features.location_administration.domain.ListBeschikbaarheidDto;
 import nl.rotterdam.verbonden.core.features.location_administration.domain.ListLocatieDto;
 import nl.rotterdam.verbonden.core.features.location_administration.domain.ListNietBeschikbareDagDto;
+import nl.rotterdam.verbonden.core.features.location_administration.domain.VrijeLocatieBestaatAlException;
 import nl.rotterdam.verbonden.core.features.location_administration.repository.BeschikbaarheidRepository;
 import nl.rotterdam.verbonden.core.features.location_administration.repository.LocatieRepository;
 import nl.rotterdam.verbonden.core.features.location_administration.repository.NietBeschikbareDagRepository;
@@ -64,6 +65,9 @@ class LocationAdministrationServiceImpl implements LocationAdministrationService
     @Override
     @Transactional
     public long create(CreateLocatieDto dto) {
+        if (dto.vrijeLocatie() && locatieRepository.existsByVrijeLocatieTrue()) {
+            throw new VrijeLocatieBestaatAlException();
+        }
         TrouwlocatieEntity entity = new TrouwlocatieEntity();
         entity.setNaam(dto.naam());
         entity.setFotoUrl(dto.fotoUrl());
@@ -78,6 +82,9 @@ class LocationAdministrationServiceImpl implements LocationAdministrationService
     public void update(ChangeLocatieDto dto) {
         TrouwlocatieEntity entity = locatieRepository.findById(dto.id())
                 .orElseThrow(() -> new IllegalArgumentException("Trouwlocatie niet gevonden: " + dto.id()));
+        if (dto.vrijeLocatie() && locatieRepository.existsByVrijeLocatieTrueAndIdNot(dto.id())) {
+            throw new VrijeLocatieBestaatAlException();
+        }
         entity.setNaam(dto.naam());
         entity.setFotoUrl(dto.fotoUrl());
         entity.setOmschrijving(dto.omschrijving());
