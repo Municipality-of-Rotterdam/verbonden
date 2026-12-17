@@ -18,6 +18,7 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.domain.Dossie
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ChangeGetuigeDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierDetailDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierMailDto;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierMailVerzendingDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierNotitieDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierMailDto;
@@ -187,6 +188,14 @@ public interface DossierAdministrationService {
      * @throws IllegalArgumentException wanneer het dossier of de e-mail niet bestaat
      */
     DossierMailDto findMail(UUID dossierId, long mailId);
+
+    /**
+     * De verzendstatus en -pogingen van een e-mail, om een al geopende e-mail bij te werken. Legt geen inzage vast:
+     * die is al vastgelegd bij {@link #findMail}, en de inhoud van de e-mail zit er niet in.
+     *
+     * @throws IllegalArgumentException wanneer het dossier of de e-mail niet bestaat
+     */
+    DossierMailVerzendingDto findMailVerzending(UUID dossierId, long mailId);
 
     /**
      * Voegt een bedrag toe dat het paar nog online moet betalen, na het indienen.

@@ -2,6 +2,7 @@ package nl.rotterdam.verbonden.core.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
+import org.springframework.util.unit.DataSize;
 
 import java.time.Duration;
 
@@ -19,6 +20,13 @@ import java.time.Duration;
  *   <li>{@code verbonden.mail.max-wachttijd} — de wachttijd wordt nooit langer dan dit (standaard 1 uur).</li>
  *   <li>{@code verbonden.mail.verwerk-interval} — hoe vaak wordt gezocht naar e-mails die verstuurd moeten
  *       worden (standaard 15 seconden).</li>
+ *   <li>{@code verbonden.mail.ondertekening} — de ondertekening onder een e-mail die een medewerker opstelt,
+ *       bijvoorbeeld de afdeling en de gemeente; scheid regels met {@code \n} (standaard de afzender-naam).</li>
+ *   <li>{@code verbonden.mail.antwoord-adres} — het e-mailadres waar de partners hun antwoord naartoe sturen. Is
+ *       het ingesteld, dan noemt de standaardtekst van een opgestelde e-mail dit adres (standaard niet ingesteld).</li>
+ *   <li>{@code verbonden.mail.max-bijlagen-grootte} — de grootte die de bijlagen van een opgestelde e-mail samen
+ *       mogen hebben (standaard 15MB). Bijlagen worden in een e-mail ongeveer een derde groter; 15MB wordt zo
+ *       ongeveer 20MB en blijft onder de 25MB die veel mailservers toestaan. Stem dit af op de mailserver.</li>
  * </ul>
  */
 @Component
@@ -32,6 +40,9 @@ public class MailConfig {
     private double backOffFactor = 2.0;
     private Duration maxWachttijd = Duration.ofHours(1);
     private Duration verwerkInterval = Duration.ofSeconds(15);
+    private String ondertekening;
+    private String antwoordAdres;
+    private DataSize maxBijlagenGrootte = DataSize.ofMegabytes(15);
 
     public String getAfzenderAdres() {
         return afzenderAdres;
@@ -87,5 +98,29 @@ public class MailConfig {
 
     public void setVerwerkInterval(Duration verwerkInterval) {
         this.verwerkInterval = verwerkInterval;
+    }
+
+    public String getOndertekening() {
+        return ondertekening != null ? ondertekening : afzenderNaam;
+    }
+
+    public void setOndertekening(String ondertekening) {
+        this.ondertekening = ondertekening;
+    }
+
+    public String getAntwoordAdres() {
+        return antwoordAdres;
+    }
+
+    public void setAntwoordAdres(String antwoordAdres) {
+        this.antwoordAdres = antwoordAdres;
+    }
+
+    public DataSize getMaxBijlagenGrootte() {
+        return maxBijlagenGrootte;
+    }
+
+    public void setMaxBijlagenGrootte(DataSize maxBijlagenGrootte) {
+        this.maxBijlagenGrootte = maxBijlagenGrootte;
     }
 }

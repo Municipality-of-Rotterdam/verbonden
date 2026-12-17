@@ -36,10 +36,14 @@ public class DossierInzageEntity {
     }
 
     public DossierInzageEntity(UUID dossierUuid, String medewerker, InzageActie actie) {
+        this(dossierUuid, medewerker, actie, LocalDateTime.now());
+    }
+
+    public DossierInzageEntity(UUID dossierUuid, String medewerker, InzageActie actie, LocalDateTime tijdstip) {
         this.dossierUuid = dossierUuid;
         this.medewerker = medewerker;
         this.actie = actie;
-        this.tijdstip = LocalDateTime.now();
+        this.tijdstip = tijdstip;
     }
 
     public String getMedewerker() {

@@ -65,6 +65,7 @@ import nl.rotterdam.verbonden.core.persistence.DossierInzageEntity;
 import nl.rotterdam.verbonden.core.persistence.DossierMailEntity;
 import nl.rotterdam.verbonden.core.persistence.DossierNotitieEntity;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierMailDto;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierMailVerzendingDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierMailPogingDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierMailDto;
 import nl.rotterdam.verbonden.core.features.dossier_mail.repository.DossierMailRepository;
@@ -827,24 +828,40 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
     @Override
     @Transactional
     public DossierMailDto findMail(UUID dossierId, long mailId) {
-        DossierMailEntity mail = dossierMailRepository.findByIdAndDossier_Uuid(mailId, dossierId)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "E-mail " + mailId + " hoort niet bij dossier " + dossierId));
+        DossierMailEntity mail = getMail(dossierId, mailId);
         registreerInzage(dossierId, InzageActie.EMAIL_BEKEKEN);
         return new DossierMailDto(
                 mail.getId(),
                 mail.getType(),
                 mail.getAfzender(),
+                mail.getMedewerker(),
                 mail.getOntvanger(),
                 mail.getOnderwerp(),
                 mail.getInhoud(),
                 mail.getStatus(),
                 mail.getAangemaaktOp(),
                 mail.getVolgendePogingOp(),
-                mail.getPogingen().stream()
-                        .map(poging -> new DossierMailPogingDto(
-                                poging.getVolgnummer(), poging.getTijdstip(), poging.getStatus(), poging.getFoutmelding()))
-                        .toList());
+                pogingen(mail));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public DossierMailVerzendingDto findMailVerzending(UUID dossierId, long mailId) {
+        DossierMailEntity mail = getMail(dossierId, mailId);
+        return new DossierMailVerzendingDto(mail.getStatus(), mail.getVolgendePogingOp(), pogingen(mail));
+    }
+
+    private DossierMailEntity getMail(UUID dossierId, long mailId) {
+        return dossierMailRepository.findByIdAndDossier_Uuid(mailId, dossierId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "E-mail " + mailId + " hoort niet bij dossier " + dossierId));
+    }
+
+    private static List<DossierMailPogingDto> pogingen(DossierMailEntity mail) {
+        return mail.getPogingen().stream()
+                .map(poging -> new DossierMailPogingDto(
+                        poging.getVolgnummer(), poging.getTijdstip(), poging.getStatus(), poging.getFoutmelding()))
+                .toList();
     }
 
     private DossierBestandEntity getBestand(UUID dossierId, long bestandId) {
