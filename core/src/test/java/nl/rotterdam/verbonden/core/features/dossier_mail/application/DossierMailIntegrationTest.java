@@ -113,13 +113,13 @@ class DossierMailIntegrationTest {
                 .filter(type -> type.soort() == soort)
                 .map(IntakeMarriageTypeDto::titel)
                 .findFirst().orElseThrow();
-        String locatiePrijs = "€ " + marriageIntakeService.findByDossierId(dossierId).locatiePrijs().format();
         assertThat(detail.afzender()).isEqualTo("Gemeente Rotterdam <noreply@rotterdam.nl>");
         assertThat(detail.inhoud())
                 .contains("Kwik van Willegenburgh", "Kwek van Willegenburgh", "Wat gebeurt er nu?")
                 .contains("Soort ceremonie</td>")
                 .contains("<td>" + huwelijkstype + "</td>")
-                .contains("Kosten trouwlocatie</td>", locatiePrijs)
+                // het dossier is gratis: dan noemt de mail geen bedragen
+                .doesNotContain("Kosten trouwlocatie", "Totaal:", "€")
                 .doesNotContain("Kosten ceremonie")
                 .contains("Beste " + eigenNaam(partners.get(0)) + " en " + eigenNaam(partners.get(1)) + ",")
                 .contains("<li>" + eigenNaam(partners.get(0)) + "<br>Naam na de ceremonie: "

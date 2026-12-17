@@ -499,9 +499,12 @@ class DossierMailServiceImpl implements DossierMailService {
         return waarden;
     }
 
-    /** Een bedrag met eurosteken, bijvoorbeeld "€ 216,60"; {@code null} zonder bedrag. */
+    /**
+     * Een bedrag met eurosteken, bijvoorbeeld "€ 216,60". Zonder bedrag of bij € 0 {@code null}, zodat de mail bij
+     * een gratis dossier geen bedragen noemt.
+     */
     private static String euro(Bedrag bedrag) {
-        return bedrag != null ? "€ " + bedrag.format() : null;
+        return bedrag != null && bedrag.isPositive() ? "€ " + bedrag.format() : null;
     }
 
     /** De niet-lege delen van een naam, gescheiden door een spatie. */
