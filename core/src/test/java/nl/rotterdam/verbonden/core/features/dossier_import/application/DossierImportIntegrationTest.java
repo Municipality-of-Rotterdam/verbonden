@@ -8,6 +8,7 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.domain.Detail
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierDetailDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierNotitieDto;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ToewijzingDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.WorkflowDto;
 import nl.rotterdam.verbonden.core.features.dossier_import.domain.DossierImportResultaat;
 import nl.rotterdam.verbonden.core.features.dossier_import.domain.ImportRijResultaat;
@@ -22,6 +23,8 @@ import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.xssf.usermodel.XSSFFormulaEvaluator;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.security.test.context.support.WithMockUser;
@@ -199,6 +202,34 @@ class DossierImportIntegrationTest {
         byte[] andereBehandelaar = wijzig(bestand, dossiers -> zet(dossiers, "Behandelaar", "p.pietersen"));
         assertThat(dossierImportService.controleer(andereBehandelaar).rijen()).singleElement()
                 .satisfies(rij -> assertThat(rij.meldingen()).containsExactly("Verschilt in: Behandelaar"));
+    }
+
+    @ParameterizedTest
+    @EnumSource(DossierStatus.class)
+    void elkeStatus_isTeImporterenEnDaarnaInBeheerVerderTeBehandelen(DossierStatus status) {
+        boolean metBehandelaar = status.isActief() && status.kanToewijzen() && status != DossierStatus.INGEDIEND;
+        byte[] bestand = wijzig(dossierImportService.maakTemplate(), dossiers -> {
+            zet(dossiers, "Status", status.getLabel());
+            if (metBehandelaar) {
+                zet(dossiers, "Behandelaar", "j.jansen");
+            }
+        });
+
+        DossierImportResultaat resultaat = dossierImportService.importeer(bestand);
+
+        assertThat(resultaat.rijen()).singleElement()
+                .satisfies(rij -> assertThat(rij.uitkomst()).as("%s", rij.meldingen()).isEqualTo(Uitkomst.NIEUW));
+        UUID id = resultaat.rijen().getFirst().dossierId();
+        WorkflowDto workflow = dossierWorkflowService.findWorkflow(id);
+        assertThat(workflow.status()).isEqualTo(status);
+        assertThat(workflow.behandelaar()).isEqualTo(metBehandelaar ? "j.jansen" : null);
+        assertThat(dossierImportService.controleer(bestand).rijen()).singleElement()
+                .satisfies(rij -> assertThat(rij.meldingen()).isEmpty());
+        assertThat(dossierAdministrationService.findDetail(id)).isNotNull();
+        if (status.isActief() && status.kanToewijzen()) {
+            dossierWorkflowService.wijsToe(List.of(new ToewijzingDto(id, "p.pietersen", workflow.behandelaar())));
+            assertThat(dossierWorkflowService.findWorkflow(id).status()).isEqualTo(DossierStatus.TOEGEWEZEN);
+        }
     }
 
     @Test
