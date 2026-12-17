@@ -268,7 +268,7 @@ class DossierMailPaginaTest extends BaseWicketTest {
                 // de HTML van de mail staat veilig als attribuutwaarde, niet als markup in de beheerpagina
                 .contains("srcdoc=\"&lt;!DOCTYPE html&gt;")
                 .contains("Kwik van Willegenburgh");
-        assertThat(dossierInzageRepository.findByDossierUuidAndActie(dossierId, InzageActie.EMAIL_BEKEKEN))
+        assertThat(dossierInzageRepository.findMedewerkers(dossierId, InzageActie.EMAIL_BEKEKEN))
                 .hasSize(1);
     }
 

@@ -268,7 +268,7 @@ class DossierMailIntegrationTest {
 
         dossierAdministrationService.findMail(dossierId, mailId);
 
-        assertThat(dossierInzageRepository.findByDossierUuidAndActie(dossierId, InzageActie.EMAIL_BEKEKEN))
+        assertThat(dossierInzageRepository.findMedewerkers(dossierId, InzageActie.EMAIL_BEKEKEN))
                 .hasSize(1);
         assertThatThrownBy(() -> dossierAdministrationService.findMail(UUID.randomUUID(), mailId))
                 .isInstanceOf(IllegalArgumentException.class);

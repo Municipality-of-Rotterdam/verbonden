@@ -1,7 +1,9 @@
 package nl.rotterdam.verbonden.core.features.dossier_administration.repository;
 
 import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DetailGetuigeDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierOverzichtDto;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierMailDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierZoekResultaat;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.AanmaakKanaal;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
@@ -30,6 +32,31 @@ public interface DossierAdministrationRepository extends JpaRepository<Huwelijks
 
     @Query("SELECT DISTINCT d.behandelaar FROM HuwelijksDossierEntity d WHERE d.behandelaar IS NOT NULL ORDER BY d.behandelaar")
     List<String> findBehandelaars();
+
+    @Query("""
+            SELECT new nl.rotterdam.verbonden.core.features.dossier_administration.domain.DetailGetuigeDto(
+                g.volgnummer, g.naam, g.voornamen, g.achternaam, g.geboortedatum, g.postcode, g.woonplaats,
+                g.land, g.bsn)
+            FROM GetuigeEntity g
+            WHERE g.dossier.id = :dossierId
+            ORDER BY g.volgnummer
+            """)
+    List<DetailGetuigeDto> findGetuigen(@Param("dossierId") long dossierId);
+
+    /** Met het aantal verzendpogingen en het tijdstip van de laatste poging. */
+    @Query("""
+            SELECT new nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierMailDto(
+                m.id, m.type, m.onderwerp, m.ontvanger, m.status, m.aangemaaktOp,
+                SIZE(m.pogingen),
+                (SELECT p.tijdstip FROM DossierMailPogingEntity p
+                 WHERE p.mail = m
+                   AND p.volgnummer = (SELECT MAX(p2.volgnummer) FROM DossierMailPogingEntity p2 WHERE p2.mail = m)),
+                m.volgendePogingOp)
+            FROM DossierMailEntity m
+            WHERE m.dossier.uuid = :dossierUuid
+            ORDER BY m.aangemaaktOp DESC, m.id DESC
+            """)
+    List<ListDossierMailDto> findMails(@Param("dossierUuid") UUID dossierUuid);
 
     Optional<HuwelijksDossierEntity> findByDossiernummer(String dossiernummer);
 

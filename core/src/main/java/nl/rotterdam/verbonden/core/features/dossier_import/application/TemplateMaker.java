@@ -2,12 +2,12 @@ package nl.rotterdam.verbonden.core.features.dossier_import.application;
 
 import nl.rotterdam.verbonden.core.features.dossier_import.application.Keuzelijst.Waarde;
 import nl.rotterdam.verbonden.core.features.dossier_import.application.Kolom.Formaat;
+import nl.rotterdam.verbonden.core.features.dossier_import.domain.BeheerHuwelijkstype;
+import nl.rotterdam.verbonden.core.features.dossier_import.domain.BeheerLocatie;
+import nl.rotterdam.verbonden.core.features.dossier_import.domain.BeheerTrouwboekje;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieTaal;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieType;
-import nl.rotterdam.verbonden.core.persistence.MarriageTypeEntity;
-import nl.rotterdam.verbonden.core.persistence.TrouwboekjeEntity;
-import nl.rotterdam.verbonden.core.persistence.TrouwlocatieEntity;
 import org.apache.poi.ss.usermodel.CellStyle;
 import org.apache.poi.ss.usermodel.DataValidation;
 import org.apache.poi.ss.usermodel.DataValidationHelper;
@@ -80,24 +80,24 @@ final class TemplateMaker {
     private TemplateMaker() {
     }
 
-    static byte[] maak(List<MarriageTypeEntity> huwelijkstypen, List<TrouwlocatieEntity> locaties,
-                       List<TrouwboekjeEntity> trouwboekjes) {
+    static byte[] maak(List<BeheerHuwelijkstype> huwelijkstypen, List<BeheerLocatie> locaties,
+                       List<BeheerTrouwboekje> trouwboekjes) {
         Map<Keuzelijst, List<Waarde>> lijsten = new EnumMap<>(Keuzelijst.class);
         for (Keuzelijst lijst : Keuzelijst.values()) {
             lijsten.put(lijst, lijst.vasteWaarden());
         }
         lijsten.put(Keuzelijst.HUWELIJKSTYPE, huwelijkstypen.stream()
-                .sorted(Comparator.comparing(MarriageTypeEntity::getTitel))
-                .map(type -> new Waarde(type.getTitel(), type.getSoort().getLabel()
-                        + (type.isActive() ? "" : ", niet actief")))
+                .sorted(Comparator.comparing(BeheerHuwelijkstype::titel))
+                .map(type -> new Waarde(type.titel(), type.soort().getLabel()
+                        + (type.active() ? "" : ", niet actief")))
                 .toList());
         lijsten.put(Keuzelijst.LOCATIE, locaties.stream()
-                .map(TrouwlocatieEntity::getNaam)
+                .map(BeheerLocatie::naam)
                 .sorted()
                 .map(naam -> new Waarde(naam, ""))
                 .toList());
         lijsten.put(Keuzelijst.TROUWBOEKJE, trouwboekjes.stream()
-                .map(TrouwboekjeEntity::getNaam)
+                .map(BeheerTrouwboekje::naam)
                 .sorted()
                 .map(naam -> new Waarde(naam, ""))
                 .toList());
@@ -221,24 +221,24 @@ final class TemplateMaker {
     /**
      * Een voorbeeldrij die door de controle komt, met het eerste huwelijkstype en de eerste locatie uit beheer.
      */
-    private static Map<Kolom, Object> voorbeeld(List<MarriageTypeEntity> huwelijkstypen,
-                                                List<TrouwlocatieEntity> locaties) {
+    private static Map<Kolom, Object> voorbeeld(List<BeheerHuwelijkstype> huwelijkstypen,
+                                                List<BeheerLocatie> locaties) {
         Map<Kolom, Object> voorbeeld = new HashMap<>();
         voorbeeld.put(Kolommen.DOSSIERNUMMER, "VOORBEELD-0001");
         voorbeeld.put(Kolommen.REGISTRATIETYPE, RegistratieType.HUWELIJK.name());
         huwelijkstypen.stream()
-                .filter(MarriageTypeEntity::isActive)
-                .min(Comparator.comparing(MarriageTypeEntity::getTitel))
+                .filter(BeheerHuwelijkstype::active)
+                .min(Comparator.comparing(BeheerHuwelijkstype::titel))
                 .ifPresent(type -> {
-                    voorbeeld.put(Kolommen.HUWELIJKSTYPE, type.getTitel());
-                    voorbeeld.put(Kolommen.AANTAL_BEZOEKERS, type.getSoort().getMinAantalBezoekers());
+                    voorbeeld.put(Kolommen.HUWELIJKSTYPE, type.titel());
+                    voorbeeld.put(Kolommen.AANTAL_BEZOEKERS, type.soort().getMinAantalBezoekers());
                 });
         voorbeeld.put(Kolommen.TAAL, CeremonieTaal.NEDERLANDS.name());
         voorbeeld.put(Kolommen.STATUS, DossierStatus.INGEDIEND.name());
         voorbeeld.put(Kolommen.AANGEMAAKT_OP, LocalDateTime.of(2026, 11, 2, 10, 15));
         voorbeeld.put(Kolommen.INGEDIEND_OP, LocalDateTime.of(2026, 11, 3, 9, 30));
         locaties.stream()
-                .map(TrouwlocatieEntity::getNaam)
+                .map(BeheerLocatie::naam)
                 .sorted()
                 .findFirst()
                 .ifPresent(locatie -> {

@@ -24,6 +24,7 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BeschikbareLo
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.OntbrekendOnderdeel;
 import nl.rotterdam.verbonden.core.domain.Emailadres;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.GetuigeDto;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.HuwelijkstypeKeuze;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.IntakeMarriageTypeDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.InternationaleAkteTarief;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.PartnerGegevensDto;
@@ -37,6 +38,7 @@ import nl.rotterdam.verbonden.core.domain.Telefoonnummer;
 import nl.rotterdam.verbonden.core.features.marriage_intake.repository.AfspraakRepository;
 import nl.rotterdam.verbonden.core.features.marriage_intake.repository.DossierRepository;
 import nl.rotterdam.verbonden.core.features.marriage_intake.repository.GetuigenRepository;
+import nl.rotterdam.verbonden.core.features.marriage_intake.repository.IntakeKeuzeRepository;
 import nl.rotterdam.verbonden.core.features.marriage_type_administration.repository.MarriageTypeRepository;
 import nl.rotterdam.verbonden.core.features.trouwboekje_administration.repository.TrouwboekjeRepository;
 import nl.rotterdam.verbonden.core.identity.PersonInfo;
@@ -76,6 +78,7 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
     private final AfspraakPlanningService afspraakPlanningService;
     private final GetuigenRepository getuigenRepository;
     private final TrouwboekjeRepository trouwboekjeRepository;
+    private final IntakeKeuzeRepository intakeKeuzeRepository;
     private final PersonLookupService personLookupService;
     private final Clock clock;
     private final ApplicationEventPublisher eventPublisher;
@@ -90,6 +93,7 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
                               AfspraakPlanningService afspraakPlanningService,
                               GetuigenRepository getuigenRepository,
                               TrouwboekjeRepository trouwboekjeRepository,
+                              IntakeKeuzeRepository intakeKeuzeRepository,
                               PersonLookupService personLookupService,
                               Clock clock,
                               ApplicationEventPublisher eventPublisher,
@@ -103,6 +107,7 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
         this.afspraakPlanningService = afspraakPlanningService;
         this.getuigenRepository = getuigenRepository;
         this.trouwboekjeRepository = trouwboekjeRepository;
+        this.intakeKeuzeRepository = intakeKeuzeRepository;
         this.personLookupService = personLookupService;
         this.clock = clock;
         this.eventPublisher = eventPublisher;
@@ -114,28 +119,22 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
     @Override
     @Transactional(readOnly = true)
     public List<IntakeMarriageTypeDto> findAllMarriageTypes() {
-        return marriageTypeRepository.findAll().stream()
-                .sorted(Comparator.comparing(MarriageTypeEntity::getSoort))
-                .map(e -> {
-                    TrouwlocatieEntity locatie = e.getLocation() != null ? e.getLocation().getLocatie() : null;
-                    Long locatieId = locatie != null ? locatie.getId() : null;
-                    String locatieNaam = locatie != null ? locatie.getNaam() : null;
-                    return new IntakeMarriageTypeDto(
-                            e.getId(),
-                            e.getSoort(),
-                            e.getTitel(),
-                            e.getPrijs(),
-                            "Vanaf",
-                            Arrays.stream(e.getTekst().split("\n"))
-                                    .map(String::trim)
-                                    .filter(s -> !s.isEmpty())
-                                    .toList(),
-                            afspraakPlanningService.findEersteGelegenheid(e.getId()),
-                            e.isActive(),
-                            locatieId,
-                            locatieNaam
-                    );
-                })
+        return intakeKeuzeRepository.findHuwelijkstypen().stream()
+                .sorted(Comparator.comparing(HuwelijkstypeKeuze::soort))
+                .map(type -> new IntakeMarriageTypeDto(
+                        type.id(),
+                        type.soort(),
+                        type.titel(),
+                        type.prijs(),
+                        "Vanaf",
+                        Arrays.stream(type.tekst().split("\n"))
+                                .map(String::trim)
+                                .filter(s -> !s.isEmpty())
+                                .toList(),
+                        afspraakPlanningService.findEersteGelegenheid(type.id()),
+                        type.active(),
+                        type.locatieId(),
+                        type.locatieNaam()))
                 .toList();
     }
 
@@ -643,11 +642,7 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
     @Transactional(readOnly = true)
     public List<GetuigeDto> findGetuigen(UUID dossierId) {
         HuwelijksDossierEntity dossier = getDossier(dossierId);
-        return getuigenRepository.findByDossier_IdOrderByVolgnummer(dossier.getId()).stream()
-                .map(e -> new GetuigeDto(
-                        e.getVolgnummer(),
-                        e.getNaam()))
-                .toList();
+        return getuigenRepository.findGetuigen(dossier.getId());
     }
 
     @Override
@@ -727,9 +722,7 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
     @Override
     @Transactional(readOnly = true)
     public List<TrouwboekjeKeuzeDto> findActieveTrouwboekjes() {
-        return trouwboekjeRepository.findActief(LocalDate.now(clock)).stream()
-                .map(e -> new TrouwboekjeKeuzeDto(e.getId(), e.getNaam(), e.getOmschrijving(), e.getAfbeelding(), e.getPrijs()))
-                .toList();
+        return intakeKeuzeRepository.findActieveTrouwboekjes(LocalDate.now(clock));
     }
 
     @Override

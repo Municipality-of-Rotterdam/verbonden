@@ -39,7 +39,6 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieTy
 import nl.rotterdam.verbonden.core.identity.Roles;
 import nl.rotterdam.verbonden.core.integration_test.CompleetDossierTestData;
 import nl.rotterdam.verbonden.core.integration_test.VerbondenIntegrationTest;
-import nl.rotterdam.verbonden.core.persistence.DossierInzageEntity;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.test.context.support.WithMockUser;
@@ -205,9 +204,8 @@ class DossierBeheerIntegrationTest {
 
         dossierAdministrationService.findDetail(dossierId);
 
-        assertThat(dossierInzageRepository.findByDossierUuidAndActie(dossierId, InzageActie.DOSSIER_BEKEKEN))
+        assertThat(dossierInzageRepository.findMedewerkers(dossierId, InzageActie.DOSSIER_BEKEKEN))
                 .singleElement()
-                .extracting(DossierInzageEntity::getMedewerker)
                 .isEqualTo("medewerker");
     }
 
@@ -352,7 +350,7 @@ class DossierBeheerIntegrationTest {
 
         DossierBestandDto bestand = dossierAdministrationService.findBestand(dossierId, bestandId);
         assertThat(bestand.inhoud()).isEqualTo(pdf);
-        assertThat(dossierInzageRepository.findByDossierUuidAndActie(dossierId, InzageActie.BESTAND_GEDOWNLOAD))
+        assertThat(dossierInzageRepository.findMedewerkers(dossierId, InzageActie.BESTAND_GEDOWNLOAD))
                 .hasSize(1);
 
         dossierAdministrationService.deleteBestand(dossierId, bestandId);

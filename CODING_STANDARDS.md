@@ -1,6 +1,6 @@
 # Codeconventies
 
-Lees het deel dat bij je wijziging hoort, bij het schrijven én bij het reviewen. Mechanische regels staan hier niet: die bewaken `CodeConventiesTest` (thema en basispagina, formulieren als private inner class, geen `serialVersionUID`, primitieven in service- en repository-interfaces), `EntityConventiesTest` en `MigratieNamenTest`. `./mvnw verify` draait ze, ook in CI.
+Lees het deel dat bij je wijziging hoort, bij het schrijven én bij het reviewen. Mechanische regels staan hier niet: die bewaken `CodeConventiesTest` (thema en basispagina, formulieren als private inner class, geen `serialVersionUID`, primitieven in service- en repository-interfaces, lijsten als projectie in plaats van entities), `EntityConventiesTest` en `MigratieNamenTest`. `./mvnw verify` draait ze, ook in CI.
 
 ## Service layer
 - JPA Entities mogen de service layer niet verlaten.
@@ -12,10 +12,11 @@ Lees het deel dat bij je wijziging hoort, bij het schrijven én bij het reviewen
     - `create`-methoden retourneren de aangemaakte primaire sleutel als primitief (`long`, niet `Long`).
     - `update`-methoden retourneren `void`.
     - `delete`- en toggle-methoden accepteren de primaire sleutel als primitief (`long id`, niet `Long id`).
-- Repository-methoden die een lijst teruggeven, geven nooit Entity-klassen terug maar DTO's of projecties via een JPQL `SELECT new ...`-constructor-expressie, die alleen de kolommen selecteert die de DTO nodig heeft. Een Entity haalt alle kolommen op en kan bij het omzetten naar een DTO lazy relaties inladen.
-    - Dit geldt ook voor de methoden die een repository van `JpaRepository` erft: haal een lijst nooit op met `findAll()` of een afgeleide `findByXxx()` om de entities daarna in Java naar DTO's om te zetten (`repository.findAll().stream().map(e -> new ListXxxDto(...))`). Schrijf een eigen `@Query` die direct op de DTO mapt, zoals `LocatieRepository.findAllProjectedUnpaged()`.
-    - Een afgeleide waarde, zoals `verwijderd` uit `active`, reken je in de query uit (`CASE WHEN ... END`), niet in Java na het ophalen.
-- Een lijstweergave haalt wat ze per rij nodig heeft in dezelfde query op (`@EntityGraph` of `join fetch` op de repository-methode), zodat het aantal queries gelijk blijft bij meer rijen.
+- Een lijst haal je altijd op met een `@Query` die met `SELECT new ...` direct op een DTO of projectie-record mapt en alleen de kolommen selecteert die nodig zijn, zoals `LocatieRepository.findAllProjectedUnpaged()`. Haal geen entities op om ze daarna in Java om te zetten (`repository.findAll().stream().map(e -> new ListXxxDto(...))`): een entity haalt alle kolommen op, ook grote zoals bestandsinhoud, en kan bij het omzetten lazy relaties inladen. `CodeConventiesTest` keurt een repository-methode af die een lijst entities teruggeeft, en elke aanroep van de geërfde `findAll()` of `findAllById()`.
+    - Een waarde die de database kan uitrekenen, reken je in de query uit: `verwijderd` uit `active` met `CASE WHEN ... END`, een aantal met `SIZE(...)`, de laatste poging met een subquery. Wat de database niet kan, zoals een tekst opsplitsen, doe je in Java op de projectie.
+    - Heeft één feature een projectie nodig, zet de query dan in een repository van die feature. Die mag `org.springframework.data.repository.Repository<XxxEntity, Long>` uitbreiden en uit meerdere entities selecteren, zoals `PlanningRepository`.
+    - Een entity ophalen om die te wijzigen mag wel. Een verwijzing naar een andere entity leg je met `getReferenceById(id)`, zonder die entity op te halen.
+- Een lijstweergave haalt wat ze per rij nodig heeft in dezelfde query op (een join of subquery in de projectie), zodat het aantal queries gelijk blijft bij meer rijen.
 
 ## Bijwerkingen en externe systemen
 Geldt voor e-mail, betalen, notificaties en elke `@Scheduled`-verwerker.
