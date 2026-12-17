@@ -13,26 +13,29 @@
                    style="max-width:600px;width:100%;background-color:#ffffff;">
                 <tr>
                     <td style="background-color:#00811f;padding:20px 24px;color:#ffffff;font-size:20px;font-weight:bold;">
-                        Gemeente Rotterdam
+                        {{afzenderNaam}}
                     </td>
                 </tr>
                 <tr>
                     <td style="padding:24px;font-size:16px;line-height:24px;">
-                        <h1 style="margin:0 0 16px 0;font-size:24px;line-height:32px;">Wij hebben uw aanvraag ontvangen</h1>
+                        <h1 style="margin:0 0 16px 0;font-size:24px;line-height:32px;">Gefeliciteerd! Uw reservering is gelukt!</h1>
                         <p style="margin:0 0 16px 0;">Beste {{aanhef}},</p>
                         <p style="margin:0 0 16px 0;">
-                            Bedankt voor uw aanvraag. Hieronder ziet u nog een keer wat u heeft gekozen.
-                            Hierna leest u hoe het verder gaat.
+                            Gefeliciteerd! U gaat {{registratieTypeTekst}}.
+                        </p>
+                        <p style="margin:0 0 16px 0;">
+                            Bedankt voor uw reservering. Hieronder ziet u nog een keer wat u hebt gekozen.
+                            Daarna leest u hoe het verder gaat.
                         </p>
 
-                        <h2 style="margin:24px 0 8px 0;font-size:18px;">Uw keuze</h2>
+                        <h2 style="margin:24px 0 8px 0;font-size:18px;">Uw keuzes</h2>
                         <table role="presentation" width="100%" cellpadding="4" cellspacing="0">
                             <tr>
-                                <td style="width:40%;color:#555555;">Wat u wilt regelen</td>
+                                <td style="width:40%;color:#555555;">Type ceremonie</td>
                                 <td>{{registratieType}}</td>
                             </tr>
                             <tr>
-                                <td style="color:#555555;">Ceremonie</td>
+                                <td style="color:#555555;">Soort ceremonie</td>
                                 <td>{{huwelijkstype}}</td>
                             </tr>
                             {{#taal}}
@@ -47,12 +50,6 @@
                                 <td>{{aantalBezoekers}}</td>
                             </tr>
                             {{/aantalBezoekers}}
-                            {{#locatiePrijs}}
-                            <tr>
-                                <td style="color:#555555;">Kosten trouwlocatie</td>
-                                <td>{{locatiePrijs}}</td>
-                            </tr>
-                            {{/locatiePrijs}}
                             {{#datum}}
                             <tr>
                                 <td style="color:#555555;">Datum en tijd</td>
@@ -65,16 +62,22 @@
                                 <td>{{locatie}}</td>
                             </tr>
                             {{/locatie}}
+                            {{#locatiePrijs}}
+                            <tr>
+                                <td style="color:#555555;">Kosten trouwlocatie</td>
+                                <td>{{locatiePrijs}}</td>
+                            </tr>
+                            {{/locatiePrijs}}
                         </table>
 
-                        <h2 style="margin:24px 0 8px 0;font-size:18px;">Uw namen</h2>
+                        <h2 style="margin:24px 0 8px 0;font-size:18px;">Uw gegevens</h2>
                         <ul style="margin:0;padding-left:20px;">
                             {{#partners}}
-                            <li>{{naam}}{{#gekozenNaam}}<br>Gekozen naam: {{gekozenNaam}}{{/gekozenNaam}}</li>
+                            <li>{{naam}}{{#gekozenNaam}}<br>Naam na de ceremonie: {{gekozenNaam}}{{/gekozenNaam}}</li>
                             {{/partners}}
                         </ul>
 
-                        <h2 style="margin:24px 0 8px 0;font-size:18px;">Getuigen</h2>
+                        <h2 style="margin:24px 0 8px 0;font-size:18px;">Uw getuigen</h2>
                         <ul style="margin:0;padding-left:20px;">
                             {{#getuigen}}
                             <li>{{naam}}</li>
@@ -98,11 +101,21 @@
                         <h2 style="margin:32px 0 8px 0;font-size:18px;">Wat gebeurt er nu?</h2>
                         <ol style="margin:0;padding-left:20px;">
                             <li style="margin-bottom:8px;"><strong>Uw aanvraag is ingediend.</strong>
-                                Uw keuzes zijn vastgelegd. U kunt ze zelf niet meer wijzigen.</li>
+                                Uw keuzes zijn vastgelegd{{#betaald}} en uw betaling is ontvangen{{/betaald}}.</li>
+                            <li style="margin-bottom:8px;"><strong>Is er iets veranderd?</strong>
+                                {{wijzigenVoorwaarden}}<br>
+                                Aanpassen of annuleren doet u via {{wijzigenUrl}}</li>
                             <li style="margin-bottom:8px;"><strong>De gemeente controleert uw aanvraag.</strong>
                                 U hoort van ons als de aanvraag is beoordeeld.</li>
-                            <li style="margin-bottom:8px;"><strong>U krijgt een factuur.</strong>
-                                Rotterdam stuurt u een factuur voor de kosten.</li>
+                            {{#isGroot}}
+                            <li style="margin-bottom:8px;"><strong>De gemeente stuurt u een uitnodiging voor een videobelgesprek.</strong>
+                                Hier worden de extra details van uw dag besproken. Denk aan de trouwambtenaar, mogelijk een externe locatie en overige randzaken.</li>
+                            {{/isGroot}}
+                            <li style="margin-bottom:8px;"><strong>Getuigen.</strong>
+                                Geef uiterlijk een maand voor de dag van uw ceremonie de extra gegevens
+                                van de getuigen door via {{getuigenUrl}}.</li>
+                            <li style="margin-bottom:8px;"><strong>Praktische zaken.</strong>
+                                U krijgt nog een e-mail over praktische zaken, bijvoorbeeld over parkeren.</li>
                             <li style="margin-bottom:8px;"><strong>Uw dag.</strong>
                                 Wij zien u graag op de dag van uw ceremonie.</li>
                         </ol>
@@ -110,12 +123,13 @@
                         <p style="margin:24px 0 0 0;">
                             Wilt u iets wijzigen of heeft u een vraag? Neem dan contact met ons op.
                         </p>
-                        <p style="margin:16px 0 0 0;">Met vriendelijke groet,<br>Gemeente Rotterdam</p>
+                        <p style="margin:16px 0 0 0;">Met vriendelijke groet,{{#ondertekening}}<br>{{regel}}{{/ondertekening}}</p>
                     </td>
                 </tr>
                 <tr>
                     <td style="padding:16px 24px;background-color:#f3f3f3;font-size:12px;color:#555555;">
-                        U kunt niet antwoorden op deze e-mail.
+                        U kunt niet antwoorden op deze e-mail. Hebt u vragen? Bel {{telefoonnummer}}.{{#antwoordAdres}}
+                        Mail naar {{antwoordAdres}}.{{/antwoordAdres}}
                     </td>
                 </tr>
             </table>

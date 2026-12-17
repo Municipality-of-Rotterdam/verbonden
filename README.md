@@ -93,6 +93,12 @@ het antwoordadres en de grootte die bijlagen samen mogen hebben (standaard 15 MB
 `verbonden.mail.ondertekening`, `verbonden.mail.antwoord-adres` en `verbonden.mail.max-bijlagen-grootte`
 (zie `MailConfig`).
 
+De bevestigingsmail na het indienen noemt de pagina om keuzes aan te passen of te annuleren
+(`verbonden.mail.wijzigen-url`, met de voorwaarden uit `verbonden.mail.wijzigen-voorwaarden`), de pagina voor de
+gegevens van de getuigen (`verbonden.mail.getuigen-url`) en het telefoonnummer voor vragen
+(`verbonden.mail.telefoonnummer`). Deze instellingen zijn verplicht: ontbreekt er een, dan start de applicatie niet
+en noemt de foutmelding welke instellingen ontbreken.
+
 Stop de database later met:
 
 ```bash
