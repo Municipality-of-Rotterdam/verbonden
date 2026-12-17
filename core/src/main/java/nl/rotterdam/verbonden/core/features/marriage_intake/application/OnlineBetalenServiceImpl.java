@@ -92,9 +92,7 @@ class OnlineBetalenServiceImpl implements OnlineBetalenService, BetaalUitslagVer
             return new BetalingStartResultaat.IngediendZonderBetaling();
         }
 
-        boolean loopt = dossier.getBetalingen().stream()
-                .anyMatch(b -> b.getSoort() == BetaalSoort.REGISTRATIE && b.getStatus() == BetalingStatus.GESTART);
-        if (loopt) {
+        if (dossier.heeftLopendeRegistratieBetaling()) {
             throw new BetalingLooptAlException("Voor dossier " + dossierId + " loopt al een betaling");
         }
         BetalingEntity betaling = dossier.startRegistratieBetaling(nieuwKenmerk(), bedrag, betaler,
@@ -302,8 +300,8 @@ class OnlineBetalenServiceImpl implements OnlineBetalenService, BetaalUitslagVer
     }
 
     /**
-     * Dient het dossier in na een gelukte betaling. Lukt dat niet, dan blijft de betaling wel vastgelegd: het geld
-     * is binnen, dus de backoffice moet het oplossen.
+     * Dient het dossier in na een gelukte betaling, ook als het intussen niet meer compleet is: het geld is binnen,
+     * dus de backoffice handelt het af. Is het dossier geen concept meer, dan blijft de betaling wel vastgelegd.
      */
     private void dienInNaBetaling(BetalingEntity betaling, UUID dossierId) {
         HuwelijksDossierEntity dossier = betaling.getDossier();
@@ -314,17 +312,17 @@ class OnlineBetalenServiceImpl implements OnlineBetalenService, BetaalUitslagVer
         }
         DossierSamenvattingDto samenvatting = marriageIntakeService.findByDossierId(dossierId);
         if (!samenvatting.compleet()) {
-            LOG.error("Betaling {} gelukt, maar dossier {} is niet meer compleet en dus niet ingediend",
+            // Het geld is binnen, dus het dossier gaat toch naar de backoffice; die ziet wat er ontbreekt
+            LOG.warn("Betaling {} gelukt, maar dossier {} is niet meer compleet; toch ingediend",
                     betaling.getBetalingskenmerk(), dossierId);
-            return;
         }
         if (!betaling.getBedrag().equals(samenvatting.totalPrijs())) {
             LOG.warn("Betaling {}: betaald {}, maar de totaalprijs van dossier {} is nu {}",
                     betaling.getBetalingskenmerk(), betaling.getBedrag(), dossierId, samenvatting.totalPrijs());
         }
         if (!marriageIntakeService.dienInNaBetaling(dossierId)) {
-            LOG.error("Betaling {} gelukt, maar dossier {} is intussen gewijzigd en niet ingediend",
-                    betaling.getBetalingskenmerk(), dossierId);
+            LOG.error("Betaling {} gelukt, maar dossier {} is intussen ingediend of geannuleerd: mogelijk dubbel "
+                    + "betaald", betaling.getBetalingskenmerk(), dossierId);
         }
     }
 }

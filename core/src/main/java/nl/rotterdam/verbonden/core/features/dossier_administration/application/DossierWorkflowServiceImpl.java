@@ -1,5 +1,6 @@
 package nl.rotterdam.verbonden.core.features.dossier_administration.application;
 
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.Behandelaar;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.AanmaakKanaal;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import jakarta.persistence.EntityManager;
@@ -9,7 +10,6 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.repository.Do
 import nl.rotterdam.verbonden.core.features.dossier_administration.repository.DossierWorkflowHistorieRepository;
 import nl.rotterdam.verbonden.core.identity.AuthenticatedUser;
 import nl.rotterdam.verbonden.core.identity.CurrentUserProvider;
-import nl.rotterdam.verbonden.core.identity.Roles;
 import nl.rotterdam.verbonden.core.persistence.HuwelijksDossierEntity;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
@@ -27,8 +27,6 @@ import java.util.UUID;
 
 @Service
 class DossierWorkflowServiceImpl implements DossierWorkflowService {
-    private static final Set<String> DOSSIER_ROLLEN = Set.of(Roles.BEHEER, Roles.SUPERUSER, Roles.KEYUSER,
-            Roles.WERKVERDELER, Roles.PLANNER, Roles.MEDEWERKER);
     private final DossierAdministrationRepository dossiers;
     private final DossierWorkflowHistorieRepository historie;
     private final CurrentUserProvider users;
@@ -59,7 +57,8 @@ class DossierWorkflowServiceImpl implements DossierWorkflowService {
     @Transactional(readOnly = true)
     public List<ListDossierDto> search(String zoekterm, AanmaakKanaal kanaal, BehandelaarFilter filter,
                                        String behandelaar, Pageable pageable) {
-        return dossiers.search(zoekterm == null ? "" : zoekterm, kanaal, filter.name(), behandelaar, pageable).stream()
+        return dossiers.search(zoekterm == null ? "" : zoekterm, kanaal, filter.name(),
+                        Behandelaar.normaliseer(behandelaar), pageable).stream()
                 .map(lijstMapper::naarListDto)
                 .toList();
     }
@@ -67,7 +66,8 @@ class DossierWorkflowServiceImpl implements DossierWorkflowService {
     @Override
     @Transactional(readOnly = true)
     public long count(String zoekterm, AanmaakKanaal kanaal, BehandelaarFilter filter, String behandelaar) {
-        return dossiers.countByZoekterm(zoekterm == null ? "" : zoekterm, kanaal, filter.name(), behandelaar);
+        return dossiers.countByZoekterm(zoekterm == null ? "" : zoekterm, kanaal, filter.name(),
+                Behandelaar.normaliseer(behandelaar));
     }
 
     @Override
@@ -80,7 +80,7 @@ class DossierWorkflowServiceImpl implements DossierWorkflowService {
     @Transactional
     public void wijsToe(List<ToewijzingDto> opdrachten) {
         AuthenticatedUser user = users.getCurrentUser();
-        if (user == null || (!isBeheer(user) && !user.hasRole(Roles.WERKVERDELER))) {
+        if (!WorkflowRechten.magToewijzen(user)) {
             throw new AccessDeniedException("Geen recht om dossiers toe te wijzen");
         }
         String actor = actor(user);
@@ -89,9 +89,9 @@ class DossierWorkflowServiceImpl implements DossierWorkflowService {
         }
         var ids = new HashSet<UUID>();
         for (ToewijzingDto opdracht : opdrachten) {
+            String behandelaar = Behandelaar.normaliseer(opdracht.behandelaar());
             if (opdracht.dossierId() == null || !ids.add(opdracht.dossierId())
-                    || opdracht.behandelaar() == null || opdracht.behandelaar().isBlank()
-                    || opdracht.behandelaar().length() > 255 || !opdracht.behandelaar().equals(opdracht.behandelaar().trim())) {
+                    || behandelaar == null || behandelaar.isEmpty() || behandelaar.length() > 255) {
                 throw new IllegalArgumentException("Ongeldige toewijzing");
             }
         }
@@ -101,10 +101,12 @@ class DossierWorkflowServiceImpl implements DossierWorkflowService {
             if (!dossier.getStatus().isActief() || !dossier.getStatus().kanToewijzen()) {
                 throw new IllegalStateException("Dossier kan niet worden toegewezen");
             }
-            if (!Objects.equals(dossier.getBehandelaar(), opdracht.bevestigdeHuidigeBehandelaar())) {
+            if (!Objects.equals(dossier.getBehandelaar(),
+                    Behandelaar.normaliseer(opdracht.bevestigdeHuidigeBehandelaar()))) {
                 throw new IllegalStateException("Bevestiging van de huidige behandelaar ontbreekt of is verouderd");
             }
-            dossier.legWorkflowVast(DossierStatus.TOEGEWEZEN, opdracht.behandelaar(), actor, LocalDateTime.now(clock));
+            dossier.legWorkflowVast(DossierStatus.TOEGEWEZEN, Behandelaar.normaliseer(opdracht.behandelaar()), actor,
+                    LocalDateTime.now(clock));
         }
     }
 
@@ -114,8 +116,7 @@ class DossierWorkflowServiceImpl implements DossierWorkflowService {
         AuthenticatedUser user = users.getCurrentUser();
         String actor = actor(user);
         HuwelijksDossierEntity dossier = lock(id);
-        if (!isBeheer(user) && (!user.getRoles().stream().anyMatch(DOSSIER_ROLLEN::contains)
-                || !actor.equals(dossier.getBehandelaar()))) {
+        if (!WorkflowRechten.magStatusWijzigen(user, dossier.getBehandelaar())) {
             throw new AccessDeniedException("Geen recht om de status te wijzigen");
         }
         if (!dossier.getStatus().isActief() || status == DossierStatus.TOEGEWEZEN || status == DossierStatus.INGEDIEND
@@ -138,10 +139,6 @@ class DossierWorkflowServiceImpl implements DossierWorkflowService {
                 .orElseThrow(() -> new IllegalArgumentException("Dossier niet gevonden: " + id));
         entityManager.refresh(dossier, LockModeType.PESSIMISTIC_WRITE);
         return dossier;
-    }
-
-    private static boolean isBeheer(AuthenticatedUser user) {
-        return user.hasRole(Roles.BEHEER) || user.hasRole(Roles.SUPERUSER);
     }
 
     private static String actor(AuthenticatedUser user) {

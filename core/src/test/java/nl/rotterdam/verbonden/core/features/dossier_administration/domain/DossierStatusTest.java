@@ -72,13 +72,13 @@ class DossierStatusTest {
 
 
     @ParameterizedTest
-    @EnumSource(value = DossierStatus.class, names = {"CONCEPT", "GEANNULEERD", "AKTE_GEPASSEERD"}, mode = EnumSource.Mode.EXCLUDE)
+    @EnumSource(value = DossierStatus.class, names = {"CONCEPT", "GEANNULEERD"}, mode = EnumSource.Mode.EXCLUDE)
     void betaalmutatiesZijnAlleenBijActieveIngediendeDossiersMogelijk(DossierStatus status) {
         assertThat(status.isBetaalmutatieMogelijk()).as("Betaalmutatie mogelijk voor %s", status).isTrue();
     }
 
     @ParameterizedTest
-    @EnumSource(value = DossierStatus.class, names = {"CONCEPT", "GEANNULEERD", "AKTE_GEPASSEERD"}, mode = EnumSource.Mode.INCLUDE)
+    @EnumSource(value = DossierStatus.class, names = {"CONCEPT", "GEANNULEERD"}, mode = EnumSource.Mode.INCLUDE)
     void betaalmutatiesZijnBijAndereIngediendeDossiersNietMogelijk(DossierStatus status) {
         assertThat(status.isBetaalmutatieMogelijk()).as("Betaalmutatie niet mogelijk voor %s", status).isFalse();
     }

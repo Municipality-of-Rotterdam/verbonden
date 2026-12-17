@@ -66,6 +66,9 @@ class OnlineBetalenIntegrationTest {
     private TestOnlineBetaalService betaalprovider;
 
     @Autowired
+    private AfspraakPlanningService afspraakPlanningService;
+
+    @Autowired
     private DossierAdministrationService dossierAdministrationService;
 
     @Autowired
@@ -192,6 +195,35 @@ class OnlineBetalenIntegrationTest {
         assertThatThrownBy(() -> onlineBetalenService.startBetaling(dossierId, BSN_PARTNER_2, RETOUR_URL))
                 .isInstanceOf(BetalingLooptAlException.class);
         assertThat(betaalprovider.opdrachten()).hasSize(1);
+    }
+
+    @Test
+    void wijzigen_terwijlEenBetalingLoopt_wordtGeweigerdTotDeUitslagBinnenIs() {
+        UUID dossierId = testData.maakCompleetBetaaldDossier();
+        onlineBetalenService.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
+
+        // Bijvoorbeeld de andere partner, terwijl de eerste bij de betaalprovider is
+        assertThatThrownBy(() -> marriageIntakeService.verwijderAfspraak(dossierId))
+                .isInstanceOf(BetalingLooptAlException.class);
+
+        verwerker.verwerkUitslag(new BetaalUitslagMelding(
+                betaalprovider.laatsteOpdracht().betalingskenmerk(), null, null, BetaalUitslag.MISLUKT));
+        marriageIntakeService.verwijderAfspraak(dossierId);
+        assertThat(marriageIntakeService.findByDossierId(dossierId).compleet()).isFalse();
+    }
+
+    @Test
+    void geluktBetaling_dientHetDossierOokInAlsHetIntussenOnvolledigIs() {
+        UUID dossierId = testData.maakCompleetBetaaldDossier();
+        onlineBetalenService.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
+        // Langs de blokkade heen, zoals bij een wijziging die tegelijk met het starten van de betaling liep
+        afspraakPlanningService.verwijderAfspraak(dossierId);
+
+        verwerker.verwerkUitslag(new BetaalUitslagMelding(
+                betaalprovider.laatsteOpdracht().betalingskenmerk(), null, null, BetaalUitslag.GELUKT));
+
+        assertThat(laatsteStatus(dossierId)).contains(BetalingStatus.GELUKT);
+        assertThat(marriageIntakeService.findStatus(dossierId)).isEqualTo(DossierStatus.INGEDIEND);
     }
 
     @Test
@@ -334,7 +366,7 @@ class OnlineBetalenIntegrationTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = DossierStatus.class, names = {"CONCEPT", "GEANNULEERD", "AKTE_GEPASSEERD"}, mode = EnumSource.Mode.EXCLUDE)
+    @EnumSource(value = DossierStatus.class, names = {"CONCEPT", "GEANNULEERD"}, mode = EnumSource.Mode.EXCLUDE)
     @WithMockUser(username = "beheerder", roles = Roles.BEHEER)
     void betaalmutatie_blijftTeBetalenBijAlleIngediendeStatussen(DossierStatus status) {
         UUID dossierId = ingediendDossier();

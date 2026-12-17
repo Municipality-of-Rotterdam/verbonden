@@ -108,7 +108,7 @@ class TrouwlijstAdministrationServiceIntegrationTest {
     }
 
     @Test
-    void alleenStatusWachtOpCeremonieWordtGetoond() {
+    void vanafWachtOpCeremonieTotEnMetAkteGepasseerdWordtGetoond() {
         UUID id = testData.maakCompleetDossier();
         LocalDate datum = marriageIntakeService.findByDossierId(id).datumTijdHuwelijk().toLocalDate();
         assertThat(trouwlijstAdministrationService.findBevestigdeDossiers(datum, datum)).isEmpty();
@@ -124,10 +124,13 @@ class TrouwlijstAdministrationServiceIntegrationTest {
         workflow.wijzigStatus(id, DossierStatus.WACHT_OP_CEREMONIE);
         assertThat(trouwlijstAdministrationService.findBevestigdeDossiers(datum, datum))
                 .extracting(ListTrouwlijstDossierDto::dossierId).containsExactly(id);
+        // Ook op de dag zelf, als de akte wordt of is gepasseerd, blijft de ceremonie op de lijst
         workflow.wijzigStatus(id, DossierStatus.AKTE_PASSEREN);
-        assertThat(trouwlijstAdministrationService.findBevestigdeDossiers(datum, datum)).isEmpty();
+        assertThat(trouwlijstAdministrationService.findBevestigdeDossiers(datum, datum))
+                .extracting(ListTrouwlijstDossierDto::dossierId).containsExactly(id);
         workflow.wijzigStatus(id, DossierStatus.AKTE_GEPASSEERD);
-        assertThat(trouwlijstAdministrationService.findBevestigdeDossiers(datum, datum)).isEmpty();
+        assertThat(trouwlijstAdministrationService.findBevestigdeDossiers(datum, datum))
+                .extracting(ListTrouwlijstDossierDto::dossierId).containsExactly(id);
     }
 
     @Test

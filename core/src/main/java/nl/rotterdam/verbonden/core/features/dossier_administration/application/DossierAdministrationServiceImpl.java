@@ -16,7 +16,6 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.domain.Behand
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateBaliebetalingDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierBijlageType;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.IndienenZonderBetalingNietMogelijkException;
-import nl.rotterdam.verbonden.core.online_betalen.BetaalSoort;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ChangeCeremonieDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ChangeExtrasDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ChangePartnerDto;
@@ -316,8 +315,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
             throw new BaliebetalingNietMogelijkException(
                     "Dit dossier kost niets. Het paar kan het zonder betalen indienen.");
         }
-        if (dossier.getBetalingen().stream().anyMatch(betaling -> betaling.getSoort() == BetaalSoort.REGISTRATIE
-                && betaling.getStatus() == BetalingStatus.GESTART)) {
+        if (dossier.heeftLopendeRegistratieBetaling()) {
             throw new BaliebetalingNietMogelijkException(
                     "Er loopt nog een online betaling waarvan de uitslag niet binnen is.");
         }

@@ -1,5 +1,6 @@
 package nl.rotterdam.verbonden.core.features.marriage_intake.application;
 
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BetalingLooptAlException;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 
@@ -450,8 +451,7 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
     @Transactional
     public boolean dienInNaBetaling(UUID dossierId) {
         HuwelijksDossierEntity dossier = lockDossier(dossierId);
-        if (dossier.getStatus() != DossierStatus.CONCEPT
-                || !ontbrekendeOnderdelen(dossier).isEmpty()) {
+        if (dossier.getStatus() != DossierStatus.CONCEPT) {
             return false;
         }
         legIndieningVast(dossier);
@@ -625,12 +625,16 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
     }
 
     /**
-     * Haalt een dossier op dat de burger nog mag wijzigen, d.w.z. met status {@link DossierStatus#CONCEPT}.
+     * Haalt een dossier op dat de burger nog mag wijzigen, d.w.z. met status {@link DossierStatus#CONCEPT} en zonder
+     * lopende betaling: wat betaald wordt, moet ook worden ingediend.
      */
     private HuwelijksDossierEntity getWijzigbaarDossier(UUID uuid) {
         HuwelijksDossierEntity dossier = getDossier(uuid);
         if (dossier.getStatus() != DossierStatus.CONCEPT) {
             throw new DossierNietWijzigbaarException(uuid, dossier.getStatus(), DossierStatus.CONCEPT);
+        }
+        if (dossier.heeftLopendeRegistratieBetaling()) {
+            throw new BetalingLooptAlException("Dossier " + uuid + " wijzigt niet terwijl er een betaling loopt");
         }
         return dossier;
     }

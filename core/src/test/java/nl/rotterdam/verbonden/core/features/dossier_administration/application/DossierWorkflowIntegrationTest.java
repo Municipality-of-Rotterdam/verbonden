@@ -164,6 +164,43 @@ class DossierWorkflowIntegrationTest {
     }
 
     @Test
+    void zonderBehandelaar_magElkeBackofficeRolAnnuleren() {
+        UUID id = ingediendDossier();
+        logIn("123", Roles.BABS);
+        assertThatThrownBy(() -> administratie.annuleer(id)).isInstanceOf(AccessDeniedException.class);
+        logIn("123", Roles.MEDEWERKER);
+
+        administratie.annuleer(id);
+
+        assertThat(workflow.findWorkflow(id).status()).isEqualTo(DossierStatus.GEANNULEERD);
+    }
+
+    @Test
+    void metBehandelaar_magEenAndereMedewerkerNietAnnuleren() {
+        UUID id = ingediendDossier();
+        workflow.wijsToe(List.of(new ToewijzingDto(id, "999", null)));
+        logIn("123", Roles.MEDEWERKER);
+
+        assertThatThrownBy(() -> administratie.annuleer(id)).isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
+    void behandelaar_wordtZonderSpatiesInKleineLettersVastgelegdEnHerkend() {
+        UUID id = ingediendDossier();
+        workflow.wijsToe(List.of(new ToewijzingDto(id, " JDoe1 ", null)));
+        assertThat(workflow.findWorkflow(id).behandelaar()).isEqualTo("jdoe1");
+        assertThat(workflow.findBehandelaars()).contains("jdoe1").doesNotContain("JDoe1", " JDoe1 ");
+
+        logIn("JDOE1", Roles.MEDEWERKER);
+        workflow.wijzigStatus(id, DossierStatus.IN_BEHANDELING);
+
+        assertThat(workflow.findWorkflow(id).status()).isEqualTo(DossierStatus.IN_BEHANDELING);
+        logIn("456", Roles.WERKVERDELER);
+        workflow.wijsToe(List.of(new ToewijzingDto(id, "piet", "JDOE1")));
+        assertThat(workflow.findWorkflow(id).behandelaar()).isEqualTo("piet");
+    }
+
+    @Test
     void alleenWerkverdelerOfBeheerKanToewijzen() {
         UUID id = ingediendDossier();
         logIn("123", Roles.MEDEWERKER);

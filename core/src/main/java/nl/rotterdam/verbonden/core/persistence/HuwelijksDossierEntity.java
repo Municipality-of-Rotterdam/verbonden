@@ -1,5 +1,7 @@
 package nl.rotterdam.verbonden.core.persistence;
 
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BetalingStatus;
+import nl.rotterdam.verbonden.core.online_betalen.BetaalSoort;
 import jakarta.persistence.*;
 import org.hibernate.annotations.DynamicUpdate;
 import nl.rotterdam.verbonden.core.domain.BuitenlandsPersoonsnummer;
@@ -278,6 +280,12 @@ public class HuwelijksDossierEntity {
 
     public List<BetalingEntity> getBetalingen() {
         return betalingen;
+    }
+
+    /** Of er een online betaling van de registratie loopt waarvan de uitslag nog niet binnen is. */
+    public boolean heeftLopendeRegistratieBetaling() {
+        return betalingen.stream().anyMatch(betaling -> betaling.getSoort() == BetaalSoort.REGISTRATIE
+                && betaling.getStatus() == BetalingStatus.GESTART);
     }
 
     /**

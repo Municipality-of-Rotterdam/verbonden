@@ -1,5 +1,9 @@
 package nl.rotterdam.verbonden.core.features.dossier_administration.ui;
 
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.Authentication;
 import nl.rotterdam.verbonden.core.features.dossier_administration.application.DossierWorkflowService;
 import nl.rotterdam.verbonden.core.administration_common.RdFormFieldSelect;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ToewijzingDto;
@@ -132,8 +136,22 @@ class DossierWorkflowPaginaTest extends BaseWicketTest {
 
     @Test
     @WithMockUser(username = "ander", roles = Roles.MEDEWERKER)
+    void medewerkerZonderToewijsrecht_kanEenDossierZonderBehandelaarAnnuleren() {
+        UUID id = ingediendDossier();
+        detail(id);
+        assertThat(tester.getLastResponseAsString()).contains("Annuleren").doesNotContain("Toekennen");
+
+        FormTester form = formTester("workflowForm");
+        zelfdeOorsprong();
+        form.submit(relatief("workflowForm", statusButton(DossierStatus.GEANNULEERD)));
+        assertThat(workflowService.findWorkflow(id).status()).isEqualTo(DossierStatus.GEANNULEERD);
+    }
+
+    @Test
+    @WithMockUser(username = "ander", roles = Roles.MEDEWERKER)
     void medewerkerZonderToewijsrechtOfEigenaarschap_zietGeenActies() {
         UUID id = ingediendDossier();
+        logInAlsBeheerderEn(() -> workflowService.wijsToe(List.of(new ToewijzingDto(id, "collega", null))));
         detail(id);
         assertThat(tester.getLastResponseAsString()).doesNotContain("Toekennen", "Annuleren");
     }
@@ -195,6 +213,40 @@ class DossierWorkflowPaginaTest extends BaseWicketTest {
         assertThat(tabel.getCurrentPage()).isEqualTo(1);
         kiesBehandelaarFilter(1);
         assertThat(tabel.getCurrentPage()).isZero();
+    }
+
+    @Test
+    void overzicht_verdwenenBehandelaarInHetFilter_toontWeerAlleDossiers() {
+        UUID id = ingediendDossier();
+        workflowService.wijsToe(List.of(new ToewijzingDto(id, "collega", null)));
+        tester.startPage(DossierAdministrationPage.class);
+        kiesBehandelaarFilter("SPECIFIEK:collega");
+        assertThat(tester.getLastResponseAsString()).contains(id.toString());
+
+        // Iemand anders draagt het laatste dossier van collega over, dus de keuze bestaat niet meer
+        workflowService.wijsToe(List.of(new ToewijzingDto(id, "opvolger", "collega")));
+        kiesBehandelaarFilter("SPECIFIEK:collega");
+
+        assertThat(tester.getLastResponseAsString()).contains(id.toString());
+    }
+
+    private static void logInAlsBeheerderEn(Runnable actie) {
+        Authentication gebruiker = SecurityContextHolder.getContext().getAuthentication();
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken("beheerder",
+                "nvt", List.of(new SimpleGrantedAuthority("ROLE_" + Roles.BEHEER))));
+        try {
+            actie.run();
+        } finally {
+            SecurityContextHolder.getContext().setAuthentication(gebruiker);
+        }
+    }
+
+    private void kiesBehandelaarFilter(String waarde) {
+        FormTester form = formTester("zoekForm");
+        form.setValue(veld("zoekForm", "behandelaarFilter"), waarde);
+        zelfdeOorsprong();
+        tester.executeAjaxEvent(((RdFormFieldSelect<?>) tester.getComponentFromLastRenderedPage(
+                pad("behandelaarFilter"))).getInput(), "change");
     }
 
     private void kiesBehandelaarFilter(int index) {

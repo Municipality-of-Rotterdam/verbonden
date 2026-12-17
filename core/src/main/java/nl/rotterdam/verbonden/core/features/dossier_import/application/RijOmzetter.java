@@ -1,5 +1,6 @@
 package nl.rotterdam.verbonden.core.features.dossier_import.application;
 
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.Behandelaar;
 import nl.rotterdam.verbonden.core.domain.BuitenlandsPersoonsnummer;
 import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
 import nl.rotterdam.verbonden.core.domain.Emailadres;
@@ -125,7 +126,7 @@ final class RijOmzetter {
         CeremonieTaal taal = keuze(Kolommen.TAAL, CeremonieTaal.values(), CeremonieTaal::getLabel);
         Integer aantalBezoekers = getal(Kolommen.AANTAL_BEZOEKERS);
         DossierStatus status = keuze(Kolommen.STATUS, DossierStatus.values(), DossierStatus::getLabel);
-        String behandelaar = tekst(Kolommen.BEHANDELAAR, MAX_LENGTE_TEKST);
+        String behandelaar = Behandelaar.normaliseer(tekst(Kolommen.BEHANDELAAR, MAX_LENGTE_TEKST));
         LocalDateTime aangemaaktOp = datumTijd(Kolommen.AANGEMAAKT_OP);
         LocalDateTime ingediendOp = datumTijd(Kolommen.INGEDIEND_OP);
         String locatie = beheerwaarde(Kolommen.LOCATIE, beheerwaarden.locaties(), "trouwlocatie");

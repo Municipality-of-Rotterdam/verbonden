@@ -20,7 +20,7 @@ public enum DossierStatus {
     WACHT_OP_BETALING("Wacht op betaling", true, true, true),
     WACHT_OP_CEREMONIE("Wacht op ceremonie", true, true, true),
     AKTE_PASSEREN("Akte passeren", true, true, true),
-    AKTE_GEPASSEERD("Akte gepasseerd", true, false, false),
+    AKTE_GEPASSEERD("Akte gepasseerd", true, false, true),
     GEANNULEERD("Geannuleerd", false, false, false);
 
     public static final Set<DossierStatus> ACTIEVE_STATUSSEN = Arrays.stream(values())

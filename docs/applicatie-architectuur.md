@@ -76,7 +76,7 @@ Een dossier uit de import (kanaal `IMPORT`) krijgt de status en behandelaar uit 
 Workflowstatussen worden met rijvergrendeling gewijzigd en gecontroleerd tegen de actuele status. Gewone wijzigingen
 werken alleen de gewijzigde dossierkolommen bij en schrijven de workflowstatus niet opnieuw weg. Contactgegevens van
 partners hebben een eigen versiecontrole.
-De trouwlijst toont alleen dossiers met status `WACHT_OP_CEREMONIE`.
+De trouwlijst toont dossiers met status `WACHT_OP_CEREMONIE`, `AKTE_PASSEREN` of `AKTE_GEPASSEERD`: de ceremonie staat vast.
 
 ## Diagrammen (PlantUML)
 

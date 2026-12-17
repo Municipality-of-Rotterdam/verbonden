@@ -122,8 +122,8 @@ public interface MarriageIntakeService {
     void dienIn(UUID dossierId);
 
     /**
-     * Probeert een na betaling afgerond dossier in te dienen. Geeft {@code false} terug als een andere actie het
-     * dossier intussen heeft gewijzigd of als het dossier niet meer compleet is.
+     * Dient een dossier in na een gelukte betaling, ook als het intussen niet meer compleet is. Geeft {@code false}
+     * terug als het dossier geen concept meer is, bijvoorbeeld omdat het intussen is ingediend of geannuleerd.
      */
     boolean dienInNaBetaling(UUID dossierId);
 

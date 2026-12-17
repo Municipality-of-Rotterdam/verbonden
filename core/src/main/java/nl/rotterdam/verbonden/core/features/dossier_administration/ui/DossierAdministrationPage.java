@@ -56,8 +56,10 @@ public class DossierAdministrationPage extends AdministrationBasePage {
     private static final DateTimeFormatter DATUM_TIJD_FORMATTER = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm");
 
     private final Model<String> zoektermModel = Model.of("");
-    private final Model<FilterOptie> behandelaarModel = Model.of(
-            new FilterOptie(BehandelaarFilter.ALLE_DOSSIERS, null, "- alle dossiers -"));
+    private static final FilterOptie ALLE_DOSSIERS =
+            new FilterOptie(BehandelaarFilter.ALLE_DOSSIERS, null, "- alle dossiers -");
+
+    private final Model<FilterOptie> behandelaarModel = Model.of(ALLE_DOSSIERS);
     private final ListModel<UUID> geselecteerdeDossiers = new ListModel<>(new ArrayList<>());
 
     private final Model<KanaalOptie> kanaalModel = Model.of(KanaalOptie.ALLE_KANALEN);
@@ -84,7 +86,7 @@ public class DossierAdministrationPage extends AdministrationBasePage {
                 behandelaarModel, Model.of("Behandelaar"),
                 LoadableDetachableModel.of(() -> {
                     List<FilterOptie> opties = new ArrayList<>();
-                    opties.add(new FilterOptie(BehandelaarFilter.ALLE_DOSSIERS, null, "- alle dossiers -"));
+                    opties.add(ALLE_DOSSIERS);
                     opties.add(new FilterOptie(BehandelaarFilter.GEEN_BEHANDELAAR, null, "- geen behandelaar -"));
                     opties.add(new FilterOptie(BehandelaarFilter.ALLE_BEHANDELAARS, null, "- alle behandelaars -"));
                     workflowService.findBehandelaars().forEach(naam ->
@@ -264,14 +266,14 @@ public class DossierAdministrationPage extends AdministrationBasePage {
                 PageRequest pageRequest = PageRequest.of((int) (first / perPagina), perPagina,
                         Sort.by(direction, sortProperty));
                 return workflowService.search(zoektermModel.getObject(), kanaalModel.getObject().kanaal(),
-                        behandelaarModel.getObject().filter(), behandelaarModel.getObject().behandelaar(),
+                        gekozenBehandelaar().filter(), gekozenBehandelaar().behandelaar(),
                         pageRequest).iterator();
             }
 
             @Override
             public long size() {
                 return workflowService.count(zoektermModel.getObject(), kanaalModel.getObject().kanaal(),
-                        behandelaarModel.getObject().filter(), behandelaarModel.getObject().behandelaar());
+                        gekozenBehandelaar().filter(), gekozenBehandelaar().behandelaar());
             }
 
             @Override
@@ -302,6 +304,15 @@ public class DossierAdministrationPage extends AdministrationBasePage {
         String id() {
             return kanaal == null ? "ALLE" : kanaal.name();
         }
+    }
+
+    /**
+     * De keuze in het behandelaarfilter. Verdwijnt de gekozen behandelaar uit de lijst, omdat iemand anders zijn
+     * laatste dossier heeft overgedragen, dan is de keuze leeg en toont de pagina weer alle dossiers.
+     */
+    private FilterOptie gekozenBehandelaar() {
+        FilterOptie keuze = behandelaarModel.getObject();
+        return keuze != null ? keuze : ALLE_DOSSIERS;
     }
 
     private record FilterOptie(BehandelaarFilter filter, String behandelaar, String label) implements Serializable {
