@@ -234,9 +234,21 @@ class DossierWorkflowIntegrationTest {
         workflow.wijsToe(List.of(new ToewijzingDto(id, "123", null)));
         workflow.wijzigStatus(id, DossierStatus.AKTE_PASSEREN);
         assertThatThrownBy(() -> administratie.annuleer(id)).isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> workflow.wijsToe(List.of(new ToewijzingDto(id, "456", "123"))))
-                .isInstanceOf(IllegalStateException.class);
         workflow.wijzigStatus(id, DossierStatus.AKTE_GEPASSEERD);
+    }
+
+    @Test
+    void aktePasseren_kanAanEenAndereMedewerkerWordenToegewezenOmTeControleren() {
+        UUID id = ingediendDossier();
+        workflow.wijsToe(List.of(new ToewijzingDto(id, "123", null)));
+        workflow.wijzigStatus(id, DossierStatus.AKTE_PASSEREN);
+
+        workflow.wijsToe(List.of(new ToewijzingDto(id, "456", "123")));
+
+        var resultaat = workflow.findWorkflow(id);
+        assertThat(resultaat.status()).isEqualTo(DossierStatus.TOEGEWEZEN);
+        assertThat(resultaat.behandelaar()).isEqualTo("456");
+        assertThat(resultaat.historie().getLast().behandelaar()).isEqualTo("456");
     }
 
     @Test

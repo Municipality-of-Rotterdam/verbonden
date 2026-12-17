@@ -9,7 +9,6 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.domain.Dossie
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierNotitieDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.WorkflowDto;
-import nl.rotterdam.verbonden.core.features.dossier_administration.domain.WorkflowHistorieDto;
 import nl.rotterdam.verbonden.core.features.dossier_import.domain.DossierImportResultaat;
 import nl.rotterdam.verbonden.core.features.dossier_import.domain.ImportRijResultaat;
 import nl.rotterdam.verbonden.core.features.dossier_import.domain.ImportRijResultaat.Uitkomst;
@@ -186,8 +185,11 @@ class DossierImportIntegrationTest {
         WorkflowDto workflow = dossierWorkflowService.findWorkflow(dossierId);
         assertThat(workflow.status()).isEqualTo(DossierStatus.IN_BEHANDELING);
         assertThat(workflow.behandelaar()).isEqualTo("j.jansen");
-        assertThat(workflow.historie()).extracting(WorkflowHistorieDto::status)
-                .containsExactly(DossierStatus.IN_BEHANDELING);
+        assertThat(workflow.historie()).singleElement().satisfies(historie -> {
+            assertThat(historie.status()).isEqualTo(DossierStatus.IN_BEHANDELING);
+            assertThat(historie.behandelaar()).as("de historie bewaart de behandelaar uit het bestand")
+                    .isEqualTo("j.jansen");
+        });
         assertThat(dossierWorkflowService.search(VOORBEELD, AanmaakKanaal.IMPORT, BehandelaarFilter.SPECIFIEK,
                 "j.jansen", PageRequest.of(0, 10)))
                 .extracting(ListDossierDto::dossierId).containsExactly(dossierId);

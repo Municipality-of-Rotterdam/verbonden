@@ -117,10 +117,13 @@ public class HuwelijksDossierEntity {
 
     public void legWorkflowVast(DossierStatus nieuweStatus, String nieuweBehandelaar, String actor,
                                 LocalDateTime tijdstip) {
+        // De historie noemt de behandelaar bij elke toewijzing en bij elke andere wissel, zoals bij een import
+        boolean behandelaarVastleggen = nieuweStatus == DossierStatus.TOEGEWEZEN
+                || !Objects.equals(behandelaar, nieuweBehandelaar);
         status = nieuweStatus;
         behandelaar = nieuweBehandelaar;
         workflowHistorie.add(new DossierWorkflowHistorieEntity(this, nieuweStatus, actor, tijdstip,
-                nieuweStatus == DossierStatus.TOEGEWEZEN ? nieuweBehandelaar : null));
+                behandelaarVastleggen ? nieuweBehandelaar : null));
     }
 
     public void annuleerWorkflow(String actor, LocalDateTime tijdstip) {

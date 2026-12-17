@@ -27,7 +27,7 @@ class DossierStatusTest {
                 WACHT_OP_AANVULLING, EnumSet.of(TOEGEWEZEN, IN_BEHANDELING, WACHT_OP_BETALING, WACHT_OP_CEREMONIE, GEANNULEERD),
                 WACHT_OP_BETALING, EnumSet.of(TOEGEWEZEN, IN_BEHANDELING, WACHT_OP_AANVULLING, WACHT_OP_CEREMONIE, GEANNULEERD),
                 WACHT_OP_CEREMONIE, EnumSet.of(TOEGEWEZEN, IN_BEHANDELING, WACHT_OP_AANVULLING, WACHT_OP_BETALING, AKTE_PASSEREN, GEANNULEERD),
-                AKTE_PASSEREN, EnumSet.of(AKTE_GEPASSEERD),
+                AKTE_PASSEREN, EnumSet.of(TOEGEWEZEN, AKTE_GEPASSEERD),
                 AKTE_GEPASSEERD, EnumSet.noneOf(DossierStatus.class),
                 GEANNULEERD, EnumSet.noneOf(DossierStatus.class));
         assertThat(toegestaan.keySet()).containsExactlyInAnyOrder(values());
@@ -55,7 +55,7 @@ class DossierStatusTest {
                 WACHT_OP_AANVULLING, new Eigenschappen(true, true),
                 WACHT_OP_BETALING, new Eigenschappen(true, true),
                 WACHT_OP_CEREMONIE, new Eigenschappen(true, true),
-                AKTE_PASSEREN, new Eigenschappen(true, false),
+                AKTE_PASSEREN, new Eigenschappen(true, true),
                 AKTE_GEPASSEERD, new Eigenschappen(true, false),
                 GEANNULEERD, new Eigenschappen(false, false));
         assertThat(eigenschappen.keySet()).containsExactlyInAnyOrder(values());
@@ -74,12 +74,12 @@ class DossierStatusTest {
     @ParameterizedTest
     @EnumSource(value = DossierStatus.class, names = {"CONCEPT", "GEANNULEERD", "AKTE_GEPASSEERD"}, mode = EnumSource.Mode.EXCLUDE)
     void betaalmutatiesZijnAlleenBijActieveIngediendeDossiersMogelijk(DossierStatus status) {
-        assertThat(status.isBetaalmutatieMogelijk()).as("Betaalmutatie mogelijk voor %s", status);
+        assertThat(status.isBetaalmutatieMogelijk()).as("Betaalmutatie mogelijk voor %s", status).isTrue();
     }
 
     @ParameterizedTest
     @EnumSource(value = DossierStatus.class, names = {"CONCEPT", "GEANNULEERD", "AKTE_GEPASSEERD"}, mode = EnumSource.Mode.INCLUDE)
     void betaalmutatiesZijnBijAndereIngediendeDossiersNietMogelijk(DossierStatus status) {
-        assertThat(!status.isBetaalmutatieMogelijk()).as("Betaalmutatie niet mogelijk voor %s", status);
+        assertThat(status.isBetaalmutatieMogelijk()).as("Betaalmutatie niet mogelijk voor %s", status).isFalse();
     }
 }

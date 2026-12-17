@@ -19,7 +19,7 @@ public enum DossierStatus {
     WACHT_OP_AANVULLING("Wacht op aanvulling", true, true, true),
     WACHT_OP_BETALING("Wacht op betaling", true, true, true),
     WACHT_OP_CEREMONIE("Wacht op ceremonie", true, true, true),
-    AKTE_PASSEREN("Akte passeren", true, false, true),
+    AKTE_PASSEREN("Akte passeren", true, true, true),
     AKTE_GEPASSEERD("Akte gepasseerd", true, false, false),
     GEANNULEERD("Geannuleerd", false, false, false);
 
@@ -41,7 +41,7 @@ public enum DossierStatus {
                     WACHT_OP_CEREMONIE, GEANNULEERD),
             WACHT_OP_CEREMONIE, Set.of(TOEGEWEZEN, IN_BEHANDELING, WACHT_OP_AANVULLING,
                     WACHT_OP_BETALING, AKTE_PASSEREN, GEANNULEERD),
-            AKTE_PASSEREN, Set.of(AKTE_GEPASSEERD),
+            AKTE_PASSEREN, Set.of(TOEGEWEZEN, AKTE_GEPASSEERD),
             AKTE_GEPASSEERD, Set.of(),
             GEANNULEERD, Set.of());
 
