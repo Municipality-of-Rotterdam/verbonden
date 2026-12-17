@@ -23,9 +23,7 @@ class TrouwboekjeAdministrationServiceImpl implements TrouwboekjeAdministrationS
     @Override
     @Transactional(readOnly = true)
     public List<ListTrouwboekjeDto> findAll() {
-        return trouwboekjeRepository.findAll().stream()
-                .map(e -> new ListTrouwboekjeDto(e.getId(), e.getNaam(), e.getAfbeelding(), e.getPrijs(), e.getStartdatum(), e.getEinddatum(), !e.isActive()))
-                .toList();
+        return trouwboekjeRepository.findAllProjected();
     }
 
     @Override

@@ -22,5 +22,7 @@ Elke feature-package bevat de volgende sub-packages:
 ## Codeconventies
 Lees vóór je code schrijft of reviewt het deel van [`CODING_STANDARDS.md`](CODING_STANDARDS.md) dat bij je wijziging hoort: service layer, bijwerkingen en externe systemen, configuratie, Wicket, entities, Flyway-migraties, integratietests, datum en tijd, value types of teksten.
 
+Een lijst voor weergave haal je altijd op met een `@Query` die met `SELECT new ...` direct op de DTO mapt, nooit met `findAll()` en daarna mappen in Java (zie § Service layer).
+
 ## Lokaal draaien
 Opstarten, inloggen als beheerder of burger en van gebruiker wisselen voor een browsercheck: zie [README § Lokaal opstarten](README.md#lokaal-opstarten).

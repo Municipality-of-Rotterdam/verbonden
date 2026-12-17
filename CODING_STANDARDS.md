@@ -12,7 +12,9 @@ Lees het deel dat bij je wijziging hoort, bij het schrijven én bij het reviewen
     - `create`-methoden retourneren de aangemaakte primaire sleutel als primitief (`long`, niet `Long`).
     - `update`-methoden retourneren `void`.
     - `delete`- en toggle-methoden accepteren de primaire sleutel als primitief (`long id`, niet `Long id`).
-- Repository-methoden die een lijst teruggeven, geven nooit Entity-klassen terug maar DTO's of projecties (bijv. via een JPQL `SELECT new ...`-constructor-expressie). Een Entity haalt meer data op dan nodig is en kan bij het omzetten naar een DTO lazy relaties inladen.
+- Repository-methoden die een lijst teruggeven, geven nooit Entity-klassen terug maar DTO's of projecties via een JPQL `SELECT new ...`-constructor-expressie, die alleen de kolommen selecteert die de DTO nodig heeft. Een Entity haalt alle kolommen op en kan bij het omzetten naar een DTO lazy relaties inladen.
+    - Dit geldt ook voor de methoden die een repository van `JpaRepository` erft: haal een lijst nooit op met `findAll()` of een afgeleide `findByXxx()` om de entities daarna in Java naar DTO's om te zetten (`repository.findAll().stream().map(e -> new ListXxxDto(...))`). Schrijf een eigen `@Query` die direct op de DTO mapt, zoals `LocatieRepository.findAllProjectedUnpaged()`.
+    - Een afgeleide waarde, zoals `verwijderd` uit `active`, reken je in de query uit (`CASE WHEN ... END`), niet in Java na het ophalen.
 - Een lijstweergave haalt wat ze per rij nodig heeft in dezelfde query op (`@EntityGraph` of `join fetch` op de repository-methode), zodat het aantal queries gelijk blijft bij meer rijen.
 
 ## Bijwerkingen en externe systemen
