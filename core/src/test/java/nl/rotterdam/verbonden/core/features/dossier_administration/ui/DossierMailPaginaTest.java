@@ -11,8 +11,10 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.application.Marriage
 import nl.rotterdam.verbonden.core.identity.Roles;
 import nl.rotterdam.verbonden.core.integration_test.BaseWicketTest;
 import nl.rotterdam.verbonden.core.integration_test.CompleetDossierTestData;
+import nl.rotterdam.verbonden.core.integration_test.OpvangendeMailSender;
 import org.apache.wicket.Page;
 import org.apache.wicket.ajax.AbstractAjaxTimerBehavior;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.apache.wicket.util.tester.FormTester;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -50,6 +52,14 @@ class DossierMailPaginaTest extends BaseWicketTest {
 
     @Autowired
     private DossierMailService dossierMailService;
+
+    @Autowired
+    private OpvangendeMailSender mailSender;
+
+    @BeforeEach
+    void resetMailSender() {
+        mailSender.reset();
+    }
 
     @Test
     void detailPagina_toontDeVerzondenMailsMetLinkNaarDeInhoud() {
