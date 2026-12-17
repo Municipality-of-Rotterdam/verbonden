@@ -166,7 +166,7 @@ public class TrouwboekjeAdministrationPage extends AdministrationBasePage {
             ListTrouwboekjeDto dto = model.getObject();
             boolean heeftAfbeelding = dto.afbeelding() != null && !dto.afbeelding().isBlank();
             add(new WebMarkupContainer("afbeelding")
-                    .add(AttributeModifier.replace("src", heeftAfbeelding ? dto.afbeelding() : ""))
+                    .add(AttributeModifier.replace("src", heeftAfbeelding ? opgeslagenUrl(dto.afbeelding()) : ""))
                     .add(AttributeModifier.replace("alt", "Afbeelding van trouwboekje " + dto.naam()))
                     .setVisible(heeftAfbeelding));
         }

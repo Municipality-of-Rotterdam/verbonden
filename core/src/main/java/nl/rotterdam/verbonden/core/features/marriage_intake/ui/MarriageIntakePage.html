@@ -1,7 +1,7 @@
 <wicket:extend>
 
     <!-- Form -->
-    <form wicket:id="form">
+    <form wicket:id="form" data-eenmaal-versturen>
 
         <!-- Registratie section (RdRadioGroup border) -->
         <div class="rd-card" wicket:id="registrationGroup">
@@ -57,6 +57,9 @@
             <p class="rd-intro-text">
                 <wicket:message key="intake.soort.description">Uw keuzes hangen met elkaar samen.</wicket:message>
             </p>
+
+            <!-- Waarschuwing: bij een andere ceremonie vervallen datum, getuigen, aantal mensen en extra's -->
+            <div wicket:id="andereCeremonieAlert" role="status"></div>
 
             <div class="row g-3">
 

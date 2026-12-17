@@ -145,7 +145,7 @@ public class DossierCreatePage extends AdministrationBasePage {
                         f.getCeremonie().getLocatieId(),
                         f.getCeremonie().naarVrijeTrouwlocatieDto(),
                         f.getCeremonie().getTaal(),
-                        f.getCeremonie().getAantalBezoekers()));
+                        f.getCeremonie().getAantalBezoekersVoorOpslaan()));
                 setResponsePage(DossierDetailPage.class, DossierBeheerBasePage.parametersVoor(dossierId));
             } catch (PartnerNietInBrpException | PartnerHeeftAlDossierException e) {
                 error(e.getMessage());

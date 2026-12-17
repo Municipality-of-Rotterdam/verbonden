@@ -60,14 +60,12 @@ class DossierWorkflowPaginaTest extends BaseWicketTest {
     }
 
     @Test
-    void detail_onvolledigConceptToontWaarschuwingEnUitgeschakeldeIndienenKnop() {
+    void detail_onvolledigConceptToontWaarschuwingZonderIndienenKnop() {
         UUID id = testData.maakConceptDossier();
         detail(id);
 
         assertThat(tester.getLastResponseAsString()).contains("kan nog niet worden ingediend");
-        String indienen = tester.getLastResponseAsString();
-        assertThat(indienen.substring(indienen.indexOf("Indienen") - 400, indienen.indexOf("Indienen")))
-                .contains("disabled");
+        tester.assertInvisible(pad("indienen"));
     }
 
     @Test
@@ -157,7 +155,7 @@ class DossierWorkflowPaginaTest extends BaseWicketTest {
     void overzicht_filtertOpBehandelaarEnToontStandaardAlleDossiers() {
         UUID toegewezen = ingediendDossier();
         UUID andereBehandelaar = tweedeDossier();
-        UUID zonderBehandelaar = testData.maakConceptDossier(new BurgerServiceNummer("999990020"));
+        UUID zonderBehandelaar = testData.maakConceptDossier(new BurgerServiceNummer("999990202"));
         workflowService.wijsToe(List.of(new ToewijzingDto(toegewezen, "beheerder", null)));
         workflowService.wijsToe(List.of(new ToewijzingDto(andereBehandelaar, "collega", null)));
 

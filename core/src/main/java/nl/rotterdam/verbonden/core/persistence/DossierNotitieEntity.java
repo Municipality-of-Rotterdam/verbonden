@@ -27,7 +27,7 @@ public class DossierNotitieEntity {
     @JoinColumn(name = "dossier_id", nullable = false, updatable = false)
     private HuwelijksDossierEntity dossier;
 
-    @Column(name = "tekst", nullable = false, updatable = false, length = 1000)
+    @Column(name = "tekst", nullable = false, updatable = false, length = 10_000)
     private String tekst;
 
     @Column(name = "gebruikersnaam", nullable = false, updatable = false)

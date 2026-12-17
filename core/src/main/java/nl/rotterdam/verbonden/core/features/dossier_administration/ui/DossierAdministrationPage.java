@@ -5,6 +5,8 @@ import nl.rotterdam.verbonden.core.administration_common.RdFormFieldSelect;
 import nl.rotterdam.verbonden.core.features.dossier_administration.application.DossierWorkflowService;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.BehandelaarFilter;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierDto;
+import nl.rotterdam.verbonden.core.features.dossier_import.ui.DossierImportPage;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.AanmaakKanaal;
 import nl.rotterdam.nl_design_system.wicket.components.button.RdAjaxButton;
 import nl.rotterdam.nl_design_system.wicket.components.form_field_text_input.RdFormFieldTextInput;
 import nl.rotterdam.nl_design_system.wicket.components.table.RdDataTable;
@@ -31,7 +33,6 @@ import org.apache.wicket.model.Model;
 import org.apache.wicket.model.LoadableDetachableModel;
 import org.apache.wicket.model.util.ListModel;
 import org.apache.wicket.spring.injection.annot.SpringBean;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 
@@ -50,12 +51,16 @@ public class DossierAdministrationPage extends AdministrationBasePage {
     @SpringBean
     private CurrentUserProvider currentUserProvider;
 
+    private static final int DOSSIERS_PER_PAGINA = 20;
+
     private static final DateTimeFormatter DATUM_TIJD_FORMATTER = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm");
 
     private final Model<String> zoektermModel = Model.of("");
     private final Model<FilterOptie> behandelaarModel = Model.of(
             new FilterOptie(BehandelaarFilter.ALLE_DOSSIERS, null, "- alle dossiers -"));
     private final ListModel<UUID> geselecteerdeDossiers = new ListModel<>(new ArrayList<>());
+
+    private final Model<KanaalOptie> kanaalModel = Model.of(KanaalOptie.ALLE_KANALEN);
 
     private final RdDataTable<ListDossierDto, String> dossierTable;
     private WorkflowToewijzingPanel toewijzing;
@@ -67,7 +72,7 @@ public class DossierAdministrationPage extends AdministrationBasePage {
         Form<?> zoekForm = new Form<>("zoekForm");
         RdFormFieldTextInput<String> zoektermVeld = new RdFormFieldTextInput<>("zoektermVeld", zoektermModel,
                 Model.of("Zoeken"),
-                Model.of("Zoek op dossier-ID, BSN, persoonsnummer of achternaam"));
+                Model.of("Zoek op dossiernummer, dossier-ID, BSN, persoonsnummer of achternaam"));
         zoektermVeld.withTextInput((textField, formField) -> textField.add(new AjaxFormComponentUpdatingBehavior("change") {
             @Override
             protected void onUpdate(AjaxRequestTarget target) {
@@ -94,6 +99,15 @@ public class DossierAdministrationPage extends AdministrationBasePage {
             }
         });
         zoekForm.add(behandelaarFilter);
+        RdFormFieldSelect<KanaalOptie> kanaalFilter = new RdFormFieldSelect<>("kanaalFilter", kanaalModel,
+                Model.of("Kanaal"), KanaalOptie.alle(), new LambdaChoiceRenderer<>(KanaalOptie::label, KanaalOptie::id));
+        kanaalFilter.getInput().add(new AjaxFormComponentUpdatingBehavior("change") {
+            @Override
+            protected void onUpdate(AjaxRequestTarget target) {
+                selectieWissen(target);
+            }
+        });
+        zoekForm.add(kanaalFilter);
         zoekForm.add(new RdAjaxButton("zoekButton") {
             @Override
             protected void onSubmit(AjaxRequestTarget target) {
@@ -104,6 +118,8 @@ public class DossierAdministrationPage extends AdministrationBasePage {
 
         pageBody.add(new BookmarkablePageLink<>("nieuwDossierLink", DossierCreatePage.class));
         pageBody.add(new FeedbackPanel("feedback"));
+        pageBody.add(new BookmarkablePageLink<>("importLink", DossierImportPage.class)
+                .setVisible(magOpenen(DossierImportPage.class)));
         pageBody.add(zoekForm);
         Form<?> actiesForm = new Form<>("actiesForm");
         toewijzing = new WorkflowToewijzingPanel("toewijzing", geselecteerdeDossiers, Model.of(true)) {
@@ -138,7 +154,7 @@ public class DossierAdministrationPage extends AdministrationBasePage {
             }
         });
 
-        columns.add(new AbstractColumn<>(Model.of("Dossier ID")) {
+        columns.add(new AbstractColumn<>(Model.of("Dossiernummer"), "dossiernummer") {
             @Override
             public void populateItem(Item<ICellPopulator<ListDossierDto>> cellItem,
                                      String componentId,
@@ -242,20 +258,20 @@ public class DossierAdministrationPage extends AdministrationBasePage {
                 boolean ascending = getSort() == null || getSort().isAscending();
                 String sortProperty = getSort() != null ? getSort().getProperty() : "aangemaaktOp";
                 Sort.Direction direction = ascending ? Sort.Direction.ASC : Sort.Direction.DESC;
-                int pageSize = count > 0 ? (int) count : 20;
-                int pageNumber = pageSize > 0 ? (int) (first / pageSize) : 0;
-                PageRequest pageRequest = PageRequest.of(pageNumber, pageSize,
+                // Op de laatste pagina is count kleiner dan het aantal per pagina; reken de pagina daarom uit met
+                // het aantal per pagina van de tabel, anders klopt de offset niet.
+                int perPagina = (int) dossierTable.getItemsPerPage();
+                PageRequest pageRequest = PageRequest.of((int) (first / perPagina), perPagina,
                         Sort.by(direction, sortProperty));
-                Page<ListDossierDto> page = workflowService.search(
-                        zoektermModel.getObject(), behandelaarModel.getObject().filter(),
-                        behandelaarModel.getObject().behandelaar(), pageRequest);
-                return page.iterator();
+                return workflowService.search(zoektermModel.getObject(), kanaalModel.getObject().kanaal(),
+                        behandelaarModel.getObject().filter(), behandelaarModel.getObject().behandelaar(),
+                        pageRequest).iterator();
             }
 
             @Override
             public long size() {
-                return workflowService.count(zoektermModel.getObject(), behandelaarModel.getObject().filter(),
-                        behandelaarModel.getObject().behandelaar());
+                return workflowService.count(zoektermModel.getObject(), kanaalModel.getObject().kanaal(),
+                        behandelaarModel.getObject().filter(), behandelaarModel.getObject().behandelaar());
             }
 
             @Override
@@ -265,7 +281,27 @@ public class DossierAdministrationPage extends AdministrationBasePage {
         };
         provider.setSort("aangemaaktOp", SortOrder.DESCENDING);
 
-        return new RdDataTable<>("dossierTable", columns, provider, 20);
+        return new RdDataTable<>("dossierTable", columns, provider, DOSSIERS_PER_PAGINA);
+    }
+
+    /**
+     * Een keuze in het kanaalfilter; {@link #ALLE_KANALEN} filtert niet.
+     */
+    private record KanaalOptie(AanmaakKanaal kanaal, String label) implements Serializable {
+        static final KanaalOptie ALLE_KANALEN = new KanaalOptie(null, "Alle kanalen");
+
+        static List<KanaalOptie> alle() {
+            List<KanaalOptie> opties = new ArrayList<>();
+            opties.add(ALLE_KANALEN);
+            for (AanmaakKanaal kanaal : AanmaakKanaal.values()) {
+                opties.add(new KanaalOptie(kanaal, kanaal.getLabel()));
+            }
+            return opties;
+        }
+
+        String id() {
+            return kanaal == null ? "ALLE" : kanaal.name();
+        }
     }
 
     private record FilterOptie(BehandelaarFilter filter, String behandelaar, String label) implements Serializable {
@@ -313,7 +349,7 @@ public class DossierAdministrationPage extends AdministrationBasePage {
     }
 
     /**
-     * Het dossier-ID als link naar de detailpagina.
+     * Het dossiernummer als link naar de detailpagina.
      */
     private final class DossierLinkFragment extends Fragment {
 
@@ -321,7 +357,7 @@ public class DossierAdministrationPage extends AdministrationBasePage {
             super(id, "dossierLinkFragment", DossierAdministrationPage.this, dtoModel);
             BookmarkablePageLink<Void> link = new BookmarkablePageLink<>("link", DossierDetailPage.class,
                     DossierBeheerBasePage.parametersVoor(dtoModel.getObject().dossierId()));
-            link.add(new Label("dossierId", dtoModel.getObject().dossierId().toString()));
+            link.add(new Label("dossiernummer", dtoModel.getObject().dossiernummer()));
             add(link);
         }
     }

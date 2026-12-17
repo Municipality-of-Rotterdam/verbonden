@@ -5,6 +5,7 @@ import nl.rotterdam.verbonden.core.integration_test.BaseWicketTest;
 import nl.rotterdam.verbonden.core.integration_test.TestPersonLookupService;
 import org.apache.wicket.Component;
 import org.apache.wicket.markup.html.basic.Label;
+import org.apache.wicket.util.tester.TagTester;
 import org.apache.wicket.util.visit.IVisit;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -60,6 +61,20 @@ class BurgerBasePageTest extends BaseWicketTest {
 
         tester.assertRenderedPage(BurgerInternalErrorPage.class);
         tester.assertContainsNot("href=\"/uitloggen\"");
+    }
+
+    /**
+     * Het logo gaat naar de context root van de applicatie (bijv. {@code /verbonden/}), niet naar {@code /} van de host.
+     */
+    @Test
+    @WithMockUser(username = "999990007", roles = "BURGER")
+    void logoLinksToContextRoot() {
+        tester.startPage(BurgerInternalErrorPage.class);
+
+        String contextPath = tester.getRequest().getContextPath();
+        assertThat(contextPath).isNotEmpty();
+        assertThat(TagTester.createTagByAttribute(tester.getLastResponseAsString(), "class", "rd-logo-link")
+                .getAttribute("href")).isEqualTo(contextPath + "/");
     }
 
     private String userName() {

@@ -30,11 +30,14 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.ui.DossierAdm
 import nl.rotterdam.verbonden.core.features.dossier_administration.ui.DossierAfspraakUpdatePage;
 import nl.rotterdam.verbonden.core.features.dossier_administration.ui.DossierCeremonieUpdatePage;
 import nl.rotterdam.verbonden.core.features.dossier_administration.ui.DossierCreatePage;
+import nl.rotterdam.verbonden.core.features.dossier_import.ui.DossierImportPage;
 import nl.rotterdam.verbonden.core.features.dossier_administration.ui.DossierDetailPage;
 import nl.rotterdam.verbonden.core.features.dossier_administration.ui.DossierExtrasUpdatePage;
+import nl.rotterdam.verbonden.core.features.dossier_administration.ui.BaliebetalingCreatePage;
 import nl.rotterdam.verbonden.core.features.dossier_administration.ui.BetaalmutatieCreatePage;
 import nl.rotterdam.verbonden.core.features.betaling_administration.ui.BetalingAdministrationPage;
 import nl.rotterdam.verbonden.core.features.dossier_administration.ui.DossierJsonResourceReference;
+import nl.rotterdam.verbonden.core.features.dossier_administration.ui.DossiersJsonResourceReference;
 import nl.rotterdam.verbonden.core.features.dossier_administration.ui.DossierMailDetailPage;
 import nl.rotterdam.verbonden.core.features.dossier_administration.ui.DossierGetuigenUpdatePage;
 import nl.rotterdam.verbonden.core.features.dossier_administration.ui.DossierPartnerUpdatePage;
@@ -50,6 +53,7 @@ import nl.rotterdam.verbonden.core.features.location_administration.ui.LocationC
 import nl.rotterdam.verbonden.core.features.location_administration.ui.LocationUpdatePage;
 import nl.rotterdam.verbonden.core.features.marriage_intake.ui.AanvraagStatusPage;
 import nl.rotterdam.verbonden.core.features.marriage_intake.ui.DatumKiezenPage;
+import nl.rotterdam.verbonden.core.features.marriage_intake.ui.LocatieKiezenPage;
 import nl.rotterdam.verbonden.core.features.marriage_intake.ui.DeDagPage;
 import nl.rotterdam.verbonden.core.features.marriage_intake.ui.DeGetuigenPage;
 import nl.rotterdam.verbonden.core.features.marriage_intake.ui.DossierUitnodigingPage;
@@ -94,7 +98,6 @@ public class WicketApplication extends WicketBootStandardWebApplication {
     private final ObjectProvider<AdapterPageMount> adapterPageMounts;
     private final String beheerLogoutUrl;
     private final String burgerLogoutUrl;
-    private final String mijnLoketUrl;
     static final Locale NEDERLANDS = Locale.forLanguageTag("nl-NL");
 
     private final ObjectProvider<WicketSessionFactory> sessionFactoryProvider;
@@ -104,14 +107,12 @@ public class WicketApplication extends WicketBootStandardWebApplication {
                              ObjectProvider<AdapterPageMount> adapterPageMounts,
                              @Value("${verbonden.logout.beheer-url}") String beheerLogoutUrl,
                              @Value("${verbonden.logout.burger-url}") String burgerLogoutUrl,
-                             @Value("${verbonden.mijn-loket-url:/mijnloket}") String mijnLoketUrl,
                              ObjectProvider<WicketSessionFactory> sessionFactoryProvider,
                              CurrentUserProvider currentUserProvider) {
         this.burgerLoginPageMounts = burgerLoginPageMounts;
         this.adapterPageMounts = adapterPageMounts;
         this.beheerLogoutUrl = beheerLogoutUrl;
         this.burgerLogoutUrl = burgerLogoutUrl;
-        this.mijnLoketUrl = mijnLoketUrl;
         this.sessionFactoryProvider = sessionFactoryProvider;
         this.currentUserProvider = currentUserProvider;
     }
@@ -128,15 +129,6 @@ public class WicketApplication extends WicketBootStandardWebApplication {
     /** URL van de Uitloggen-link op burgerpagina's ({@code verbonden.logout.burger-url}). */
     public String getBurgerLogoutUrl() {
         return burgerLogoutUrl;
-    }
-
-    /**
-     * URL van Mijn Loket, het eerste item van de breadcrumb op burgerpagina's
-     * ({@code verbonden.mijn-loket-url}, standaard {@code /mijnloket}). Kan ook op een andere host staan,
-     * bijvoorbeeld {@code https://loket.amsterdam.nl/jouwloket}.
-     */
-    public String getMijnLoketUrl() {
-        return mijnLoketUrl;
     }
 
     @Override
@@ -227,6 +219,7 @@ public class WicketApplication extends WicketBootStandardWebApplication {
         mountPage("/mijn-dag/${dossierId}/uitnodiging", DossierUitnodigingPage.class);
         mountPage("/mijn-dag/${dossierId}/de-dag", DeDagPage.class);
         mountPage("/mijn-dag/${dossierId}/de-dag/datum-kiezen", DatumKiezenPage.class);
+        mountPage("/mijn-dag/${dossierId}/de-dag/locatie-kiezen", LocatieKiezenPage.class);
         mountPage("/mijn-dag/${dossierId}/jullie-gegevens", JullieGegevensPage.class);
         mountPage("/mijn-dag/${dossierId}/de-getuigen", DeGetuigenPage.class);
         mountPage("/mijn-dag/${dossierId}/extras", ExtrasPage.class);
@@ -235,6 +228,7 @@ public class WicketApplication extends WicketBootStandardWebApplication {
         mountPage("/mijn-dag/${dossierId}/aanvraag", AanvraagStatusPage.class);
         mountPage("/beheer/dossiers", DossierAdministrationPage.class);
         mountPage("/beheer/dossiers/nieuw", DossierCreatePage.class);
+        mountPage("/beheer/dossiers/import", DossierImportPage.class);
         mountPage("/beheer/dossiers/${dossierId}", DossierDetailPage.class);
         mountPage("/beheer/dossiers/${dossierId}/ceremonie", DossierCeremonieUpdatePage.class);
         mountPage("/beheer/dossiers/${dossierId}/datum", DossierAfspraakUpdatePage.class);
@@ -243,7 +237,9 @@ public class WicketApplication extends WicketBootStandardWebApplication {
         mountPage("/beheer/dossiers/${dossierId}/extras", DossierExtrasUpdatePage.class);
         mountPage("/beheer/dossiers/${dossierId}/mails/${mailId}", DossierMailDetailPage.class);
         mountPage("/beheer/dossiers/${dossierId}/betaalmutaties/nieuw", BetaalmutatieCreatePage.class);
+        mountPage("/beheer/dossiers/${dossierId}/baliebetaling/#{betaalmutatie}", BaliebetalingCreatePage.class);
         mountPage("/beheer/betalingen", BetalingAdministrationPage.class);
+        mountResource("/beheer/dossiers/json", new DossiersJsonResourceReference());
         mountResource("/beheer/dossiers/${dossierId}/json", new DossierJsonResourceReference());
         mountPage("/beheer/trouwlijst", TrouwlijstAdministrationPage.class);
         mountPage("/beheer/extras", TrouwboekjeAdministrationPage.class);

@@ -35,9 +35,7 @@ class DossierStatusMigratieIntegrationTest {
 
         jdbc.execute((org.springframework.jdbc.core.ConnectionCallback<Void>) connection -> {
             ScriptUtils.executeSqlScript(connection,
-                    new ClassPathResource("db/migration/V2026.12.07.16.32__dossier_workflow_en_status.sql"));
-            ScriptUtils.executeSqlScript(connection,
-                    new ClassPathResource("db/migration/V2026.12.09.17.55__drop_dossier_workflow_versie.sql"));
+                    new ClassPathResource("db/migration/V2026.12.17.10.00__dossier_workflow_en_status.sql"));
             return null;
         });
 

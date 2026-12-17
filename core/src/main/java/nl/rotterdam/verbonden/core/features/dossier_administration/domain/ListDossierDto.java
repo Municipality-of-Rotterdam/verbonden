@@ -11,6 +11,7 @@ import java.util.UUID;
 
 public record ListDossierDto(
         UUID dossierId,
+        String dossiernummer,
         String naamPartner1,
         String naamPartner2,
         RegistratieType registratieType,

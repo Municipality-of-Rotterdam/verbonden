@@ -1,12 +1,17 @@
 package nl.rotterdam.verbonden.core.features.dossier_administration.application;
 
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.AanmaakKanaal;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierOverzichtDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.BetaalmutatieNietMogelijkException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateBetaalmutatieDto;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.BaliebetalingNietMogelijkException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.BestandNietToegestaanException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ChangeCeremonieDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ChangeExtrasDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ChangePartnerDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateBalieDossierDto;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateBaliebetalingDto;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.IndienenZonderBetalingNietMogelijkException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateDossierBestandDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateDossierNotitieDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierBestandDto;
@@ -21,7 +26,6 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.domain.Partne
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierNietWijzigbaarException;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.TrouwboekjeKeuzeDto;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
 import java.time.LocalDate;
@@ -35,9 +39,18 @@ import java.util.UUID;
  */
 public interface DossierAdministrationService {
 
-    Page<ListDossierDto> search(String zoekterm, Pageable pageable);
+    /**
+     * @param kanaal alleen dossiers van dit kanaal, of {@code null} voor alle kanalen
+     */
+    List<ListDossierDto> search(String zoekterm, AanmaakKanaal kanaal, Pageable pageable);
 
-    long count(String zoekterm);
+    long count(String zoekterm, AanmaakKanaal kanaal);
+
+    /**
+     * Alle dossiers met alleen hun UUID, aanmaak- en indieningsmoment en status, nieuwste eerst. Bevat geen
+     * persoonsgegevens en raadpleegt de BRP niet.
+     */
+    List<DossierOverzichtDto> findOverzicht();
 
     /**
      * Alle gegevens van een dossier. Legt in het inzagelog vast dat de ingelogde medewerker het dossier heeft
@@ -58,7 +71,15 @@ public interface DossierAdministrationService {
      */
     UUID create(CreateBalieDossierDto dto);
 
-    void updateCeremonie(UUID dossierId, ChangeCeremonieDto dto);
+    /**
+     * Wijzigt de ceremonie. Een bestaande afspraak wordt op dezelfde datum en tijd opnieuw geboekt voor de nieuwe
+     * ceremonie, zodat locatie en slottarief kloppen; wordt het daardoor duurder, dan komt het verschil in een
+     * betaalmutatie.
+     *
+     * @return {@code false} als de afspraak is vervallen omdat er op die datum en tijd geen tijdslot voor de nieuwe
+     * ceremonie vrij is; de medewerker moet dan een nieuwe datum en tijd kiezen
+     */
+    boolean updateCeremonie(UUID dossierId, ChangeCeremonieDto dto);
 
     void keurVrijeTrouwlocatieGoed(UUID dossierId);
 
@@ -68,7 +89,8 @@ public interface DossierAdministrationService {
     List<LocalTime> findBeschikbareTijden(UUID dossierId, LocalDate datum);
 
     /**
-     * Verzet het huwelijk naar een vrij tijdslot.
+     * Verzet het huwelijk naar een vrij tijdslot. Wordt het daardoor duurder, dan komt het verschil in een
+     * betaalmutatie.
      *
      * @throws IllegalStateException wanneer het tijdslot niet (meer) vrij is
      */
@@ -93,9 +115,11 @@ public interface DossierAdministrationService {
     void updateExtras(UUID dossierId, ChangeExtrasDto dto);
 
     /**
-     * Dient een (aan de balie aangemaakt) dossier in, zodat het behandeld kan worden.
+     * Dient een (aan de balie aangemaakt) dossier in dat niets kost, zodat het behandeld kan worden. Kost het
+     * dossier geld, dan dient het in via de betaling: online, of met {@link #createBaliebetaling(UUID, CreateBaliebetalingDto)}.
      *
      * @throws DossierNietWijzigbaarException wanneer het dossier niet de status {@link DossierStatus#CONCEPT} heeft
+     * @throws IndienenZonderBetalingNietMogelijkException wanneer het dossier geld kost
      * @throws nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierNietCompleetException
      *         wanneer nog niet alles is ingevuld
      */
@@ -106,7 +130,7 @@ public interface DossierAdministrationService {
      * een dossier annuleren. Het dossier blijft bewaard, maar de partners kunnen daarna een nieuw dossier aanmaken
      * en het gereserveerde tijdslot komt vrij.
      *
-     * @throws DossierNietWijzigbaarException wanneer het dossier geen status uit {@link DossierStatus#ACTIEF} heeft
+     * @throws DossierNietWijzigbaarException wanneer het dossier geen status uit {@link DossierStatus#ACTIEVE_STATUSSEN} heeft
      */
     void annuleer(UUID dossierId);
 
@@ -128,12 +152,17 @@ public interface DossierAdministrationService {
      */
     DossierBestandDto findBestand(UUID dossierId, long bestandId);
 
+    /**
+     * Verwijdert een bestand van het dossier.
+     *
+     * @throws BestandNietToegestaanException wanneer het bestand een betaalbewijs is: dat blijft bewaard
+     */
     void deleteBestand(UUID dossierId, long bestandId);
 
     /**
      * Voegt een onveranderlijke notitie toe namens de ingelogde medewerker.
      *
-     * @throws IllegalArgumentException wanneer de notitie leeg is of meer dan 1000 tekens bevat
+     * @throws IllegalArgumentException wanneer de notitie leeg is of meer dan {@link CreateDossierNotitieDto#MAX_LENGTE} tekens bevat
      */
     long createNotitie(UUID dossierId, CreateDossierNotitieDto dto);
 
@@ -164,7 +193,7 @@ public interface DossierAdministrationService {
      *
      * @return het id van de nieuwe betaalmutatie
      * @throws BetaalmutatieNietMogelijkException wanneer het dossier geen betaalmutaties kent
-     *         (zie {@link DossierStatus#BETAALMUTATIES_MOGELIJK}), of de gegevens niet kloppen
+     *         (zie {@link DossierStatus#isBetaalmutatieMogelijk()}), of de gegevens niet kloppen
      */
     long createBetaalmutatie(UUID dossierId, CreateBetaalmutatieDto dto);
 
@@ -174,4 +203,26 @@ public interface DossierAdministrationService {
      * @throws BetaalmutatieNietMogelijkException wanneer er al een betaling voor is gestart
      */
     void deleteBetaalmutatie(UUID dossierId, long betaalmutatieId);
+
+    /**
+     * Legt vast dat het paar de aanvraag aan de balie heeft betaald, en dient het dossier in, net als na een
+     * gelukte online betaling. Het betaalbewijs komt bij de bestanden van het dossier.
+     *
+     * @return het id van de betaling
+     * @throws BaliebetalingNietMogelijkException wanneer het dossier geen concept is, niet compleet is, niets kost,
+     *                                            of er nog een online betaling loopt
+     * @throws BestandNietToegestaanException     wanneer het betaalbewijs geen pdf of afbeelding is, of te groot is
+     */
+    long createBaliebetaling(UUID dossierId, CreateBaliebetalingDto dto);
+
+    /**
+     * Legt vast dat het paar een betaalmutatie aan de balie heeft betaald. Het betaalbewijs komt bij de bestanden
+     * van het dossier.
+     *
+     * @return het id van de betaling
+     * @throws BaliebetalingNietMogelijkException wanneer het dossier geen betaalmutaties kent, de mutatie al
+     *                                            betaald is, of er nog een online betaling voor loopt
+     * @throws BestandNietToegestaanException     wanneer het betaalbewijs geen pdf of afbeelding is, of te groot is
+     */
+    long createBaliebetaling(UUID dossierId, long betaalmutatieId, CreateBaliebetalingDto dto);
 }

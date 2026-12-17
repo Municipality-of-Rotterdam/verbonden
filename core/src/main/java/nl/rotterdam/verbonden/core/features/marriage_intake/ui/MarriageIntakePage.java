@@ -9,11 +9,15 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierSamenv
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.IntakeMarriageTypeDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieType;
+import nl.rotterdam.nl_design_system.wicket.components.alert.RdAlert;
+import nl.rotterdam.nl_design_system.wicket.components.alert.RdAlertType;
 import nl.rotterdam.nl_design_system.wicket.components.button.RdButton;
 import nl.rotterdam.nl_design_system.wicket.components.radio_button.RdRadioButton;
 import nl.rotterdam.nl_design_system.wicket.components.radio_group.RdRadioGroup;
 import org.apache.wicket.ajax.AjaxRequestTarget;
 import org.apache.wicket.ajax.form.AjaxFormChoiceComponentUpdatingBehavior;
+import org.apache.wicket.markup.head.IHeaderResponse;
+import org.apache.wicket.markup.head.JavaScriptHeaderItem;
 import org.apache.wicket.markup.html.WebMarkupContainer;
 import org.apache.wicket.markup.html.basic.Label;
 import org.apache.wicket.markup.html.form.Form;
@@ -22,6 +26,7 @@ import org.apache.wicket.markup.html.link.Link;
 import org.apache.wicket.markup.html.list.ListItem;
 import org.apache.wicket.markup.html.list.ListView;
 import org.apache.wicket.model.*;
+import org.apache.wicket.request.resource.PackageResourceReference;
 import org.apache.wicket.spring.injection.annot.SpringBean;
 
 import java.time.format.DateTimeFormatter;
@@ -101,12 +106,12 @@ public class MarriageIntakePage extends IntakeBasePage {
                 DossierSamenvattingDto d = marriageIntakeService.findByDossierId(dossierId);
                 return new DossierSamenvattingDto(d.id(), registratieType, d.taal(), d.aantalBezoekers(), d.ceremonieSoort(),
                         d.huwelijkstypeTitel(),
-                        d.prijs(), d.datumTijdHuwelijk(), d.huwelijksLocatie(),
+                        d.prijs(), d.datumTijdHuwelijk(), d.huwelijksLocatie(), d.locatiePrijs(),
                         d.gegevensBevestigd(), d.getuigenBevestigd(), d.getuigenGedeeltelijkIngevuld(), d.extras(), d.extrasDoorlopen(),
                         d.aantalGekozenAchternamen(), d.partnerGekoppeld(), d.totalPrijs(), d.status(), d.ingediendOp(), d.ontbrekendeOnderdelen());
             };
         }
-        return () -> new DossierSamenvattingDto(null, registratieType, taal, null, CeremonieSoort.KLEIN, null, null, null, null, false, false, false, List.of(), false, 0, false, null,
+        return () -> new DossierSamenvattingDto(null, registratieType, taal, null, CeremonieSoort.KLEIN, null, null, null, null, null, false, false, false, List.of(), false, 0, false, null,
                 DossierStatus.CONCEPT, null, List.of());
     }
 
@@ -114,14 +119,20 @@ public class MarriageIntakePage extends IntakeBasePage {
     protected void onInitialize() {
         super.onInitialize();
 
+        boolean keuzesVervallenBijAndereCeremonie = false;
         if (dossierId != null) {
             DossierSamenvattingDto dossier = marriageIntakeService.findByDossierId(dossierId);
             registratieType = dossier.registratieType();
             taal = dossier.taal();
+            keuzesVervallenBijAndereCeremonie = dossier.heeftKeuzesDieBijDeCeremonieHoren();
         }
 
         Form<Void> form = new Form<>("form");
         pageBody.add(form);
+
+        form.add(new RdAlert("andereCeremonieAlert",
+                new ResourceModel("intake.soort.andere.ceremonie.waarschuwing"), RdAlertType.WARNING)
+                .setVisible(keuzesVervallenBijAndereCeremonie));
 
 
         form.add(registrationGroup);
@@ -220,6 +231,13 @@ public class MarriageIntakePage extends IntakeBasePage {
                 target.add(keuzesSidebar);
             }
         });
+    }
+
+    @Override
+    public void renderHead(IHeaderResponse response) {
+        super.renderHead(response);
+        response.render(JavaScriptHeaderItem.forReference(
+                new PackageResourceReference(MarriageIntakePage.class, "eenmaal-versturen.js")));
     }
 
 }

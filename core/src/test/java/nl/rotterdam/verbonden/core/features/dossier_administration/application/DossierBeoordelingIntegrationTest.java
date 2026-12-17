@@ -45,7 +45,7 @@ class DossierBeoordelingIntegrationTest {
                 .isInstanceOf(IllegalStateException.class);
         intake.dienIn(id);
         assertThat(intake.findStatus(id)).isEqualTo(DossierStatus.INGEDIEND);
-        assertThat(administratie.search(id.toString(), PageRequest.of(0, 10))).singleElement().satisfies(dto -> {
+        assertThat(administratie.search(id.toString(), null, PageRequest.of(0, 10))).singleElement().satisfies(dto -> {
             assertThat(dto.status()).isEqualTo(DossierStatus.INGEDIEND);
             assertThat(dto.ingediendOp()).isNotNull();
         });
@@ -53,7 +53,7 @@ class DossierBeoordelingIntegrationTest {
         assertThat(intake.findStatus(id)).isEqualTo(DossierStatus.TOEGEWEZEN);
         assertThat(workflow.findWorkflow(id).historie()).extracting(WorkflowHistorieDto::status)
                 .containsExactly(DossierStatus.CONCEPT, DossierStatus.INGEDIEND, DossierStatus.TOEGEWEZEN);
-        assertThat(administratie.search(id.toString(), PageRequest.of(0, 10))).singleElement()
+        assertThat(administratie.search(id.toString(), null, PageRequest.of(0, 10))).singleElement()
                 .satisfies(dto -> assertThat(dto.status()).isEqualTo(DossierStatus.TOEGEWEZEN));
     }
 

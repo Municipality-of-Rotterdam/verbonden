@@ -38,6 +38,10 @@ public interface MarriageIntakeService {
 
     UUID create(CreateDossierDto dto);
 
+    /**
+     * Wijzigt het soort registratie en de ceremonie. Bij een andere ceremonie vervallen de datum, de getuigen, het
+     * aantal bezoekers en de extra's: die vult de burger opnieuw in.
+     */
     void updateIntake(UUID dossierId, ChangeIntakeDto dto);
 
     List<BeschikbareLocatieDto> findBeschikbareLocaties(UUID dossierId);
@@ -61,7 +65,7 @@ public interface MarriageIntakeService {
     void slaAantalBezoekersOp(UUID dossierId, int aantalBezoekers);
 
     /**
-     * Returns the UUID of the active dossier (see {@link DossierStatus#ACTIEF}) in which the given BSN appears
+     * Returns the UUID of the active dossier (see {@link DossierStatus#ACTIEVE_STATUSSEN}) in which the given BSN appears
      * as partner, or {@link Optional#empty()} when no such dossier exists. Rejected and cancelled dossiers are
      * kept for the retention period, but are not returned.
      */
@@ -71,7 +75,7 @@ public interface MarriageIntakeService {
      * Determines access to a requested dossier for the given BSN. Never changes a dossier: joining
      * as second partner requires an explicit {@link #acceptInvitation}, so that merely opening a
      * dossier link (a GET) does not link anyone to a dossier.
-     * Only active dossiers (see {@link DossierStatus#ACTIEF}) count.
+     * Only active dossiers (see {@link DossierStatus#ACTIEVE_STATUSSEN}) count.
      * <ul>
      *   <li>If the requested dossier is the active dossier of bsn:
      *       returns {@link DossierAccessOutcome.Scenario#GRANTED} with the requested dossier ID.</li>
@@ -94,6 +98,9 @@ public interface MarriageIntakeService {
      * invitation. Re-checks the {@link DossierAccessOutcome.Scenario#INVITED} conditions, since the
      * dossier may have changed since the invitation was shown. A concept of the BSN itself is cancelled
      * ({@link DossierStatus#GEANNULEERD}): a BSN has at most one active dossier.
+     * <p>
+     * Accepting again when the BSN is already a partner of this dossier does nothing, so a second click on the
+     * accept button (for example while the first request is still running) does not end in an error.
      *
      * @throws IllegalStateException when the BSN is not (or no longer) invited to this dossier
      */

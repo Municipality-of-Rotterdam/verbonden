@@ -1,7 +1,8 @@
 name: verbonden
 services:
   postgres:
-    image: postgres:18
+    # Dezelfde hoofdversie als in productie; houd gelijk met embedded-postgres-binaries.version in pom.xml.
+    image: postgres:15
     environment:
       POSTGRES_DB: verbonden
       POSTGRES_USER: verbonden_owner
@@ -9,7 +10,7 @@ services:
     ports:
       - "5433:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql
+      - postgres15_data:/var/lib/postgresql/data
       - ./docker/postgres:/docker-entrypoint-initdb.d
 
   # Lokale mailserver: vangt alle e-mail op. SMTP op poort 1025, inbox op http://localhost:8025.
@@ -20,4 +21,4 @@ services:
       - "8025:8025"
 
 volumes:
-  postgres_data:
+  postgres15_data:

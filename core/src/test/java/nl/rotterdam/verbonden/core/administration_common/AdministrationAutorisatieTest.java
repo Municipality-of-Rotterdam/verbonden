@@ -8,6 +8,7 @@ import nl.rotterdam.verbonden.core.features.babs_administration.ui.BabsAdministr
 import nl.rotterdam.verbonden.core.features.babs_administration.ui.BabsCreatePage;
 import nl.rotterdam.verbonden.core.features.betaling_administration.ui.BetalingAdministrationPage;
 import nl.rotterdam.verbonden.core.features.dossier_administration.ui.DossierAdministrationPage;
+import nl.rotterdam.verbonden.core.features.dossier_import.ui.DossierImportPage;
 import nl.rotterdam.verbonden.core.features.location_administration.ui.LocationAdministrationPage;
 import nl.rotterdam.verbonden.core.features.marriage_type_administration.ui.MarriageTypeAdministrationPage;
 import nl.rotterdam.verbonden.core.features.trouwboekje_administration.ui.TrouwboekjeAdministrationPage;
@@ -89,8 +90,8 @@ class AdministrationAutorisatieTest extends BaseWicketTest {
     }
 
     /**
-     * De startpagina is voor iedere rol; het beheer van stamgegevens alleen voor BEHEER en SUPERUSER; alle andere
-     * beheerpagina's voor iedere rol behalve BABS.
+     * De startpagina is voor iedere rol; het beheer van stamgegevens en het importeren van dossiers alleen voor BEHEER
+     * en SUPERUSER; alle andere beheerpagina's voor iedere rol behalve BABS.
      */
     @ParameterizedTest(name = "{0} met rol {1}")
     @MethodSource("paginaEnRol")
@@ -195,6 +196,26 @@ class AdministrationAutorisatieTest extends BaseWicketTest {
     }
 
     @Test
+    void babsMagDossiersJsonNietOpvragen() {
+        alsGebruikerMetRol(Roles.BABS);
+
+        tester.executeUrl("beheer/dossiers/json");
+
+        assertThat(tester.getLastResponse().getStatus()).isEqualTo(403);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("medewerkersrollen")
+    void medewerkerMagDossiersJsonOpvragen(String rol) {
+        alsGebruikerMetRol(rol);
+
+        tester.executeUrl("beheer/dossiers/json");
+
+        assertThat(tester.getLastResponse().getStatus()).isEqualTo(200);
+        assertThat(tester.getLastResponse().getContentType()).startsWith("application/json");
+    }
+
+    @Test
     void babsMagDossierJsonNietOpvragen() {
         alsGebruikerMetRol(Roles.BABS);
 
@@ -246,7 +267,8 @@ class AdministrationAutorisatieTest extends BaseWicketTest {
         if (pagina == BabsAdministrationPage.class) {
             return true;
         }
-        if (STAMGEGEVENS_PACKAGES.contains(pagina.getPackageName())) {
+        // Dossiers importeren maakt in één keer veel dossiers aan: alleen voor functioneel beheer.
+        if (STAMGEGEVENS_PACKAGES.contains(pagina.getPackageName()) || pagina == DossierImportPage.class) {
             return rol.equals(Roles.BEHEER) || rol.equals(Roles.SUPERUSER);
         }
         if (pagina == TrouwlijstAdministrationPage.class) {

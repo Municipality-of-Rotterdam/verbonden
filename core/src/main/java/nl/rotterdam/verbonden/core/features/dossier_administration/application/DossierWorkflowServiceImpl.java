@@ -1,5 +1,6 @@
 package nl.rotterdam.verbonden.core.features.dossier_administration.application;
 
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.AanmaakKanaal;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
@@ -10,7 +11,6 @@ import nl.rotterdam.verbonden.core.identity.AuthenticatedUser;
 import nl.rotterdam.verbonden.core.identity.CurrentUserProvider;
 import nl.rotterdam.verbonden.core.identity.Roles;
 import nl.rotterdam.verbonden.core.persistence.HuwelijksDossierEntity;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -57,15 +57,17 @@ class DossierWorkflowServiceImpl implements DossierWorkflowService {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<ListDossierDto> search(String zoekterm, BehandelaarFilter filter, String behandelaar, Pageable pageable) {
-        return dossiers.search(zoekterm == null ? "" : zoekterm, filter.name(), behandelaar, pageable)
-                .map(lijstMapper::naarListDto);
+    public List<ListDossierDto> search(String zoekterm, AanmaakKanaal kanaal, BehandelaarFilter filter,
+                                       String behandelaar, Pageable pageable) {
+        return dossiers.search(zoekterm == null ? "" : zoekterm, kanaal, filter.name(), behandelaar, pageable).stream()
+                .map(lijstMapper::naarListDto)
+                .toList();
     }
 
     @Override
     @Transactional(readOnly = true)
-    public long count(String zoekterm, BehandelaarFilter filter, String behandelaar) {
-        return dossiers.countByZoekterm(zoekterm == null ? "" : zoekterm, filter.name(), behandelaar);
+    public long count(String zoekterm, AanmaakKanaal kanaal, BehandelaarFilter filter, String behandelaar) {
+        return dossiers.countByZoekterm(zoekterm == null ? "" : zoekterm, kanaal, filter.name(), behandelaar);
     }
 
     @Override

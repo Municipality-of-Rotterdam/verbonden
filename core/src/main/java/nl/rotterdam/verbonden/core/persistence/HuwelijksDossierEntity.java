@@ -30,6 +30,13 @@ public class HuwelijksDossierEntity {
     @Column(name = "uuid", nullable = false, unique = true, updatable = false)
     private UUID uuid;
 
+    /**
+     * Het leesbare nummer van het dossier, bijvoorbeeld {@code vb-2027-jan-12}. Een geïmporteerd dossier houdt het
+     * nummer uit het systeem waar het vandaan komt.
+     */
+    @Column(name = "dossiernummer", nullable = false, unique = true, updatable = false, length = 50)
+    private String dossiernummer;
+
     @PrePersist
     private void generateUuid() {
         if (uuid == null) {
@@ -130,7 +137,7 @@ public class HuwelijksDossierEntity {
     private AanmaakKanaal kanaal;
 
     /**
-     * De medewerker die het dossier aan de balie of in een videogesprek aanmaakte; {@code null} bij
+     * De medewerker die het dossier aan de balie, in een videogesprek of met een import aanmaakte; {@code null} bij
      * {@link AanmaakKanaal#ONLINE}.
      */
     @Column(name = "aangemaakt_door", updatable = false)
@@ -139,7 +146,8 @@ public class HuwelijksDossierEntity {
     protected HuwelijksDossierEntity() {
     }
 
-    public HuwelijksDossierEntity(AanmaakKanaal kanaal, String aangemaaktDoor) {
+    public HuwelijksDossierEntity(String dossiernummer, AanmaakKanaal kanaal, String aangemaaktDoor) {
+        this.dossiernummer = Objects.requireNonNull(dossiernummer);
         this.kanaal = kanaal;
         this.aangemaaktDoor = aangemaaktDoor;
     }
@@ -150,6 +158,10 @@ public class HuwelijksDossierEntity {
 
     public UUID getUuid() {
         return uuid;
+    }
+
+    public String getDossiernummer() {
+        return dossiernummer;
     }
 
     public RegistratieType getRegistratieType() {
@@ -180,19 +192,21 @@ public class HuwelijksDossierEntity {
      * Voegt een partner toe die zich online met DigiD heeft geÃ¯dentificeerd; de eerste partner krijgt
      * volgorde 1, de tweede volgorde 2.
      *
+     * @param brpNaam de naam uit de BRP, voor de dossierslijst; {@code null} wanneer de BRP die niet gaf
      * @throws IllegalStateException wanneer het dossier al twee partners heeft
      */
-    public void voegPartnerToe(BurgerServiceNummer bsn) {
-        voegToe(bsn, null, null);
+    public void voegPartnerToe(BurgerServiceNummer bsn, String brpNaam) {
+        voegToe(bsn, null, brpNaam, null);
     }
 
     /**
      * Voegt een partner met BSN toe van wie een medewerker de identiteit heeft gecontroleerd.
      *
+     * @param brpNaam de naam uit de BRP, voor de dossierslijst; {@code null} wanneer de BRP die niet gaf
      * @throws IllegalStateException wanneer het dossier al twee partners heeft
      */
-    public void voegPartnerToe(BurgerServiceNummer bsn, String identiteitGecontroleerdDoor) {
-        voegToe(bsn, null, identiteitGecontroleerdDoor);
+    public void voegPartnerToe(BurgerServiceNummer bsn, String brpNaam, String identiteitGecontroleerdDoor) {
+        voegToe(bsn, null, brpNaam, identiteitGecontroleerdDoor);
     }
 
     /**
@@ -206,16 +220,16 @@ public class HuwelijksDossierEntity {
         if (partners.isEmpty()) {
             throw new IllegalStateException("De eerste partner van dossier " + uuid + " moet een BSN hebben");
         }
-        return voegToe(null, persoonsnummer, identiteitGecontroleerdDoor);
+        return voegToe(null, persoonsnummer, null, identiteitGecontroleerdDoor);
     }
 
     private HuwelijksDossiersPartnerEntity voegToe(BurgerServiceNummer bsn, BuitenlandsPersoonsnummer persoonsnummer,
-                                                   String identiteitGecontroleerdDoor) {
+                                                   String brpNaam, String identiteitGecontroleerdDoor) {
         if (partners.size() >= 2) {
             throw new IllegalStateException("Dossier " + uuid + " heeft al twee partners");
         }
         HuwelijksDossiersPartnerEntity partner = new HuwelijksDossiersPartnerEntity(
-                this, partners.size() + 1, bsn, persoonsnummer, identiteitGecontroleerdDoor);
+                this, partners.size() + 1, bsn, persoonsnummer, brpNaam, identiteitGecontroleerdDoor);
         partners.add(partner);
         return partner;
     }
@@ -238,6 +252,20 @@ public class HuwelijksDossierEntity {
         }
         return voegBetalingToe(new BetalingEntity(this, betaalmutatie, betalingskenmerk, betaalmutatie.getBedrag(),
                 betalerBsn, gestartOp));
+    }
+
+    /**
+     * Legt een betaling aan de balie vast, voor de aanvraag ({@code betaalmutatie} is {@code null}) of voor een
+     * betaalmutatie van dit dossier.
+     */
+    public BetalingEntity registreerBaliebetaling(BetaalmutatieEntity betaalmutatie, Bedrag bedrag,
+                                                  String vastgelegdDoor, DossierBestandEntity betaalbewijs,
+                                                  LocalDateTime vastgelegdOp) {
+        if (betaalmutatie != null && !betaalmutatie.getDossier().getId().equals(id)) {
+            throw new IllegalArgumentException("Betaalmutatie " + betaalmutatie.getId() + " hoort niet bij dossier " + uuid);
+        }
+        return voegBetalingToe(new BetalingEntity(this, betaalmutatie, bedrag, vastgelegdDoor, betaalbewijs,
+                vastgelegdOp));
     }
 
     private BetalingEntity voegBetalingToe(BetalingEntity betaling) {
@@ -283,8 +311,9 @@ public class HuwelijksDossierEntity {
     }
 
     /**
-     * Wijzigt het soort registratie en de ceremonie. Muziek kan alleen bij een grote ceremonie. Een eerder
-     * opgegeven aantal bezoekers vervalt wanneer het niet binnen de grenzen van de nieuwe ceremonie past.
+     * Wijzigt het soort registratie en de ceremonie. Muziek kan alleen bij een grote ceremonie, een internationale
+     * akte alleen bij een huwelijk. Een eerder opgegeven aantal bezoekers vervalt wanneer het niet binnen de grenzen
+     * van de nieuwe ceremonie past.
      */
     public void wijzigCeremonie(RegistratieType registratieType, MarriageTypeEntity huwelijkstype,
                                 TrouwlocatieEntity locatie) {
@@ -301,8 +330,32 @@ public class HuwelijksDossierEntity {
         if (ceremonieSoort != CeremonieSoort.GROOT) {
             this.muziek = false;
         }
-        if (aantalBezoekers != null && (aantalBezoekers < ceremonieSoort.getMinAantalBezoekers()
+        if (registratieType != RegistratieType.HUWELIJK) {
+            this.internationaleAkte = false;
+        }
+        if (ceremonieSoort == CeremonieSoort.KLEIN) {
+            stelAantalBezoekersKleinIn();
+        } else if (aantalBezoekers != null && (aantalBezoekers < ceremonieSoort.getMinAantalBezoekers()
                 || aantalBezoekers > ceremonieSoort.getMaxAantalBezoekers())) {
+            this.aantalBezoekers = null;
+        }
+    }
+
+    /**
+     * Wist de extra's en het aantal bezoekers, zodat de burger ze na het kiezen van een andere ceremonie opnieuw
+     * invult. De stap Extra's telt daarna weer als niet doorlopen. Bij een kleine ceremonie ligt het aantal bezoekers
+     * vast; dat wordt opnieuw ingesteld in plaats van gewist.
+     */
+    public void wisExtrasEnAantalBezoekers() {
+        this.ringenUitwisselen = false;
+        this.muziek = false;
+        this.trouwboekje = null;
+        this.internationaleAkte = false;
+        this.extrasDoorlopen = false;
+        // Een kleine ceremonie heeft altijd een vast aantal bezoekers.
+        if (getCeremonieSoort() == CeremonieSoort.KLEIN) {
+            stelAantalBezoekersKleinIn();
+        } else {
             this.aantalBezoekers = null;
         }
     }
@@ -313,6 +366,13 @@ public class HuwelijksDossierEntity {
 
     public void wijzigTaal(CeremonieTaal taal) {
         this.taal = taal;
+        if (getCeremonieSoort() == CeremonieSoort.KLEIN) {
+            stelAantalBezoekersKleinIn();
+        }
+    }
+
+    private void stelAantalBezoekersKleinIn() {
+        this.aantalBezoekers = taal == CeremonieTaal.ANDERS ? 5 : 4;
     }
 
     public Integer getAantalBezoekers() {
@@ -330,7 +390,11 @@ public class HuwelijksDossierEntity {
             throw new IllegalArgumentException("Aantal bezoekers " + aantalBezoekers
                     + " is niet toegestaan bij ceremonie " + ceremonieSoort);
         }
-        this.aantalBezoekers = aantalBezoekers;
+        if (ceremonieSoort == CeremonieSoort.KLEIN) {
+            stelAantalBezoekersKleinIn();
+        } else {
+            this.aantalBezoekers = aantalBezoekers;
+        }
     }
 
     /**

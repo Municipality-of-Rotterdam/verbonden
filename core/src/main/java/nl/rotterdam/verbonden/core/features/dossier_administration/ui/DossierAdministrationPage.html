@@ -8,12 +8,16 @@
 <wicket:extend>
     <h1>Dossiers</h1>
 
-    <p><a wicket:id="nieuwDossierLink" class="utrecht-button utrecht-button--primary-action">Nieuw dossier (balie of video)</a></p>
+    <p class="d-flex gap-2">
+        <a wicket:id="nieuwDossierLink" class="utrecht-button utrecht-button--primary-action">Nieuw dossier (balie of video)</a>
+        <a wicket:id="importLink" class="utrecht-button utrecht-button--secondary-action">Import dossiers</a>
+    </p>
 
     <div wicket:id="feedback"></div>
     <form wicket:id="zoekForm" class="d-flex flex-wrap align-items-end gap-2 mb-3">
         <div wicket:id="zoektermVeld" class="col-12 col-md-6 col-lg-4"></div>
         <div wicket:id="behandelaarFilter"><select wicket:id="input"></select></div>
+        <div wicket:id="kanaalFilter"><select wicket:id="input"></select></div>
         <button wicket:id="zoekButton" type="submit" class="utrecht-button utrecht-button--primary-action">Zoeken</button>
     </form>
 
@@ -26,7 +30,7 @@
         <label><input wicket:id="selecteer" type="checkbox"/> Selecteer dossier</label>
     </wicket:fragment>
     <wicket:fragment wicket:id="dossierLinkFragment">
-        <a wicket:id="link"><span wicket:id="dossierId"></span></a>
+        <a wicket:id="link"><span wicket:id="dossiernummer"></span></a>
     </wicket:fragment>
 
 </wicket:extend>

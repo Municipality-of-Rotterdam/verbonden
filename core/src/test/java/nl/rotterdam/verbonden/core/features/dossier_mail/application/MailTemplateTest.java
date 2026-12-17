@@ -25,7 +25,6 @@ class MailTemplateTest {
     void render_herhaaltLijstenEnToontSectiesAlleenAlsErEenWaardeIs() {
         MailTemplate template = MailTemplate.laad("bevestiging-indiening.html");
         Map<String, Object> waarden = waarden("Jan en Piet");
-        waarden.put("ceremoniePrijs", null);
         waarden.put("totaalPrijs", "");
         waarden.put("extras", List.of(Map.of("naam", "Ringen", "prijs", "")));
 
@@ -73,6 +72,8 @@ class MailTemplateTest {
 
         assertThat(html).contains("Taal van de ceremonie").contains("Nederlands")
                 .contains("Aantal bezoekers");
+        assertThat(html).contains("Kosten trouwlocatie").contains("€ 100,00")
+                .doesNotContain("Kosten ceremonie");
     }
 
     @Test
@@ -95,7 +96,7 @@ class MailTemplateTest {
         waarden.put("huwelijkstype", "Klein");
         waarden.put("taal", "Nederlands");
         waarden.put("aantalBezoekers", "0");
-        waarden.put("ceremoniePrijs", "€ 100,00");
+        waarden.put("locatiePrijs", "€ 100,00");
         waarden.put("datum", "1 januari 2027");
         waarden.put("tijd", "09:00");
         waarden.put("locatie", "Stadhuis");

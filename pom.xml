@@ -13,7 +13,7 @@
 
     <groupId>nl.rotterdam.verbonden</groupId>
     <artifactId>verbonden</artifactId>
-    <version>1.0.2-SNAPSHOT</version>
+    <version>1.0.3-SNAPSHOT</version>
     <packaging>pom</packaging>
 
     <name>verbonden</name>
@@ -52,14 +52,14 @@
 
     <properties>
         <java.version>25</java.version>
-        <wicket.version>10.12.0</wicket.version>
+        <wicket.version>10.13.0</wicket.version>
         <wicket-stuff.version>10.12.0</wicket-stuff.version>
         <rotterdam-nlds.version>0.1.1</rotterdam-nlds.version>
         <wicket-webjars.version>4.0.16</wicket-webjars.version>
         <bootstrap.version>5.3.8</bootstrap.version>
         <wicket-spring-boot-starter.version>5.0.0</wicket-spring-boot-starter.version>
-        <!-- Pinned to match the PostgreSQL major version used by compose.yml -->
-        <embedded-postgres-binaries.version>18.7.0</embedded-postgres-binaries.version>
+        <!-- Pinned to the PostgreSQL major version used in production; keep in sync with compose.yml and podrun.ps1 -->
+        <embedded-postgres-binaries.version>15.20.0</embedded-postgres-binaries.version>
     </properties>
 
     <dependencyManagement>
@@ -156,7 +156,7 @@
             <dependency>
                 <groupId>com.googlecode.libphonenumber</groupId>
                 <artifactId>libphonenumber</artifactId>
-                <version>9.0.44</version>
+                <version>9.0.45</version>
             </dependency>
 
             <!-- Email address validation -->
@@ -177,7 +177,7 @@
             <dependency>
                 <groupId>org.apache.poi</groupId>
                 <artifactId>poi-ooxml</artifactId>
-                <version>6.0.0</version>
+                <version>6.0.1</version>
             </dependency>
 
             <!-- ArchUnit: architectuurregels als test, zie EntityConventiesTest -->

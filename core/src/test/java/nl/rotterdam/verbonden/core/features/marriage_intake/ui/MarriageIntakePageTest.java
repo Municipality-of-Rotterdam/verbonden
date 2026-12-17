@@ -1,16 +1,77 @@
 package nl.rotterdam.verbonden.core.features.marriage_intake.ui;
 
+import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
+import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CreateDossierDto;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieType;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SaveGetuigenDto;
 import nl.rotterdam.verbonden.core.integration_test.BaseWicketTest;
 import org.apache.wicket.markup.html.form.RadioGroup;
+import org.apache.wicket.request.mapper.parameter.PageParameters;
+import org.apache.wicket.request.resource.PackageResourceReference;
 import org.apache.wicket.util.visit.IVisit;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.client.ExchangeResult;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+import java.util.UUID;
+
+import static nl.rotterdam.verbonden.core.integration_test.HuwelijkstypeTestData.huwelijkstypeId;
 import static org.assertj.core.api.Assertions.assertThat;
 
+@Transactional
 class MarriageIntakePageTest extends BaseWicketTest {
+
+    private static final String WAARSCHUWING_ANDERE_CEREMONIE = "Kiest u een andere ceremonie?";
+
+    @Autowired
+    private MarriageIntakeService marriageIntakeService;
+
+    /**
+     * Bij een andere ceremonie vervallen datum, getuigen, aantal mensen en extra's: de pagina waarschuwt daarvoor
+     * zodra er iets van is ingevuld.
+     */
+    @Test
+    @WithMockUser(username = "999990007")
+    void waarschuwtDatKeuzesVervallenBijEenAndereCeremonie() {
+        UUID dossierId = maakDossier();
+        marriageIntakeService.slaGetuigenOp(dossierId, List.of(new SaveGetuigenDto(1, "Kwik van Willegenburgh")));
+
+        tester.startPage(MarriageIntakePage.class, new PageParameters().add("dossierId", dossierId.toString()));
+
+        assertThat(tester.getLastResponseAsString())
+                .contains(WAARSCHUWING_ANDERE_CEREMONIE)
+                .contains("Dan wissen wij uw trouwdatum, getuigen, aantal mensen en extra&#039;s.");
+    }
+
+    @Test
+    @WithMockUser(username = "999990007")
+    void waarschuwtNietZolangErNogNietsIsIngevuld() {
+        UUID dossierId = maakDossier();
+
+        tester.startPage(MarriageIntakePage.class, new PageParameters().add("dossierId", dossierId.toString()));
+
+        assertThat(tester.getLastResponseAsString()).doesNotContain(WAARSCHUWING_ANDERE_CEREMONIE);
+    }
+
+    @Test
+    @WithMockUser(username = "999990007")
+    void waarschuwtNietZonderDossier() {
+        tester.startPage(MarriageIntakePage.class);
+
+        assertThat(tester.getLastResponseAsString()).doesNotContain(WAARSCHUWING_ANDERE_CEREMONIE);
+    }
+
+    private UUID maakDossier() {
+        return marriageIntakeService.create(new CreateDossierDto(RegistratieType.HUWELIJK,
+                huwelijkstypeId(marriageIntakeService, CeremonieSoort.MIDDELGROOT), null,
+                new BurgerServiceNummer("999990007")));
+    }
 
     /**
      * WicketTester bypasses the Spring Security HTTP filter chain, so this test renders the
@@ -22,6 +83,23 @@ class MarriageIntakePageTest extends BaseWicketTest {
     void testRender() {
         tester.startPage(MarriageIntakePage.class);
         tester.assertRenderedPage(MarriageIntakePage.class);
+    }
+
+    @Test
+    @WithMockUser(username = "999990007")
+    void externeLinksOpenenInNieuwVensterEnMeldenDatAanSchermlezers() {
+        tester.startPage(MarriageIntakePage.class);
+
+        List<org.jsoup.nodes.Element> links = org.jsoup.Jsoup.parse(tester.getLastResponseAsString())
+                .select("a.rd-link-extern");
+        assertThat(links).extracting(link -> link.attr("href")).containsExactlyInAnyOrder(
+                "https://www.rotterdam.nl/trouwen-en-geregistreerd-partnerschap",
+                "https://www.bureauwbtv.nl/tolk-vertaler-zoeken/");
+        assertThat(links).allSatisfy(link -> {
+            assertThat(link.attr("target")).isEqualTo("_blank");
+            assertThat(link.attr("rel")).isEqualTo("noopener noreferrer");
+            assertThat(link.select(".visually-hidden").text()).isEqualTo("(opent in nieuw venster)");
+        });
     }
 
     @Test
@@ -38,6 +116,22 @@ class MarriageIntakePageTest extends BaseWicketTest {
     }
 
     /**
+     * Snel meerdere keren klikken op een ceremonieknop mag maar één verzoek versturen (issue #177).
+     */
+    @Test
+    @WithMockUser(username = "999990007")
+    void formulierWordtMaarEenKeerVerstuurd() {
+        tester.startPage(MarriageIntakePage.class);
+
+        String html = tester.getLastResponseAsString();
+        assertThat(html).containsPattern("<form[^>]*data-eenmaal-versturen");
+        assertThat(html).contains("eenmaal-versturen");
+
+        tester.startResourceReference(new PackageResourceReference(MarriageIntakePage.class, "eenmaal-versturen.js"));
+        assertThat(tester.getLastResponseAsString()).contains("data-eenmaal-versturen");
+    }
+
+    /**
      * De namen en kenmerken van de ceremonie komen uit de database.
      */
     @Test
@@ -45,7 +139,8 @@ class MarriageIntakePageTest extends BaseWicketTest {
     void toontDeNieuweNamenEnKenmerkenVanDeCeremonie() {
         tester.startPage(MarriageIntakePage.class);
 
-        assertThat(tester.getLastResponseAsString())
+        String html = tester.getLastResponseAsString();
+        assertThat(html)
                 .contains("Gratis")
                 .contains("U kiest een datum op een maandagochtend.")
                 .contains("De ceremonie is in de Felicitatiezaal in het stadhuis.")
@@ -64,6 +159,7 @@ class MarriageIntakePageTest extends BaseWicketTest {
                 .contains("U mag aangeven welke trouwambtenaar u wilt.")
                 .contains("De ceremonie duurt 30 minuten tot 1 uur.")
                 .doesNotContain("Middelgroot", "Groot");
+        assertThat(html.split("rd-price-badge-prefix", -1)).hasSize(4);
     }
 
     /**

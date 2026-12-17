@@ -4,24 +4,24 @@ import nl.rotterdam.nl_design_system.wicket.components.form_field_text_input.RdF
 import nl.rotterdam.verbonden.core.administration_common.RdFormFieldSelect;
 import nl.rotterdam.verbonden.core.domain.Telefoonnummer;
 import nl.rotterdam.verbonden.core.features.location_administration.domain.ListLocatieDto;
-import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieTaal;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieTaal;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieType;
 import nl.rotterdam.verbonden.core.features.marriage_type_administration.domain.ListMarriageTypeDto;
 import nl.rotterdam.verbonden.core.ui.ToonValidatieBijWijziging;
 import org.apache.wicket.ajax.AjaxRequestTarget;
 import org.apache.wicket.ajax.form.AjaxFormComponentUpdatingBehavior;
 import org.apache.wicket.markup.html.WebMarkupContainer;
+import org.apache.wicket.markup.html.basic.Label;
 import org.apache.wicket.markup.html.form.Form;
-import org.apache.wicket.markup.html.form.FormComponent;
 import org.apache.wicket.markup.html.form.LambdaChoiceRenderer;
-import org.apache.wicket.markup.html.form.validation.AbstractFormValidator;
 import org.apache.wicket.markup.html.panel.Panel;
 import org.apache.wicket.model.IModel;
 import org.apache.wicket.model.LambdaModel;
 import org.apache.wicket.model.Model;
 import org.wicketstuff.minis.behavior.VisibleModelBehavior;
 
+import java.text.MessageFormat;
 import java.util.List;
 
 final class CeremonieVeldenPanel extends Panel {
@@ -82,27 +82,30 @@ final class CeremonieVeldenPanel extends Panel {
                 .setRequired(true);
         locatie.getInput().add(new ToonValidatieBijWijziging(locatie, locatieKeuze));
 
-        RdFormFieldSelect<ListMarriageTypeDto> huwelijkstype = new RdFormFieldSelect<>("huwelijkstype",
-                LambdaModel.of(model, CeremonieFormDto::getHuwelijkstype, CeremonieFormDto::setHuwelijkstype),
-                Model.of("Huwelijkstype"),
-                huwelijkstypen,
-                new LambdaChoiceRenderer<>(ListMarriageTypeDto::titel, t -> Long.toString(t.id())))
-                .setRequired(true);
-        huwelijkstype.getInput().add(new ToonValidatieBijWijziging(huwelijkstype, locatieKeuze));
-
+        IModel<String> bezoekersUitleg = model.map(form -> {
+            ListMarriageTypeDto type = form.getHuwelijkstype();
+            if (type == null) {
+                return "";
+            }
+            if (type.soort() == CeremonieSoort.KLEIN) {
+                return getString(form.getTaal() == CeremonieTaal.ANDERS
+                        ? "extras.bezoekers.klein.tolk" : "extras.bezoekers.klein");
+            }
+            return MessageFormat.format(getString("extras.bezoekers.maximum"),
+                    type.soort().getMinAantalBezoekers(), type.soort().getMaxAantalBezoekers());
+        });
         RdFormFieldTextInput<Integer> aantalBezoekers = new RdFormFieldTextInput<>("aantalBezoekers",
                 LambdaModel.of(model, CeremonieFormDto::getAantalBezoekers, CeremonieFormDto::setAantalBezoekers),
                 Model.of("Aantal bezoekers"),
-                Model.of("Minimaal 4 bij een klein en 6 bij een middelgroot of groot huwelijk. "
-                        + "Maximaal 8 bij een klein, 16 bij een middelgroot en 100 bij een groot huwelijk"))
-                .setHtmlInputType("number")
+                bezoekersUitleg);
+        aantalBezoekers.setHtmlInputType("number")
                 .setModelType(Integer.class)
                 .setRequired(true)
                 .withTextInput((input, veld) -> input.add(new AjaxFormComponentUpdatingBehavior("blur") {
                     @Override
                     protected void onUpdate(AjaxRequestTarget target) {
-                        valideerAantalBezoekers(veld.getTextField(), model.getObject().getHuwelijkstype(),
-                                veld.getTextField().getModelObject());
+                        AantalBezoekersValidator.valideer(veld.getTextField(),
+                                model.getObject().getHuwelijkstype(), veld.getTextField().getModelObject());
                         target.add(veld);
                     }
 
@@ -111,18 +114,32 @@ final class CeremonieVeldenPanel extends Panel {
                         target.add(veld);
                     }
                 }));
-        findParent(Form.class).add(new AbstractFormValidator() {
-            @Override
-            public FormComponent<?>[] getDependentFormComponents() {
-                return new FormComponent<?>[]{huwelijkstype.getInput(), aantalBezoekers.getTextField()};
-            }
+        aantalBezoekers.setOutputMarkupPlaceholderTag(true);
+        aantalBezoekers.add(new VisibleModelBehavior(model.map(form ->
+                form.getHuwelijkstype() != null
+                        && form.getHuwelijkstype().soort() != CeremonieSoort.KLEIN)));
+        Label aantalBezoekersKleinUitleg = new Label("aantalBezoekersKleinUitleg", bezoekersUitleg);
+        aantalBezoekersKleinUitleg.setOutputMarkupPlaceholderTag(true);
+        aantalBezoekersKleinUitleg.add(new VisibleModelBehavior(model.map(form ->
+                form.getHuwelijkstype() != null
+                        && form.getHuwelijkstype().soort() == CeremonieSoort.KLEIN)));
 
-            @Override
-            public void validate(Form<?> form) {
-                valideerAantalBezoekers(aantalBezoekers.getTextField(), huwelijkstype.getInput().getConvertedInput(),
-                        aantalBezoekers.getTextField().getConvertedInput());
-            }
-        });
+        RdFormFieldSelect<ListMarriageTypeDto> huwelijkstype = new RdFormFieldSelect<>("huwelijkstype",
+                LambdaModel.of(model, CeremonieFormDto::getHuwelijkstype, CeremonieFormDto::setHuwelijkstype),
+                Model.of("Huwelijkstype"),
+                huwelijkstypen,
+                new LambdaChoiceRenderer<>(ListMarriageTypeDto::titel, t -> Long.toString(t.id())))
+                .setRequired(true);
+        huwelijkstype.getInput().add(new ToonValidatieBijWijziging(
+                huwelijkstype, locatieKeuze, aantalBezoekers, aantalBezoekersKleinUitleg));
+
+        RdFormFieldSelect<CeremonieTaal> taal = new RdFormFieldSelect<>("taal",
+                LambdaModel.of(model, CeremonieFormDto::getTaal, CeremonieFormDto::setTaal),
+                Model.of("Taal van de ceremonie"),
+                List.of(CeremonieTaal.values()),
+                new LambdaChoiceRenderer<>(CeremonieTaal::getLabel, (CeremonieTaal t) -> t.name()))
+                .setRequired(true);
+        taal.getInput().add(new ToonValidatieBijWijziging(taal, aantalBezoekers, aantalBezoekersKleinUitleg));
 
         locatieKeuze.add(
                 locatie,
@@ -130,33 +147,22 @@ final class CeremonieVeldenPanel extends Panel {
         );
         locatieKeuze.add(new VisibleModelBehavior(model.map(CeremonieFormDto::isGroot)));
 
+        // Bewust lambdas in plaats van RegistratieType::name en CeremonieTaal::name: beide verwijzen naar Enum.name(),
+        // en na serialisatie van de pagina kan Java die twee method references niet meer uit elkaar houden.
         add(
                 metValidatieBijWijziging(new RdFormFieldSelect<>("registratieType",
                         LambdaModel.of(model, CeremonieFormDto::getRegistratieType, CeremonieFormDto::setRegistratieType),
                         Model.of("Soort registratie"),
                         List.of(RegistratieType.values()),
-                        new LambdaChoiceRenderer<>(RegistratieType::getLabel, RegistratieType::name))
+                        new LambdaChoiceRenderer<>(RegistratieType::getLabel, (RegistratieType t) -> t.name()))
                         .setRequired(true)),
                 huwelijkstype,
-                metValidatieBijWijziging(new RdFormFieldSelect<>("taal",
-                        LambdaModel.of(model, CeremonieFormDto::getTaal, CeremonieFormDto::setTaal),
-                        Model.of("Taal van de ceremonie"),
-                        List.of(CeremonieTaal.values()),
-                        new LambdaChoiceRenderer<>(CeremonieTaal::getLabel, CeremonieTaal::name))
-                        .setRequired(true)),
+                taal,
+                aantalBezoekersKleinUitleg,
                 aantalBezoekers,
                 locatieKeuze
         );
-    }
-
-    private static void valideerAantalBezoekers(FormComponent<Integer> veld, ListMarriageTypeDto type, Integer aantal) {
-        if (type != null && aantal != null) {
-            CeremonieSoort soort = type.soort();
-            if (aantal < soort.getMinAantalBezoekers() || aantal > soort.getMaxAantalBezoekers()) {
-                veld.error("Bij een " + soort.getLabel().toLowerCase(java.util.Locale.ROOT) + " huwelijk komen minimaal "
-                        + soort.getMinAantalBezoekers() + " en maximaal " + soort.getMaxAantalBezoekers() + " bezoekers.");
-            }
-        }
+        findParent(Form.class).add(new AantalBezoekersValidator(huwelijkstype.getInput(), aantalBezoekers.getTextField()));
     }
 
     private static <T> RdFormFieldSelect<T> metValidatieBijWijziging(RdFormFieldSelect<T> veld) {

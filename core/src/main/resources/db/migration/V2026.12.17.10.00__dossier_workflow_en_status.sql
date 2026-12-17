@@ -3,8 +3,7 @@ ALTER TABLE huwelijksdossiers
 
 ALTER TABLE huwelijksdossiers
     ALTER COLUMN status TYPE VARCHAR(30),
-    ADD COLUMN behandelaar VARCHAR(255),
-    ADD COLUMN workflow_versie BIGINT NOT NULL DEFAULT 0;
+    ADD COLUMN behandelaar VARCHAR(255);
 
 CREATE TABLE dossier_status (
     id BIGSERIAL PRIMARY KEY,
@@ -18,6 +17,7 @@ CREATE TABLE dossier_status (
 CREATE INDEX dossier_status_dossier_idx ON dossier_status (dossier_id, id);
 CREATE INDEX huwelijksdossiers_behandelaar_idx ON huwelijksdossiers (behandelaar);
 
+-- Geaccepteerd wordt Ingediend: de behandeling begint opnieuw met toewijzen. Afgewezen wordt Geannuleerd.
 UPDATE huwelijksdossiers
 SET status = CASE
     WHEN status = 'CONCEPT' THEN 'CONCEPT'

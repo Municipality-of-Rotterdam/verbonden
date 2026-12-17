@@ -18,6 +18,7 @@ public record DossierSamenvattingDto(
         Bedrag prijs,
         LocalDateTime datumTijdHuwelijk,
         String huwelijksLocatie,
+        Bedrag locatiePrijs,
         boolean gegevensBevestigd,
         boolean getuigenBevestigd,
         boolean getuigenGedeeltelijkIngevuld,
@@ -33,5 +34,14 @@ public record DossierSamenvattingDto(
 
     public boolean compleet() {
         return ontbrekendeOnderdelen.isEmpty();
+    }
+
+    /**
+     * Of er al een datum, getuigen, een aantal mensen of extra's zijn ingevuld. Die vervallen wanneer de burger een
+     * andere ceremonie kiest.
+     */
+    public boolean heeftKeuzesDieBijDeCeremonieHoren() {
+        return datumTijdHuwelijk != null || getuigenBevestigd || getuigenGedeeltelijkIngevuld
+                || aantalBezoekers != null || extrasDoorlopen || !extras.isEmpty();
     }
 }

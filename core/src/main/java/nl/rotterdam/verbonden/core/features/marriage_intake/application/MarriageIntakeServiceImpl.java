@@ -27,6 +27,7 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.domain.IntakeMarriag
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.InternationaleAkteTarief;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.PartnerGegevensDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SaveGetuigenDto;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieType;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SaveVrijeTrouwlocatieDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.VrijeTrouwlocatieDto;
 import nl.rotterdam.verbonden.core.features.location_administration.domain.ListLocatieDto;
@@ -42,11 +43,14 @@ import nl.rotterdam.verbonden.core.identity.PersonLookupService;
 import nl.rotterdam.verbonden.core.identity.AuthenticatedUser;
 import nl.rotterdam.verbonden.core.identity.CurrentUserProvider;
 import nl.rotterdam.verbonden.core.identity.Roles;
+import nl.rotterdam.verbonden.core.persistence.AfspraakEntity;
 import nl.rotterdam.verbonden.core.persistence.GetuigeEntity;
 import nl.rotterdam.verbonden.core.persistence.HuwelijksDossierEntity;
 import nl.rotterdam.verbonden.core.persistence.HuwelijksDossiersPartnerEntity;
 import nl.rotterdam.verbonden.core.persistence.MarriageTypeEntity;
 import nl.rotterdam.verbonden.core.persistence.TrouwlocatieEntity;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -62,6 +66,8 @@ import java.util.*;
 @Service
 class MarriageIntakeServiceImpl implements MarriageIntakeService {
 
+    private static final Logger LOG = LoggerFactory.getLogger(MarriageIntakeServiceImpl.class);
+
     private final DossierRepository dossierRepository;
     private final LocatieRepository locatieRepository;
     private final MarriageTypeRepository marriageTypeRepository;
@@ -74,6 +80,7 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
     private final ApplicationEventPublisher eventPublisher;
     private final EntityManager entityManager;
     private final CurrentUserProvider currentUserProvider;
+    private final DossiernummerService dossiernummerService;
 
     MarriageIntakeServiceImpl(DossierRepository dossierRepository,
                               LocatieRepository locatieRepository,
@@ -86,7 +93,8 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
                               Clock clock,
                               ApplicationEventPublisher eventPublisher,
                               EntityManager entityManager,
-                              CurrentUserProvider currentUserProvider) {
+                              CurrentUserProvider currentUserProvider,
+                              DossiernummerService dossiernummerService) {
         this.dossierRepository = dossierRepository;
         this.locatieRepository = locatieRepository;
         this.marriageTypeRepository = marriageTypeRepository;
@@ -99,6 +107,7 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
         this.eventPublisher = eventPublisher;
         this.entityManager = entityManager;
         this.currentUserProvider = currentUserProvider;
+        this.dossiernummerService = dossiernummerService;
     }
 
     @Override
@@ -115,7 +124,7 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
                             e.getSoort(),
                             e.getTitel(),
                             e.getPrijs(),
-                            e.getSoort() == CeremonieSoort.GROOT ? "Vanaf" : null,
+                            "Vanaf",
                             Arrays.stream(e.getTekst().split("\n"))
                                     .map(String::trim)
                                     .filter(s -> !s.isEmpty())
@@ -138,6 +147,19 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
             result.add(convertToDto(partner));
         }
         return result;
+    }
+
+    /**
+     * De naam uit de BRP voor de dossierslijst. Een onbereikbare BRP laat het koppelen van de partner niet mislukken:
+     * de dossierslijst zoekt de naam dan zelf op.
+     */
+    private String brpNaam(BurgerServiceNummer bsn) {
+        try {
+            return personLookupService.findByBsn(bsn).map(PersonInfo::naam).orElse(null);
+        } catch (RuntimeException e) {
+            LOG.warn("Naam van partner niet uit de BRP gehaald; de dossierslijst zoekt hem later op", e);
+            return null;
+        }
     }
 
     private PartnerGegevensDto convertToDto(HuwelijksDossiersPartnerEntity partner) {
@@ -164,13 +186,25 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
     @Override
     @Transactional
     public UUID create(CreateDossierDto dto) {
-        HuwelijksDossierEntity entity = new HuwelijksDossierEntity(AanmaakKanaal.ONLINE, null);
-        entity.legWorkflowVast(DossierStatus.CONCEPT, null, "burger", LocalDateTime.now(clock));
-        entity.wijzigCeremonie(dto.registratieType(), huwelijkstype(dto.huwelijkstypeId()), dto.locatieId() != null
+        // De lock op het huwelijkstype laat gelijktijdige keuzes (snel meerdere keren klikken) op elkaar wachten.
+        // Daarna ziet deze transactie het dossier dat een eerdere klik heeft gecommit, en wijzigt het dat.
+        MarriageTypeEntity huwelijkstype = huwelijkstype(dto.huwelijkstypeId());
+        TrouwlocatieEntity locatie = dto.locatieId() != null
                 ? locatieRepository.findById(dto.locatieId()).orElse(null)
-                : null);
+                : null;
+        Optional<HuwelijksDossierEntity> bestaand = dto.bsn1() != null ? findActiefDossier(dto.bsn1()) : Optional.empty();
+        if (bestaand.isPresent()) {
+            HuwelijksDossierEntity dossier = getWijzigbaarDossier(bestaand.get().getUuid());
+            wijzigCeremonie(dossier, dto.registratieType(), huwelijkstype, locatie);
+            return dossier.getUuid();
+        }
+
+        HuwelijksDossierEntity entity = new HuwelijksDossierEntity(
+                dossiernummerService.volgendDossiernummer(LocalDate.now(clock)), AanmaakKanaal.ONLINE, null);
+        entity.legWorkflowVast(DossierStatus.CONCEPT, null, "burger", LocalDateTime.now(clock));
+        entity.wijzigCeremonie(dto.registratieType(), huwelijkstype, locatie);
         if (dto.bsn1() != null) {
-            entity.voegPartnerToe(dto.bsn1());
+            entity.voegPartnerToe(dto.bsn1(), brpNaam(dto.bsn1()));
         }
         return dossierRepository.save(entity).getUuid();
     }
@@ -179,9 +213,25 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
     @Transactional
     public void updateIntake(UUID dossierId, ChangeIntakeDto dto) {
         HuwelijksDossierEntity e = getWijzigbaarDossier(dossierId);
-        e.wijzigCeremonie(dto.registratieType(), huwelijkstype(dto.huwelijkstypeId()), dto.locatieId() != null
+        wijzigCeremonie(e, dto.registratieType(), huwelijkstype(dto.huwelijkstypeId()), dto.locatieId() != null
                 ? locatieRepository.findById(dto.locatieId()).orElse(null)
                 : null);
+    }
+
+    /**
+     * Kiest de burger een andere ceremonie, dan passen de datum, de getuigen, het aantal bezoekers en de extra's
+     * mogelijk niet meer: het aantal getuigen, de locatie en het tarief horen bij de ceremonie. Die vervallen dan,
+     * zodat de burger ze opnieuw invult. Kiest de burger dezelfde ceremonie opnieuw, dan blijft alles staan.
+     */
+    private void wijzigCeremonie(HuwelijksDossierEntity dossier, RegistratieType registratieType,
+                                 MarriageTypeEntity huwelijkstype, TrouwlocatieEntity locatie) {
+        boolean andereCeremonie = !Objects.equals(dossier.getHuwelijkstype().getId(), huwelijkstype.getId());
+        dossier.wijzigCeremonie(registratieType, huwelijkstype, locatie);
+        if (andereCeremonie) {
+            dossier.wisExtrasEnAantalBezoekers();
+            getuigenRepository.deleteByDossier_Id(dossier.getId());
+            afspraakRepository.deleteByDossier_Id(dossier.getId());
+        }
     }
 
     private MarriageTypeEntity huwelijkstype(long id) {
@@ -296,7 +346,12 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
     @Override
     @Transactional
     public void acceptInvitation(UUID dossierId, BurgerServiceNummer bsn) {
-        if (resolveAccess(dossierId, bsn).scenario() != DossierAccessOutcome.Scenario.INVITED) {
+        DossierAccessOutcome.Scenario scenario = resolveAccess(dossierId, bsn).scenario();
+        if (scenario == DossierAccessOutcome.Scenario.GRANTED) {
+            // Al partner van dit dossier: een tweede klik op accepteren.
+            return;
+        }
+        if (scenario != DossierAccessOutcome.Scenario.INVITED) {
             throw new IllegalStateException("Toegang geweigerd: BSN is niet uitgenodigd voor dit dossier");
         }
         findActiefDossier(bsn).ifPresent(eigenConcept -> {
@@ -307,7 +362,7 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
             }
             eigenConcept.annuleerWorkflow("burger", LocalDateTime.now(clock));
         });
-        getDossier(dossierId).voegPartnerToe(bsn);
+        getDossier(dossierId).voegPartnerToe(bsn, brpNaam(bsn));
     }
 
     @Override
@@ -321,6 +376,9 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
                 : e.getLocatie() != null ? e.getLocatie().getNaam() : null;
 
         Bedrag prijs = e.getHuwelijkstype().getPrijs();
+        Bedrag locatiePrijs = afspraakRepository.findFirstByDossier_Id(e.getId())
+                .map(AfspraakEntity::getLocatiePrijs)
+                .orElse(null);
 
         long aantalGetuigenIngevuld = getuigenRepository.countByDossier_IdAndNaamIsNotNull(e.getId());
         boolean getuigenBevestigd = aantalGetuigenIngevuld >= vereistAantalGetuigen(e);
@@ -329,11 +387,6 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
         int aantalGekozenAchternamen = aantalGekozenAchternamen(e);
 
         List<SidebarExtraItemDto> extraItems = new ArrayList<>();
-        afspraakRepository.findFirstByDossier_Id(e.getId())
-                .filter(afspraak -> afspraak.getLocatiePrijs() != null
-                        && afspraak.getLocatiePrijs().isPositive())
-                .ifPresent(afspraak -> extraItems.add(new SidebarExtraItemDto(
-                        "Kosten trouwlocatie", afspraak.getLocatiePrijs())));
         if (e.isRingenUitwisselen()) {
             extraItems.add(new SidebarExtraItemDto("Ringen uitwisselen", null));
         }
@@ -350,12 +403,10 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
             extraItems.add(new SidebarExtraItemDto("Internationale huwelijksakte", internationaleAktePrijs(e)));
         }
 
-        Bedrag extrasTotaal = extraItems.stream()
+        Bedrag totalPrijs = extraItems.stream()
                 .map(SidebarExtraItemDto::prijs)
                 .filter(Objects::nonNull)
-                .reduce(Bedrag.ZERO, Bedrag::plus);
-        Bedrag totalPrijs = prijs != null ? prijs.plus(extrasTotaal)
-                : (extrasTotaal.isPositive() ? extrasTotaal : null);
+                .reduce(locatiePrijs != null ? locatiePrijs : Bedrag.ZERO, Bedrag::plus);
 
         return new DossierSamenvattingDto(
                 e.getUuid(),
@@ -367,6 +418,7 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
                 prijs,
                 datumTijdHuwelijk,
                 locatieNaam,
+                locatiePrijs,
                 false,
                 getuigenBevestigd,
                 getuigenGedeeltelijkIngevuld,
@@ -503,7 +555,7 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
     }
 
     private static int vereistAantalGetuigen(HuwelijksDossierEntity dossier) {
-        return dossier.getCeremonieSoort().getAantalGetuigen();
+        return dossier.getCeremonieSoort().getMinAantalGetuigen();
     }
 
     private static int aantalGekozenAchternamen(HuwelijksDossierEntity dossier) {

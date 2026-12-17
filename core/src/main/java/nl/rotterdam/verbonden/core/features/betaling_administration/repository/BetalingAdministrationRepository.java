@@ -17,7 +17,7 @@ public interface BetalingAdministrationRepository extends JpaRepository<Betaling
 
     String SELECT_LIST_DTO = """
             select new nl.rotterdam.verbonden.core.features.betaling_administration.domain.ListBetalingDto(
-                d.uuid, b.betalingskenmerk, b.soort, m.omschrijving, b.bedrag, b.status, b.betalerBsn,
+                d.uuid, b.betalingskenmerk, b.soort, b.wijze, m.omschrijving, b.bedrag, b.status, b.betalerBsn, b.vastgelegdDoor,
                 b.gestartOp, b.afgerondOp, b.externeReferentie)
             from BetalingEntity b join b.dossier d left join b.betaalmutatie m
             """;

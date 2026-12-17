@@ -69,6 +69,10 @@ Oude afgewezen dossiers worden naar `GEANNULEERD` gemigreerd zodat zij niet opni
 annulering en afwijzing zijn inhoudelijk niet precies hetzelfde. Hun bestaande historie blijft behouden.
 Bij de migratie krijgen bestaande dossiers nog geen behandelaar; de kolom is nieuw.
 
+Een dossier uit de import (kanaal `IMPORT`) krijgt de status en behandelaar uit het importbestand. De historie krijgt
+één regel: die status, met de medewerker die importeerde en het moment van importeren. Van `TOEGEWEZEN` tot en met
+`AKTE_PASSEREN` is een behandelaar verplicht; bij `CONCEPT` en `INGEDIEND` kan er geen zijn.
+
 Workflowstatussen worden met rijvergrendeling gewijzigd en gecontroleerd tegen de actuele status. Gewone wijzigingen
 werken alleen de gewijzigde dossierkolommen bij en schrijven de workflowstatus niet opnieuw weg. Contactgegevens van
 partners hebben een eigen versiecontrole.
