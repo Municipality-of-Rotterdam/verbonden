@@ -66,6 +66,7 @@ public class DossierAdministrationPage extends AdministrationBasePage {
 
     private final RdDataTable<ListDossierDto, String> dossierTable;
     private WorkflowToewijzingPanel toewijzing;
+    private RdFormFieldSelect<FilterOptie> behandelaarFilter;
 
     public DossierAdministrationPage() {
         dossierTable = buildDossierTable();
@@ -82,7 +83,7 @@ public class DossierAdministrationPage extends AdministrationBasePage {
             }
         }));
         zoekForm.add(zoektermVeld);
-        RdFormFieldSelect<FilterOptie> behandelaarFilter = new RdFormFieldSelect<>("behandelaarFilter",
+        behandelaarFilter = new RdFormFieldSelect<>("behandelaarFilter",
                 behandelaarModel, Model.of("Behandelaar"),
                 LoadableDetachableModel.of(() -> {
                     List<FilterOptie> opties = new ArrayList<>();
@@ -100,6 +101,7 @@ public class DossierAdministrationPage extends AdministrationBasePage {
                 selectieWissen(target);
             }
         });
+        behandelaarFilter.setOutputMarkupId(true);
         zoekForm.add(behandelaarFilter);
         RdFormFieldSelect<KanaalOptie> kanaalFilter = new RdFormFieldSelect<>("kanaalFilter", kanaalModel,
                 Model.of("Kanaal"), KanaalOptie.alle(), new LambdaChoiceRenderer<>(KanaalOptie::label, KanaalOptie::id));
@@ -136,6 +138,12 @@ public class DossierAdministrationPage extends AdministrationBasePage {
     }
 
     private void selectieWissen(AjaxRequestTarget target) {
+        // De keuzes in het behandelaarfilter kunnen intussen veranderd zijn; is de gekozen behandelaar verdwenen,
+        // dan is de keuze leeg en toont het filter weer alle dossiers
+        if (behandelaarModel.getObject() == null) {
+            behandelaarModel.setObject(ALLE_DOSSIERS);
+        }
+        target.add(behandelaarFilter);
         geselecteerdeDossiers.getObject().clear();
         toewijzing.vergeetBevestiging();
         dossierTable.setCurrentPage(0);

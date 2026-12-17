@@ -227,7 +227,10 @@ class DossierWorkflowPaginaTest extends BaseWicketTest {
         workflowService.wijsToe(List.of(new ToewijzingDto(id, "opvolger", "collega")));
         kiesBehandelaarFilter("SPECIFIEK:collega");
 
-        assertThat(tester.getLastResponseAsString()).contains(id.toString());
+        // Ook het filter zelf toont weer alle dossiers, en kent de nieuwe behandelaar
+        assertThat(tester.getLastResponseAsString()).contains(id.toString(), "SPECIFIEK:opvolger")
+                .doesNotContain("SPECIFIEK:collega")
+                .containsPattern("<option(?=[^>]*value=\"ALLE_DOSSIERS\")(?=[^>]*selected)[^>]*>");
     }
 
     private static void logInAlsBeheerderEn(Runnable actie) {
