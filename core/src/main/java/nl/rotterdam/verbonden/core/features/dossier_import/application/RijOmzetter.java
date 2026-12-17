@@ -1,5 +1,6 @@
 package nl.rotterdam.verbonden.core.features.dossier_import.application;
 
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.Behandelaar;
 import nl.rotterdam.verbonden.core.domain.BuitenlandsPersoonsnummer;
 import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
 import nl.rotterdam.verbonden.core.domain.Emailadres;
@@ -28,6 +29,7 @@ import java.time.temporal.ChronoField;
 import java.time.temporal.TemporalAccessor;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -63,6 +65,27 @@ final class RijOmzetter {
      * wintertijd: dat kan Excel niet.
      */
     static final ZoneId NEDERLANDSE_TIJD = ZoneId.of("Europe/Amsterdam");
+
+    /**
+     * Een dossier met een van deze statussen is toegewezen en nog niet afgerond: iemand moet het verder behandelen.
+     * Akte gepasseerd en Geannuleerd zijn afgerond; die mogen zonder behandelaar.
+     */
+    private static final Set<DossierStatus> MET_BEHANDELAAR = EnumSet.of(DossierStatus.TOEGEWEZEN,
+            DossierStatus.IN_BEHANDELING, DossierStatus.WACHT_OP_AANVULLING, DossierStatus.WACHT_OP_BETALING,
+            DossierStatus.WACHT_OP_CEREMONIE, DossierStatus.AKTE_PASSEREN);
+
+    /**
+     * Een dossier met een van deze statussen is nog niet toegewezen.
+     */
+    private static final Set<DossierStatus> ZONDER_BEHANDELAAR = EnumSet.of(DossierStatus.CONCEPT,
+            DossierStatus.INGEDIEND);
+
+    /**
+     * Een dossier met een van deze statussen is ingediend. Een geannuleerd dossier kan ook een geannuleerd concept
+     * zijn; dat mag zonder datum.
+     */
+    private static final Set<DossierStatus> MET_INGEDIEND_OP = EnumSet.complementOf(
+            EnumSet.of(DossierStatus.CONCEPT, DossierStatus.GEANNULEERD));
 
     private static final Set<String> JA = Set.of("ja", "j", "waar", "true", "yes", "y", "1");
     private static final Set<String> NEE = Set.of("nee", "n", "onwaar", "false", "no", "0");
@@ -110,6 +133,7 @@ final class RijOmzetter {
         CeremonieTaal taal = keuze(Kolommen.TAAL, CeremonieTaal.values(), CeremonieTaal::getLabel);
         Integer aantalBezoekers = getal(Kolommen.AANTAL_BEZOEKERS);
         DossierStatus status = keuze(Kolommen.STATUS, DossierStatus.values(), DossierStatus::getLabel);
+        String behandelaar = Behandelaar.normaliseer(tekst(Kolommen.BEHANDELAAR, MAX_LENGTE_TEKST));
         LocalDateTime aangemaaktOp = datumTijd(Kolommen.AANGEMAAKT_OP);
         LocalDateTime ingediendOp = datumTijd(Kolommen.INGEDIEND_OP);
         String locatie = beheerwaarde(Kolommen.LOCATIE, beheerwaarden.locaties(), "trouwlocatie");
@@ -138,6 +162,17 @@ final class RijOmzetter {
         if (registratieType == RegistratieType.GEREGISTREERD_PARTNERSCHAP && internationaleAkte) {
             fout(Kolommen.INTERNATIONALE_AKTE, "kan alleen bij een huwelijk");
         }
+        if (status != null && behandelaar == null && MET_BEHANDELAAR.contains(status)
+                && heeftGeenFout(Kolommen.BEHANDELAAR)) {
+            fout(Kolommen.BEHANDELAAR, "is verplicht bij status " + status.getLabel());
+        } else if (behandelaar != null && ZONDER_BEHANDELAAR.contains(status)) {
+            fout(Kolommen.BEHANDELAAR, "kan niet bij status " + status.getLabel()
+                    + ": het dossier is nog niet toegewezen");
+        }
+        if (status != null && ingediendOp == null && MET_INGEDIEND_OP.contains(status)
+                && heeftGeenFout(Kolommen.INGEDIEND_OP)) {
+            fout(Kolommen.INGEDIEND_OP, "is verplicht bij status " + status.getLabel());
+        }
         if (locatie != null && beheerwaarden.vrijeLocaties().contains(locatie.toLowerCase(Locale.ROOT))) {
             fout(Kolommen.LOCATIE, "een vrije locatie kan nog niet worden geïmporteerd");
         }
@@ -164,7 +199,7 @@ final class RijOmzetter {
             return new Omgezet(null, List.copyOf(fouten));
         }
         return new Omgezet(new ImportDossier(dossiernummer, registratieType,
-                huwelijkstype.titel(), taal, aantalBezoekers, status, aangemaaktOp, ingediendOp, locatie,
+                huwelijkstype.titel(), taal, aantalBezoekers, status, behandelaar, aangemaaktOp, ingediendOp, locatie,
                 datumTijdCeremonie, duurInMinuten, ringenUitwisselen, muziek, trouwboekje, internationaleAkte,
                 partners, getuigen, notities), List.of());
     }

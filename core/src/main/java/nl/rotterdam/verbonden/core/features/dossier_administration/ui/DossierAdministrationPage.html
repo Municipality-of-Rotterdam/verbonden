@@ -13,15 +13,22 @@
         <a wicket:id="importLink" class="utrecht-button utrecht-button--secondary-action">Import dossiers</a>
     </p>
 
-    <form wicket:id="zoekForm" class="d-flex gap-2 mb-3">
-        <input wicket:id="zoektermVeld" type="text" class="utrecht-textbox" placeholder="Zoek op dossiernummer, dossier-ID, BSN, persoonsnummer of achternaam"/>
-        <label class="visually-hidden" for="kanaalVeld">Kanaal</label>
-        <select wicket:id="kanaalVeld" id="kanaalVeld" class="utrecht-select"></select>
+    <div wicket:id="feedback"></div>
+    <form wicket:id="zoekForm" class="d-flex flex-wrap align-items-end gap-2 mb-3">
+        <div wicket:id="zoektermVeld" class="col-12 col-md-6 col-lg-4"></div>
+        <div wicket:id="behandelaarFilter"><select wicket:id="input"></select></div>
+        <div wicket:id="kanaalFilter"><select wicket:id="input"></select></div>
         <button wicket:id="zoekButton" type="submit" class="utrecht-button utrecht-button--primary-action">Zoeken</button>
     </form>
 
-    <table wicket:id="dossierTable"></table>
+    <form wicket:id="actiesForm">
+        <table wicket:id="dossierTable"></table>
+        <div wicket:id="toewijzing"></div>
+    </form>
 
+    <wicket:fragment wicket:id="selectieFragment">
+        <label><input wicket:id="selecteer" type="checkbox"/> Selecteer dossier</label>
+    </wicket:fragment>
     <wicket:fragment wicket:id="dossierLinkFragment">
         <a wicket:id="link"><span wicket:id="dossiernummer"></span></a>
     </wicket:fragment>

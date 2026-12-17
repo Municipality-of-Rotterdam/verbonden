@@ -116,7 +116,7 @@ public interface DossierAdministrationService {
     void updateExtras(UUID dossierId, ChangeExtrasDto dto);
 
     /**
-     * Dient een (aan de balie aangemaakt) dossier in dat niets kost, zodat het beoordeeld kan worden. Kost het
+     * Dient een (aan de balie aangemaakt) dossier in dat niets kost, zodat het behandeld kan worden. Kost het
      * dossier geld, dan dient het in via de betaling: online, of met {@link #createBaliebetaling(UUID, CreateBaliebetalingDto)}.
      *
      * @throws DossierNietWijzigbaarException wanneer het dossier niet de status {@link DossierStatus#CONCEPT} heeft
@@ -127,25 +127,11 @@ public interface DossierAdministrationService {
     void dienIn(UUID dossierId);
 
     /**
-     * Accepteert een ingediend dossier.
-     *
-     * @throws DossierNietWijzigbaarException wanneer het dossier niet de status {@link DossierStatus#INGEDIEND} heeft
-     */
-    void accepteer(UUID dossierId);
-
-    /**
-     * Wijst een ingediend dossier af.
-     *
-     * @throws DossierNietWijzigbaarException wanneer het dossier niet de status {@link DossierStatus#INGEDIEND} heeft
-     */
-    void wijsAf(UUID dossierId);
-
-    /**
      * Annuleert een actief dossier, bijvoorbeeld omdat het paar afziet van het huwelijk. Alleen de backoffice kan
      * een dossier annuleren. Het dossier blijft bewaard, maar de partners kunnen daarna een nieuw dossier aanmaken
      * en het gereserveerde tijdslot komt vrij.
      *
-     * @throws DossierNietWijzigbaarException wanneer het dossier geen status uit {@link DossierStatus#ACTIEF} heeft
+     * @throws DossierNietWijzigbaarException wanneer het dossier geen status uit {@link DossierStatus#ACTIEVE_STATUSSEN} heeft
      */
     void annuleer(UUID dossierId);
 
@@ -216,7 +202,7 @@ public interface DossierAdministrationService {
      *
      * @return het id van de nieuwe betaalmutatie
      * @throws BetaalmutatieNietMogelijkException wanneer het dossier geen betaalmutaties kent
-     *         (zie {@link DossierStatus#BETAALMUTATIES_MOGELIJK}), of de gegevens niet kloppen
+     *         (zie {@link DossierStatus#isBetaalmutatieMogelijk()}), of de gegevens niet kloppen
      */
     long createBetaalmutatie(UUID dossierId, CreateBetaalmutatieDto dto);
 

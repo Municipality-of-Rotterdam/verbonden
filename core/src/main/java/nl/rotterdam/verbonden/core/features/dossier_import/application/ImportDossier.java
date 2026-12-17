@@ -33,6 +33,7 @@ record ImportDossier(
         CeremonieTaal taal,
         Integer aantalBezoekers,
         DossierStatus status,
+        String behandelaar,
         LocalDateTime aangemaaktOp,
         LocalDateTime ingediendOp,
         String locatie,

@@ -14,7 +14,11 @@ public final class ToonValidatieBijWijziging extends AjaxFormComponentUpdatingBe
     private final Component[] teTekenen;
 
     public ToonValidatieBijWijziging(Component... teTekenen) {
-        super("change");
+        this("change", teTekenen);
+    }
+
+    private ToonValidatieBijWijziging(String event, Component... teTekenen) {
+        super(event);
         this.teTekenen = teTekenen;
     }
 
@@ -23,6 +27,10 @@ public final class ToonValidatieBijWijziging extends AjaxFormComponentUpdatingBe
      */
     public static void opTekstveld(Component textInput, RdFormFieldTextInput<?> veld) {
         textInput.add(new ToonValidatieBijWijziging(veld));
+    }
+
+    public static void bijVerlaten(Component textInput, RdFormFieldTextInput<?> veld) {
+        textInput.add(new ToonValidatieBijWijziging("blur", veld));
     }
 
     @Override

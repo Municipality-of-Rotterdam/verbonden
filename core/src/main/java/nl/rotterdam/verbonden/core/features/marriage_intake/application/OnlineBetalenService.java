@@ -50,7 +50,7 @@ public interface OnlineBetalenService {
 
     /**
      * De betaalmutaties die nog niet betaald zijn. Leeg zolang het dossier geen betaalmutaties kent
-     * (zie {@link nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus#BETAALMUTATIES_MOGELIJK}).
+     * (zie {@link nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus#isBetaalmutatieMogelijk()}).
      */
     List<TeBetalenDto> findTeBetalen(UUID dossierId);
 

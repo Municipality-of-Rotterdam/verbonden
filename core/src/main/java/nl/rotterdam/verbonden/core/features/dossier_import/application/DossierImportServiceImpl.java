@@ -212,7 +212,8 @@ class DossierImportServiceImpl implements DossierImportService {
                 gegevens.internationaleAkte());
         dossier.markeerExtrasDoorlopen();
         dossier.setAangemaaktOp(gegevens.aangemaaktOp());
-        dossier.setStatus(gegevens.status());
+        // De status komt uit het andere systeem; de historie legt vast dat de import hem zette, met wie en wanneer
+        dossier.legWorkflowVast(gegevens.status(), gegevens.behandelaar(), medewerker, LocalDateTime.now(clock));
         dossier.setIngediendOp(gegevens.ingediendOp());
 
         ImportPartner partner1 = gegevens.partners().getFirst();
@@ -312,6 +313,7 @@ class DossierImportServiceImpl implements DossierImportService {
                 dossier.getTaal(),
                 dossier.getAantalBezoekers(),
                 dossier.getStatus(),
+                dossier.getBehandelaar(),
                 dossier.getAangemaaktOp(),
                 dossier.getIngediendOp(),
                 dossier.getLocatie() == null ? null : dossier.getLocatie().getNaam(),

@@ -52,7 +52,7 @@ persoonsgegevens en raadpleegt de BRP niet. Opvragen wordt daarom niet in het in
 | `dossiernummer` | tekst | Leesbaar nummer van het dossier, zoals `vb-2027-jan-12`. Een geïmporteerd dossier heeft het nummer uit het systeem waar het vandaan komt |
 | `aangemaaktOp` | datum-tijd | Moment waarop het dossier is aangemaakt |
 | `ingediendOp` | datum-tijd of `null` | Moment waarop de aanvraag is ingediend; `null` zolang het dossier niet is ingediend |
-| `status` | tekst | `CONCEPT`, `INGEDIEND`, `GEACCEPTEERD`, `AFGEWEZEN` of `GEANNULEERD` |
+| `status` | tekst | `CONCEPT`, `INGEDIEND`, `TOEGEWEZEN`, `IN_BEHANDELING`, `WACHT_OP_AANVULLING`, `WACHT_OP_BETALING`, `WACHT_OP_CEREMONIE`, `AKTE_PASSEREN`, `AKTE_GEPASSEERD` of `GEANNULEERD` |
 
 Het kanaal van een dossier (in het detail-endpoint) is `ONLINE`, `BALIE`, `VIDEO` of `IMPORT`.
 

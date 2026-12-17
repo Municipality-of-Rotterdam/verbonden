@@ -27,11 +27,18 @@ final class Kolommen {
             "Moet passen bij het minimum en maximum van de ceremonie van het huwelijkstype.",
             ImportDossier::aantalBezoekers);
     static final Kolom STATUS = new Kolom("Status", Formaat.KEUZE, true, Keuzelijst.STATUS,
-            "De status van het dossier.", ImportDossier::status);
+            "De status van het dossier. Een dossier dat is toegewezen en nog in behandeling is (Toegewezen tot en "
+                    + "met Akte passeren) heeft een behandelaar.", ImportDossier::status);
+    static final Kolom BEHANDELAAR = new Kolom("Behandelaar", Formaat.TEKST, false, null,
+            "De medewerker die het dossier behandelt, zoals bij Toewijzen in Verbonden, maximaal 255 tekens. "
+                    + "Verplicht bij de statussen Toegewezen tot en met Akte passeren, niet toegestaan bij Concept en "
+                    + "Ingediend, en niet verplicht bij Akte gepasseerd en Geannuleerd.",
+            ImportDossier::behandelaar);
     static final Kolom AANGEMAAKT_OP = new Kolom("Aangemaakt op", Formaat.DATUM_TIJD, true, null,
             "Wanneer het dossier in het oude systeem is aangemaakt.", ImportDossier::aangemaaktOp);
     static final Kolom INGEDIEND_OP = new Kolom("Ingediend op", Formaat.DATUM_TIJD, false, null,
-            "Wanneer de aanvraag is ingediend.", ImportDossier::ingediendOp);
+            "Wanneer de aanvraag is ingediend. Verplicht vanaf de status Ingediend, niet verplicht bij Concept en "
+                    + "Geannuleerd.", ImportDossier::ingediendOp);
     static final Kolom LOCATIE = new Kolom("Locatie", Formaat.KEUZE, false, Keuzelijst.LOCATIE,
             "De naam van de trouwlocatie, zoals in beheer onder Locaties. Verplicht als er een datum en tijd van de "
                     + "ceremonie is. Een vrije locatie kan nog niet worden geïmporteerd.",
@@ -173,7 +180,7 @@ final class Kolommen {
 
     private static List<Kolom> alle() {
         List<Kolom> alle = new ArrayList<>(List.of(DOSSIERNUMMER, REGISTRATIETYPE, HUWELIJKSTYPE, TAAL,
-                AANTAL_BEZOEKERS, STATUS, AANGEMAAKT_OP, INGEDIEND_OP, LOCATIE, DATUM_TIJD_CEREMONIE,
+                AANTAL_BEZOEKERS, STATUS, BEHANDELAAR, AANGEMAAKT_OP, INGEDIEND_OP, LOCATIE, DATUM_TIJD_CEREMONIE,
                 DUUR_IN_MINUTEN, RINGEN_UITWISSELEN, MUZIEK, TROUWBOEKJE, INTERNATIONALE_AKTE));
         PARTNERS.forEach(partner -> alle.addAll(partner.alle()));
         GETUIGEN.forEach(getuige -> alle.addAll(getuige.alle()));

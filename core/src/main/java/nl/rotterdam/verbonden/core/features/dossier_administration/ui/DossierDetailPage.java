@@ -1,5 +1,7 @@
 package nl.rotterdam.verbonden.core.features.dossier_administration.ui;
 
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.security.access.AccessDeniedException;
 import nl.rotterdam.nl_design_system.rotterdam_extensions.wicket.components.rotterdam_icon.RotterdamIconBehavior;
 import nl.rotterdam.nl_design_system.wicket.components.alert.RdAlert;
 import nl.rotterdam.nl_design_system.wicket.components.alert.RdAlertType;
@@ -30,12 +32,16 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListBe
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierBestandDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierMailDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierNotitieDto;
+import nl.rotterdam.verbonden.core.features.dossier_administration.application.DossierWorkflowService;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.WorkflowDto;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.WorkflowHistorieDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.AanmaakKanaal;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierNietCompleetException;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.OntbrekendOnderdeel;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.PartnerGegevensDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SidebarExtraItemDto;
+import nl.rotterdam.verbonden.core.identity.CurrentUserProvider;
 import nl.rotterdam.verbonden.core.domain.Telefoonnummer;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.VrijeTrouwlocatieDto;
 import org.apache.wicket.AttributeModifier;
@@ -58,10 +64,13 @@ import org.apache.wicket.markup.html.panel.Fragment;
 import org.apache.wicket.model.IModel;
 import org.apache.wicket.model.LambdaModel;
 import org.apache.wicket.model.Model;
+import org.apache.wicket.model.LoadableDetachableModel;
+import org.apache.wicket.model.ResourceModel;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
 import org.apache.wicket.request.resource.AbstractResource;
 import org.apache.wicket.request.resource.ContentDisposition;
 import org.apache.wicket.util.lang.Bytes;
+import org.apache.wicket.spring.injection.annot.SpringBean;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -77,9 +86,15 @@ import java.util.stream.Collectors;
  */
 public class DossierDetailPage extends DossierBeheerBasePage {
 
+    @SpringBean
+    private DossierWorkflowService workflowService;
+    @SpringBean
+    private CurrentUserProvider currentUserProvider;
+
     private static final DateTimeFormatter DATUM = DateTimeFormatter.ofPattern("dd-MM-yyyy");
     private static final DateTimeFormatter DATUM_TIJD = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm");
     private static final Locale NEDERLAND = Locale.of("nl", "NL");
+    private final IModel<WorkflowDto> workflow = LoadableDetachableModel.of(() -> workflowService.findWorkflow(dossierId));
 
     /** De tab die bij het openen van de pagina gekozen was; acties in de samenvatting keren daarnaar terug. */
     private final DossierTab gekozenTab;
@@ -112,9 +127,74 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                         RdAlertType.INFO)
                         .setVisible(dossier.status() == DossierStatus.CONCEPT && dossier.compleet() && kostGeld()),
                 new ActiesForm("actiesForm"),
+                new Label("behandelaar", workflow.map(dto -> tekst(dto.behandelaar()))),
+                new WorkflowForm("workflowForm"),
+                new ListView<>("workflowHistorie", workflow.map(dto -> dto.historie().reversed())) {
+                    @Override
+                    protected void populateItem(ListItem<WorkflowHistorieDto> item) {
+                        WorkflowHistorieDto regel = item.getModelObject();
+                        item.add(new Label("status", regel.status().getLabel()),
+                                new Label("medewerker", tekst(regel.medewerker())),
+                                new Label("gewijzigdOp", datumTijd(regel.gewijzigdOp())),
+                                new Label("behandelaar", tekst(regel.behandelaar())));
+                    }
+                },
 
                 new DossierTabbedPanel("tabs", dossierId, tabs, gekozenTab)
         );
+    }
+
+    private class WorkflowForm extends Form<Void> {
+        WorkflowForm(String id) {
+            super(id);
+        }
+
+        @Override
+        protected void onInitialize() {
+            super.onInitialize();
+            add(new WorkflowToewijzingPanel("toewijzing", Model.ofList(List.of(dossierId)),
+                            workflow.map(dto -> WorkflowActies.magToegewezenWorden(dto.status()))) {
+                        @Override
+                        protected void naToewijzen() {
+                            naarDetailPagina(gekozenTab);
+                        }
+                    },
+                    new ListView<>("statusActies", workflow.map(dto -> WorkflowActies.vervolgstatussen(dto.status()))) {
+                        @Override
+                        protected void populateItem(ListItem<DossierStatus> item) {
+                            DossierStatus doel = item.getModelObject();
+                            item.add(new RdButton("statusWijzigen",
+                                    new ResourceModel("dossier.workflow.status.actie." + doel.name())) {
+                                @Override
+                                protected void onConfigure() {
+                                    super.onConfigure();
+                                    WorkflowDto actueel = workflow.getObject();
+                                    setVisible(WorkflowActies.magStatusWijzigen(currentUserProvider.getCurrentUser(),
+                                            actueel.behandelaar())
+                                            && WorkflowActies.vervolgstatussen(actueel.status()).contains(doel));
+                                }
+
+                                @Override
+                                public void onSubmit() {
+                                    try {
+                                        if (doel == DossierStatus.GEANNULEERD) {
+                                            dossierAdministrationService.annuleer(dossierId);
+                                        } else {
+                                            workflowService.wijzigStatus(dossierId, doel);
+                                        }
+                                        naarDetailPagina(gekozenTab);
+                                    } catch (IllegalArgumentException | IllegalStateException e) {
+                                        error("Status wijzigen is niet gelukt: " + e.getMessage());
+                                    } catch (AccessDeniedException e) {
+                                        error("U heeft geen rechten voor deze actie.");
+                                    } catch (OptimisticLockingFailureException e) {
+                                        error("Het dossier is intussen door iemand anders gewijzigd. Ververs de pagina en probeer het opnieuw.");
+                                    }
+                                }
+                            });
+                        }
+                    });
+        }
     }
 
     /** De inhoud van een tab, als fragment uit de markup van deze pagina. */
@@ -232,7 +312,7 @@ public class DossierDetailPage extends DossierBeheerBasePage {
 
                     new BookmarkablePageLink<>("betaalmutatieToevoegen", BetaalmutatieCreatePage.class,
                             parametersVoor(dossierId))
-                            .setVisible(DossierStatus.BETAALMUTATIES_MOGELIJK.contains(dossier.status())),
+                            .setVisible(dossier.status().isBetaalmutatieMogelijk()),
                     new BetaalmutatiesListView("betaalmutaties", dossier.betaalmutaties()),
                     new Label("geenBetaalmutaties", "Er zijn geen betaalmutaties.")
                             .setVisible(dossier.betaalmutaties().isEmpty())
@@ -493,7 +573,7 @@ public class DossierDetailPage extends DossierBeheerBasePage {
     }
 
     /**
-     * Indienen (een concept dat compleet is), en accepteren of afwijzen (een ingediend dossier).
+     * Indienen van een compleet concept.
      */
     private class ActiesForm extends Form<Void> {
 
@@ -515,6 +595,10 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                         error("Het dossier is nog niet compleet.");
                     } catch (IndienenZonderBetalingNietMogelijkException e) {
                         error(e.getMessage());
+                    } catch (AccessDeniedException e) {
+                        error("U heeft geen rechten voor deze actie.");
+                    } catch (OptimisticLockingFailureException e) {
+                        error("Het dossier is intussen door iemand anders gewijzigd. Ververs de pagina en probeer het opnieuw.");
                     }
                 }
             };
@@ -522,39 +606,7 @@ public class DossierDetailPage extends DossierBeheerBasePage {
             // Kost het dossier geld, dan dient het in via de betaling (online of aan de balie)
             indienen.setVisible(dossier.status() == DossierStatus.CONCEPT && dossier.compleet() && !kostGeld());
 
-            RdButton accepteren = new RdButton("accepteren", Model.of("Accepteren")) {
-                @Override
-                public void onSubmit() {
-                    dossierAdministrationService.accepteer(dossierId);
-                    naarDetailPagina(gekozenTab);
-                }
-            };
-            accepteren.setAppearance(RdButtonAppearance.PRIMARY_ACTION);
-
-            RdButton afwijzen = new RdButton("afwijzen", Model.of("Afwijzen")) {
-                @Override
-                public void onSubmit() {
-                    dossierAdministrationService.wijsAf(dossierId);
-                    naarDetailPagina(gekozenTab);
-                }
-            };
-            afwijzen.setAppearance(RdButtonAppearance.SECONDARY_ACTION);
-
-            RdButton annuleren = new RdButton("annuleren", Model.of("Annuleren")) {
-                @Override
-                public void onSubmit() {
-                    dossierAdministrationService.annuleer(dossierId);
-                    naarDetailPagina(gekozenTab);
-                }
-            };
-            annuleren.setAppearance(RdButtonAppearance.SECONDARY_ACTION);
-            annuleren.setVisible(dossier.status().isActief());
-
-            boolean ingediend = dossier.status() == DossierStatus.INGEDIEND;
-            accepteren.setVisible(ingediend);
-            afwijzen.setVisible(ingediend);
-
-            add(indienen, accepteren, afwijzen, annuleren);
+            add(indienen);
         }
     }
 
@@ -665,7 +717,7 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                     new BookmarkablePageLink<>("aanDeBalieBetaald", BaliebetalingCreatePage.class,
                             BaliebetalingCreatePage.parametersVoorMutatie(dossierId, mutatie.id()))
                             .setVisible(!mutatie.betaald()
-                                    && DossierStatus.BETAALMUTATIES_MOGELIJK.contains(dossier.status())),
+                                    && dossier.status().isBetaalmutatieMogelijk()),
                     verwijderForm
             );
         }

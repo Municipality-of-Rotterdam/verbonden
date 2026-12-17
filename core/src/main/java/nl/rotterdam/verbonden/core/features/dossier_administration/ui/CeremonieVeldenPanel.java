@@ -9,6 +9,8 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieTaal
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieType;
 import nl.rotterdam.verbonden.core.features.marriage_type_administration.domain.ListMarriageTypeDto;
 import nl.rotterdam.verbonden.core.ui.ToonValidatieBijWijziging;
+import org.apache.wicket.ajax.AjaxRequestTarget;
+import org.apache.wicket.ajax.form.AjaxFormComponentUpdatingBehavior;
 import org.apache.wicket.markup.html.WebMarkupContainer;
 import org.apache.wicket.markup.html.basic.Label;
 import org.apache.wicket.markup.html.form.Form;
@@ -49,25 +51,25 @@ final class CeremonieVeldenPanel extends Panel {
                                 CeremonieFormDto::setVrijeLocatieNaam),
                         Model.of("Naam van de locatie"))
                         .setRequired(true)
-                        .withTextInput(ToonValidatieBijWijziging::opTekstveld),
+                        .withTextInput(ToonValidatieBijWijziging::bijVerlaten),
                 new RdFormFieldTextInput<>("vrijeLocatieAdres",
                         LambdaModel.of(model, CeremonieFormDto::getVrijeLocatieAdres,
                                 CeremonieFormDto::setVrijeLocatieAdres),
                         Model.of("Adres van de locatie"))
                         .setRequired(true)
-                        .withTextInput(ToonValidatieBijWijziging::opTekstveld),
+                        .withTextInput(ToonValidatieBijWijziging::bijVerlaten),
                 new RdFormFieldTextInput<>("vrijeLocatieTelefoonnummer",
                         LambdaModel.of(model, CeremonieFormDto::getVrijeLocatieTelefoonnummer,
                                 CeremonieFormDto::setVrijeLocatieTelefoonnummer),
                         Model.of("Telefoonnummer van de locatie"))
                         .setModelType(Telefoonnummer.class)
                         .setRequired(true)
-                        .withTextInput(ToonValidatieBijWijziging::opTekstveld),
+                        .withTextInput(ToonValidatieBijWijziging::bijVerlaten),
                 new RdFormFieldTextInput<>("vrijeLocatieContactpersoon",
                         LambdaModel.of(model, CeremonieFormDto::getVrijeLocatieContactpersoon,
                                 CeremonieFormDto::setVrijeLocatieContactpersoon),
                         Model.of("Contactpersoon (optioneel)"))
-                        .withTextInput(ToonValidatieBijWijziging::opTekstveld)
+                        .withTextInput(ToonValidatieBijWijziging::bijVerlaten)
         );
         vrijeLocatieVelden.add(new VisibleModelBehavior(model.map(f ->
                 f.getLocatie() != null && f.getLocatie().vrijeLocatie())));
@@ -99,7 +101,19 @@ final class CeremonieVeldenPanel extends Panel {
         aantalBezoekers.setHtmlInputType("number")
                 .setModelType(Integer.class)
                 .setRequired(true)
-                .withTextInput(ToonValidatieBijWijziging::opTekstveld);
+                .withTextInput((input, veld) -> input.add(new AjaxFormComponentUpdatingBehavior("blur") {
+                    @Override
+                    protected void onUpdate(AjaxRequestTarget target) {
+                        AantalBezoekersValidator.valideer(veld.getTextField(),
+                                model.getObject().getHuwelijkstype(), veld.getTextField().getModelObject());
+                        target.add(veld);
+                    }
+
+                    @Override
+                    protected void onError(AjaxRequestTarget target, RuntimeException e) {
+                        target.add(veld);
+                    }
+                }));
         aantalBezoekers.setOutputMarkupPlaceholderTag(true);
         aantalBezoekers.add(new VisibleModelBehavior(model.map(form ->
                 form.getHuwelijkstype() != null

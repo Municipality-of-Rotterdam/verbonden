@@ -30,8 +30,13 @@ class AantalBezoekersValidator extends AbstractFormValidator {
 
     @Override
     public void validate(Form<?> form) {
-        ListMarriageTypeDto type = huwelijkstype.getConvertedInput();
-        Integer aantal = aantalBezoekers.getConvertedInput();
+        valideer(aantalBezoekers, huwelijkstype.getConvertedInput(), aantalBezoekers.getConvertedInput());
+    }
+
+    /**
+     * Ook los te gebruiken, zodra de gebruiker het veld verlaat: dan staat het gekozen huwelijkstype al in het model.
+     */
+    static void valideer(FormComponent<Integer> aantalBezoekers, ListMarriageTypeDto type, Integer aantal) {
         if (type == null || type.soort() == CeremonieSoort.KLEIN || aantal == null) {
             return;
         }

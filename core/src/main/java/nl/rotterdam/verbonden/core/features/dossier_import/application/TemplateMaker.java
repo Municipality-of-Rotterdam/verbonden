@@ -234,7 +234,7 @@ final class TemplateMaker {
                     voorbeeld.put(Kolommen.AANTAL_BEZOEKERS, type.getSoort().getMinAantalBezoekers());
                 });
         voorbeeld.put(Kolommen.TAAL, CeremonieTaal.NEDERLANDS.name());
-        voorbeeld.put(Kolommen.STATUS, DossierStatus.GEACCEPTEERD.name());
+        voorbeeld.put(Kolommen.STATUS, DossierStatus.INGEDIEND.name());
         voorbeeld.put(Kolommen.AANGEMAAKT_OP, LocalDateTime.of(2026, 11, 2, 10, 15));
         voorbeeld.put(Kolommen.INGEDIEND_OP, LocalDateTime.of(2026, 11, 3, 9, 30));
         locaties.stream()

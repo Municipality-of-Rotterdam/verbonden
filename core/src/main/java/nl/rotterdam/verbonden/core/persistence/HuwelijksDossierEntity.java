@@ -1,6 +1,9 @@
 package nl.rotterdam.verbonden.core.persistence;
 
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BetalingStatus;
+import nl.rotterdam.verbonden.core.online_betalen.BetaalSoort;
 import jakarta.persistence.*;
+import org.hibernate.annotations.DynamicUpdate;
 import nl.rotterdam.verbonden.core.domain.BuitenlandsPersoonsnummer;
 import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.AanmaakKanaal;
@@ -19,6 +22,7 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "huwelijksdossiers")
+@DynamicUpdate
 public class HuwelijksDossierEntity {
 
     @Id
@@ -102,6 +106,33 @@ public class HuwelijksDossierEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
     private DossierStatus status = DossierStatus.CONCEPT;
+
+    @Column(name = "behandelaar")
+    private String behandelaar;
+
+    @OneToMany(mappedBy = "dossier", cascade = CascadeType.ALL)
+    private List<DossierWorkflowHistorieEntity> workflowHistorie = new ArrayList<>();
+
+    public String getBehandelaar() {
+        return behandelaar;
+    }
+
+    public void legWorkflowVast(DossierStatus nieuweStatus, String nieuweBehandelaar, String actor,
+                                LocalDateTime tijdstip) {
+        // De historie noemt de behandelaar bij elke toewijzing en bij elke andere wissel, zoals bij een import
+        boolean behandelaarVastleggen = nieuweStatus == DossierStatus.TOEGEWEZEN
+                || !Objects.equals(behandelaar, nieuweBehandelaar);
+        status = nieuweStatus;
+        behandelaar = nieuweBehandelaar;
+        workflowHistorie.add(new DossierWorkflowHistorieEntity(this, nieuweStatus, actor, tijdstip,
+                behandelaarVastleggen ? nieuweBehandelaar : null));
+    }
+
+    public void annuleerWorkflow(String actor, LocalDateTime tijdstip) {
+        if (status != DossierStatus.GEANNULEERD) {
+            legWorkflowVast(DossierStatus.GEANNULEERD, behandelaar, actor, tijdstip);
+        }
+    }
 
     @Column(name = "ingediend_op")
     private LocalDateTime ingediendOp;
@@ -249,6 +280,12 @@ public class HuwelijksDossierEntity {
 
     public List<BetalingEntity> getBetalingen() {
         return betalingen;
+    }
+
+    /** Of er een online betaling van de registratie loopt waarvan de uitslag nog niet binnen is. */
+    public boolean heeftLopendeRegistratieBetaling() {
+        return betalingen.stream().anyMatch(betaling -> betaling.getSoort() == BetaalSoort.REGISTRATIE
+                && betaling.getStatus() == BetalingStatus.GESTART);
     }
 
     /**
@@ -462,10 +499,6 @@ public class HuwelijksDossierEntity {
 
     public DossierStatus getStatus() {
         return status;
-    }
-
-    public void setStatus(DossierStatus status) {
-        this.status = status;
     }
 
     public LocalDateTime getIngediendOp() {
