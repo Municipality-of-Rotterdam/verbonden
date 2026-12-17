@@ -6,6 +6,7 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.application.D
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.InzageActie;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierMailDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.repository.DossierInzageRepository;
+import nl.rotterdam.verbonden.core.features.dossier_mail.application.DossierMailService;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
 import nl.rotterdam.verbonden.core.identity.Roles;
 import nl.rotterdam.verbonden.core.integration_test.BaseWicketTest;
@@ -44,6 +45,9 @@ class DossierMailPaginaTest extends BaseWicketTest {
 
     @Autowired
     private MailConfig mailConfig;
+
+    @Autowired
+    private DossierMailService dossierMailService;
 
     @Test
     void detailPagina_toontDeVerzondenMailsMetLinkNaarDeInhoud() {
@@ -249,6 +253,23 @@ class DossierMailPaginaTest extends BaseWicketTest {
                 .contains("Kwik van Willegenburgh");
         assertThat(dossierInzageRepository.findByDossierUuidAndActie(dossierId, InzageActie.EMAIL_BEKEKEN))
                 .hasSize(1);
+    }
+
+    @Test
+    void mailPagina_toontBijOpnieuwLadenDeActueleStatus() {
+        UUID dossierId = maakIngediendDossier();
+        ListDossierMailDto mail = dossierAdministrationService.findMails(dossierId).getFirst();
+        tester.startPage(DossierMailDetailPage.class, DossierMailDetailPage.parametersVoor(dossierId, mail.id()));
+        assertThat(tester.getLastResponseAsString()).contains("In wacht", "Er is nog geen poging gedaan");
+
+        dossierMailService.verwerkOpenstaandeMails();
+        // dezelfde pagina-instantie opnieuw renderen, zoals de browser doet bij een URL met ?versie
+        tester.startPage(tester.getLastRenderedPage());
+
+        assertThat(tester.getLastResponseAsString())
+                .contains("Verzonden", "Geslaagd")
+                .doesNotContain("Er is nog geen poging gedaan");
+        assertPaginaSerialiseerbaar();
     }
 
     @Test
