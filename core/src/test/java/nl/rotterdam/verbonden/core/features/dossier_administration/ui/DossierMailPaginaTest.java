@@ -306,7 +306,7 @@ class DossierMailPaginaTest extends BaseWicketTest {
                 .contains("Verzonden", "Geslaagd")
                 .doesNotContain("Er is nog geen poging gedaan");
         assertThat(timer.isStopped()).isTrue();
-        assertThat(dossierInzageRepository.findByDossierUuidAndActie(dossierId, InzageActie.EMAIL_BEKEKEN))
+        assertThat(dossierInzageRepository.findMedewerkers(dossierId, InzageActie.EMAIL_BEKEKEN))
                 .hasSize(1);
     }
 

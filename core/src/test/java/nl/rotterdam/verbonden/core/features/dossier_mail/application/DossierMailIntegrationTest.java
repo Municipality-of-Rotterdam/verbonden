@@ -296,17 +296,17 @@ class DossierMailIntegrationTest {
         assertThat(jdbcTemplate.queryForObject("select count(*) from dossier_mail_bijlagen b "
                 + "join huwelijksdossiers d on d.id = b.dossier_id where d.uuid = ?", Long.class, dossierId))
                 .isEqualTo(1);
-        assertThat(dossierInzageRepository.findByDossierUuidAndActie(dossierId, InzageActie.EMAIL_AANGEBODEN))
-                .singleElement().satisfies(audit -> assertThat(audit.getMedewerker()).isEqualTo("medewerker"));
-        assertThat(dossierInzageRepository.findByDossierUuidAndActie(dossierId, InzageActie.EMAIL_VERSTUURD)).isEmpty();
+        assertThat(dossierInzageRepository.findMedewerkers(dossierId, InzageActie.EMAIL_AANGEBODEN))
+                .singleElement().isEqualTo("medewerker");
+        assertThat(dossierInzageRepository.findMedewerkers(dossierId, InzageActie.EMAIL_VERSTUURD)).isEmpty();
 
         mailSender.faalEenKeerMet(new MailSendException("tijdelijke storing"));
         assertThat(dossierMailService.verwerkOpenstaandeMails()).isEqualTo(2);
-        assertThat(dossierInzageRepository.findByDossierUuidAndActie(dossierId, InzageActie.EMAIL_VERSTUURD)).hasSize(1);
+        assertThat(dossierInzageRepository.findMedewerkers(dossierId, InzageActie.EMAIL_VERSTUURD)).hasSize(1);
         klok.zetOp(DAG.plusDays(1));
         assertThat(dossierMailService.verwerkOpenstaandeMails()).isEqualTo(1);
-        assertThat(dossierInzageRepository.findByDossierUuidAndActie(dossierId, InzageActie.EMAIL_VERSTUURD))
-                .hasSize(2).allSatisfy(audit -> assertThat(audit.getMedewerker()).isEqualTo("medewerker"));
+        assertThat(dossierInzageRepository.findMedewerkers(dossierId, InzageActie.EMAIL_VERSTUURD))
+                .hasSize(2).allSatisfy(medewerker -> assertThat(medewerker).isEqualTo("medewerker"));
         assertThat(mailSender.berichten()).hasSize(2);
         for (MimeMessage bericht : mailSender.berichten()) {
             bericht.saveChanges();
@@ -330,7 +330,7 @@ class DossierMailIntegrationTest {
         assertThatThrownBy(() -> dossierMailService.verstuurHandmatig(dossierId, verouderd))
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("gewijzigd");
         assertThat(dossierAdministrationService.findMails(dossierId)).isEmpty();
-        assertThat(dossierInzageRepository.findByDossierUuidAndActie(dossierId, InzageActie.EMAIL_AANGEBODEN)).isEmpty();
+        assertThat(dossierInzageRepository.findMedewerkers(dossierId, InzageActie.EMAIL_AANGEBODEN)).isEmpty();
     }
 
     @Test
