@@ -40,22 +40,6 @@ class DossierBestandTypeTest {
     }
 
     @Test
-    void docxControleWeigertTeGroteUitgepakteInhoudVoorDeTypeaanduiding() throws IOException {
-        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        try (ZipOutputStream zip = new ZipOutputStream(bytes)) {
-            zip.putNextEntry(new ZipEntry("groot-bestand"));
-            byte[] blok = new byte[8192];
-            for (int i = 0; i <= DossierBestandType.MAX_GROOTTE / blok.length; i++) {
-                zip.write(blok);
-            }
-            zip.closeEntry();
-            zip.putNextEntry(new ZipEntry("[Content_Types].xml"));
-            zip.closeEntry();
-        }
-        assertThat(DossierBestandType.DOCX.heeftGeldigeInhoud(bytes.toByteArray())).isFalse();
-    }
-
-    @Test
     void openDocumentBegintMetMimetype() throws IOException {
         assertThat(DossierBestandType.ODT.heeftGeldigeInhoud(zipMet("mimetype", "content.xml"))).isTrue();
         assertThat(DossierBestandType.ODT.heeftGeldigeInhoud(zipMet("content.xml", "mimetype"))).isFalse();

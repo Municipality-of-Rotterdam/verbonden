@@ -29,6 +29,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mail.MailSendException;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.security.access.AccessDeniedException;
@@ -76,6 +77,9 @@ class DossierMailIntegrationTest {
 
     @Autowired
     private OpvangendeMailSender mailSender;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     @BeforeEach
     void zetKlokVast() {
@@ -277,7 +281,6 @@ class DossierMailIntegrationTest {
         zetEmailadres(dossierId, 2, PARTNER_2);
         byte[] inhoud = "%PDF-test".getBytes(StandardCharsets.UTF_8);
         var bijlage = new HandmatigeMailBijlageDto("C:\\map\\document.pdf", "text/html", inhoud);
-        inhoud[0] = 0;
         dossierMailService.verstuurHandmatig(dossierId, new CreateHandmatigeDossierMailDto(
                 "Vraag", "<script>alert(1)</script>\nTweede regel", List.of(bijlage), List.of(PARTNER_1, PARTNER_2)));
 
@@ -287,9 +290,12 @@ class DossierMailIntegrationTest {
             assertThat(mail.type()).isEqualTo(DossierMailType.HANDMATIG);
             DossierMailDto detail = dossierAdministrationService.findMail(dossierId, mail.id());
             assertThat(detail.medewerker()).isEqualTo("medewerker");
-            assertThat(detail.inhoud()).contains("&lt;script&gt;", "\nTweede regel", "white-space: pre-wrap")
-                    .doesNotContain("<script>");
+            assertThat(detail.inhoud()).contains("&lt;script&gt;", "&lt;/script&gt;<br>\nTweede regel")
+                    .doesNotContain("<script>", "pre-wrap");
         });
+        assertThat(jdbcTemplate.queryForObject("select count(*) from dossier_mail_bijlagen b "
+                + "join huwelijksdossiers d on d.id = b.dossier_id where d.uuid = ?", Long.class, dossierId))
+                .isEqualTo(1);
         assertThat(dossierInzageRepository.findByDossierUuidAndActie(dossierId, InzageActie.EMAIL_AANGEBODEN))
                 .singleElement().satisfies(audit -> assertThat(audit.getMedewerker()).isEqualTo("medewerker"));
         assertThat(dossierInzageRepository.findByDossierUuidAndActie(dossierId, InzageActie.EMAIL_VERSTUURD)).isEmpty();
@@ -328,6 +334,17 @@ class DossierMailIntegrationTest {
     }
 
     @Test
+    void handmatig_weigertAdressenDieNietVanDePartnersZijn() {
+        UUID dossierId = testData.maakCompleetDossier();
+        zetEmailadres(dossierId, 1, PARTNER_1);
+        var extern = new CreateHandmatigeDossierMailDto("Onderwerp", "Bericht", List.of(),
+                List.of(PARTNER_1, "extern@example.com"));
+        assertThatThrownBy(() -> dossierMailService.verstuurHandmatig(dossierId, extern))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("gewijzigd");
+        assertThat(dossierAdministrationService.findMails(dossierId)).isEmpty();
+    }
+
+    @Test
     void handmatig_dedupliceertEnBewaartOntvangerBijLatereContactwijziging() throws Exception {
         UUID dossierId = testData.maakCompleetDossier();
         zetEmailadres(dossierId, 1, PARTNER_1);
@@ -359,7 +376,7 @@ class DossierMailIntegrationTest {
                         java.util.Collections.nCopies(11, new HandmatigeMailBijlageDto("x.pdf", "", "%PDF-".getBytes())),
                         List.of(PARTNER_1)),
                 new CreateHandmatigeDossierMailDto("x", "tekst", List.of(
-                        new HandmatigeMailBijlageDto("x.txt", "", new byte[20 * 1024 * 1024 + 1])), List.of(PARTNER_1)));
+                        new HandmatigeMailBijlageDto("x.txt", "", new byte[15 * 1024 * 1024 + 1])), List.of(PARTNER_1)));
         for (var bericht : ongeldigeBerichten) {
             assertThatThrownBy(() -> dossierMailService.verstuurHandmatig(dossierId, bericht))
                     .isInstanceOf(IllegalArgumentException.class);

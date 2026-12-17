@@ -7,7 +7,6 @@ import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
 import nl.rotterdam.verbonden.core.config.MailConfig;
 import nl.rotterdam.verbonden.core.domain.Emailadres;
-import nl.rotterdam.verbonden.core.domain.EmailadresOngeldigException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierBestandType;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.InzageActie;
 import nl.rotterdam.verbonden.core.features.dossier_administration.repository.DossierInzageRepository;
@@ -16,6 +15,7 @@ import nl.rotterdam.verbonden.core.features.dossier_mail.domain.DossierMailPogin
 import nl.rotterdam.verbonden.core.features.dossier_mail.domain.DossierMailStatus;
 import nl.rotterdam.verbonden.core.features.dossier_mail.domain.DossierMailType;
 import nl.rotterdam.verbonden.core.features.dossier_mail.domain.HandmatigeMailBijlageDto;
+import nl.rotterdam.verbonden.core.features.dossier_mail.domain.HandmatigeMailInstellingenDto;
 import nl.rotterdam.verbonden.core.features.dossier_mail.repository.DossierMailRepository;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierSamenvattingDto;
@@ -23,6 +23,7 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.domain.GetuigeDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.PartnerGegevensDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SidebarExtraItemDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.repository.DossierRepository;
+import nl.rotterdam.verbonden.core.persistence.DossierMailBijlageEntity;
 import nl.rotterdam.verbonden.core.persistence.DossierMailEntity;
 import nl.rotterdam.verbonden.core.persistence.DossierInzageEntity;
 import nl.rotterdam.verbonden.core.persistence.HuwelijksDossierEntity;
@@ -80,7 +81,6 @@ class DossierMailServiceImpl implements DossierMailService {
     private static final String BEVESTIGING_TEMPLATE = "bevestiging-indiening.html";
     private static final int MAX_FOUTMELDING_LENGTE = 1000;
     private static final int MAX_BIJLAGEN = 10;
-    private static final int MAX_ONTVANGERS = 10;
     private static final int MAX_INHOUD_LENGTE = 100_000;
     private static final Pattern TITEL = Pattern.compile("<title>(.*?)</title>", Pattern.DOTALL | Pattern.CASE_INSENSITIVE);
 
@@ -119,6 +119,12 @@ class DossierMailServiceImpl implements DossierMailService {
     }
 
     @Override
+    public HandmatigeMailInstellingenDto findHandmatigeMailInstellingen() {
+        return new HandmatigeMailInstellingenDto(mailConfig.getOndertekening(), mailConfig.getAntwoordAdres(),
+                mailConfig.getMaxBijlagenGrootte().toBytes());
+    }
+
+    @Override
     @Transactional
     public void verstuurHandmatig(UUID dossierId, CreateHandmatigeDossierMailDto dto) {
         Authentication authenticatie = SecurityContextHolder.getContext().getAuthentication();
@@ -139,51 +145,47 @@ class DossierMailServiceImpl implements DossierMailService {
             throw new IllegalArgumentException("Vul een bericht in van maximaal 100.000 tekens.");
         }
         List<HandmatigeMailBijlageDto> bijlagen = valideerBijlagen(dto.bijlagen());
-        HuwelijksDossierEntity dossier = dossierRepository.vergrendelOpUuid(dossierId)
+        HuwelijksDossierEntity dossier = dossierRepository.findByUuid(dossierId)
                 .orElseThrow(() -> new IllegalArgumentException("Dossier niet gevonden: " + dossierId));
-        Set<String> partnerEmailadressen = dossierMailRepository.vergrendelPartnerEmailadressen(dossier.getId()).stream()
+        // Alleen de partners ontvangen de e-mail. Geen vergrendeling: de e-mail gaat naar de adressen die de
+        // medewerker zag, ook als een partner zijn adres op hetzelfde moment wijzigt.
+        Set<String> ontvangers = marriageIntakeService.findPartnerGegevens(dossierId).stream()
+                .map(PartnerGegevensDto::emailadres)
                 .filter(Objects::nonNull)
+                .map(Emailadres::getValue)
                 .collect(Collectors.toCollection(LinkedHashSet::new));
-        if (partnerEmailadressen.isEmpty()) {
+        if (ontvangers.isEmpty()) {
             throw new IllegalArgumentException("Geen van de partners heeft een e-mailadres.");
         }
-        if (!partnerEmailadressen.equals(new LinkedHashSet<>(dto.verwachteOntvangers()))) {
+        if (!ontvangers.equals(new LinkedHashSet<>(dto.ontvangers()))) {
             throw new IllegalArgumentException("De e-mailadressen zijn gewijzigd. Open het formulier opnieuw en controleer de ontvangers.");
         }
-        Set<String> ontvangers = valideerOntvangers(dto.ontvangers());
-        String html = "<div style=\"white-space: pre-wrap\">" + HtmlUtils.htmlEscape(dto.inhoud()) + "</div>";
+        String html = alsHtml(dto.inhoud());
+        List<DossierMailBijlageEntity> opgeslagenBijlagen = bijlagen.stream()
+                .map(b -> new DossierMailBijlageEntity(dossier, b.bestandsnaam(), b.contentType(), b.inhoud()))
+                .toList();
         LocalDateTime nu = LocalDateTime.now(clock);
         for (String ontvanger : ontvangers) {
-            DossierMailEntity mail = new DossierMailEntity(dossier, DossierMailType.HANDMATIG, afzender(),
-                    ontvanger, dto.onderwerp().strip(), html, nu, gebruiker.getUserId());
-            for (HandmatigeMailBijlageDto bijlage : bijlagen) {
-                mail.voegBijlageToe(bijlage.bestandsnaam(), bijlage.contentType(), bijlage.inhoud());
-            }
-            dossierMailRepository.save(mail);
+            dossierMailRepository.save(new DossierMailEntity(dossier, DossierMailType.HANDMATIG, afzender(),
+                    ontvanger, dto.onderwerp().strip(), html, nu, gebruiker.getUserId(), opgeslagenBijlagen));
         }
         dossierInzageRepository.save(new DossierInzageEntity(
                 dossierId, gebruiker.getUserId(), InzageActie.EMAIL_AANGEBODEN, nu));
     }
 
-    private static Set<String> valideerOntvangers(List<String> ontvangers) {
-        if (ontvangers == null || ontvangers.isEmpty() || ontvangers.size() > MAX_ONTVANGERS) {
-            throw new IllegalArgumentException("Voer één tot 10 geldige e-mailadressen in.");
-        }
-        Set<String> resultaat = new LinkedHashSet<>();
-        for (String ontvanger : ontvangers) {
-            try {
-                resultaat.add(new Emailadres(ontvanger).getValue());
-            } catch (EmailadresOngeldigException e) {
-                throw new IllegalArgumentException("Voer één tot 10 geldige e-mailadressen in.");
-            }
-        }
-        return resultaat;
+    /**
+     * Zet platte tekst om naar HTML. Regelovergangen worden {@code <br>}, want Outlook negeert
+     * {@code white-space: pre-wrap}.
+     */
+    private static String alsHtml(String tekst) {
+        return "<div>" + HtmlUtils.htmlEscape(tekst).replaceAll("\\r\\n|\\r|\\n", "<br>\n") + "</div>";
     }
 
-    private static List<HandmatigeMailBijlageDto> valideerBijlagen(List<HandmatigeMailBijlageDto> bijlagen) {
+    private List<HandmatigeMailBijlageDto> valideerBijlagen(List<HandmatigeMailBijlageDto> bijlagen) {
         if (bijlagen.size() > MAX_BIJLAGEN) {
             throw new IllegalArgumentException("U kunt maximaal 10 bijlagen toevoegen.");
         }
+        long maxGrootte = mailConfig.getMaxBijlagenGrootte().toBytes();
         long totaleGrootte = 0;
         List<HandmatigeMailBijlageDto> resultaat = new ArrayList<>();
         for (HandmatigeMailBijlageDto bijlage : bijlagen) {
@@ -201,8 +203,9 @@ class DossierMailServiceImpl implements DossierMailService {
             }
             byte[] inhoud = bijlage.inhoud();
             totaleGrootte += inhoud.length;
-            if (inhoud.length == 0 || totaleGrootte > DossierBestandType.MAX_GROOTTE) {
-                throw new IllegalArgumentException("De bijlagen zijn leeg of samen groter dan 20 MiB.");
+            if (inhoud.length == 0 || totaleGrootte > maxGrootte) {
+                throw new IllegalArgumentException("De bijlagen zijn leeg of samen groter dan "
+                        + maxGrootte / (1024 * 1024) + " MB.");
             }
             DossierBestandType type = DossierBestandType.vanBestandsnaam(naam)
                     .orElseThrow(() -> new IllegalArgumentException("Dit soort bijlage is niet toegestaan."));

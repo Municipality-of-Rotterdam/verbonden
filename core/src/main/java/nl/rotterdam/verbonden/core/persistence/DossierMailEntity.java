@@ -62,7 +62,11 @@ public class DossierMailEntity {
     @OrderBy("volgnummer ASC")
     private List<DossierMailPogingEntity> pogingen = new ArrayList<>();
 
-    @OneToMany(mappedBy = "mail", cascade = CascadeType.ALL, orphanRemoval = true)
+    @ManyToMany(cascade = CascadeType.PERSIST)
+    @JoinTable(name = "dossier_mail_bijlage_koppelingen",
+            joinColumns = @JoinColumn(name = "mail_id"),
+            inverseJoinColumns = @JoinColumn(name = "bijlage_id"))
+    @OrderBy("id ASC")
     private List<DossierMailBijlageEntity> bijlagen = new ArrayList<>();
 
     protected DossierMailEntity() {
@@ -70,12 +74,12 @@ public class DossierMailEntity {
 
     public DossierMailEntity(HuwelijksDossierEntity dossier, DossierMailType type, String afzender,
                              String ontvanger, String onderwerp, String inhoud, LocalDateTime aangemaaktOp) {
-        this(dossier, type, afzender, ontvanger, onderwerp, inhoud, aangemaaktOp, null);
+        this(dossier, type, afzender, ontvanger, onderwerp, inhoud, aangemaaktOp, null, List.of());
     }
 
     public DossierMailEntity(HuwelijksDossierEntity dossier, DossierMailType type, String afzender,
                              String ontvanger, String onderwerp, String inhoud, LocalDateTime aangemaaktOp,
-                             String medewerker) {
+                             String medewerker, List<DossierMailBijlageEntity> bijlagen) {
         this.dossier = dossier;
         this.type = type;
         this.afzender = afzender;
@@ -85,10 +89,7 @@ public class DossierMailEntity {
         this.inhoud = inhoud;
         this.aangemaaktOp = aangemaaktOp;
         this.volgendePogingOp = aangemaaktOp;
-    }
-
-    public void voegBijlageToe(String bestandsnaam, String contentType, byte[] inhoud) {
-        bijlagen.add(new DossierMailBijlageEntity(this, bestandsnaam, contentType, inhoud));
+        this.bijlagen = new ArrayList<>(bijlagen);
     }
 
     /**

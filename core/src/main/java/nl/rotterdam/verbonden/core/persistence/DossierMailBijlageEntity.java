@@ -2,6 +2,10 @@ package nl.rotterdam.verbonden.core.persistence;
 
 import jakarta.persistence.*;
 
+/**
+ * Een bijlage van een handmatig verstuurde e-mail. Gaat dezelfde e-mail naar meer ontvangers, dan delen die
+ * e-mails één bijlage, zodat de inhoud maar één keer wordt opgeslagen.
+ */
 @Entity
 @Table(name = "dossier_mail_bijlagen")
 public class DossierMailBijlageEntity {
@@ -11,8 +15,8 @@ public class DossierMailBijlageEntity {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "mail_id", nullable = false, updatable = false)
-    private DossierMailEntity mail;
+    @JoinColumn(name = "dossier_id", nullable = false, updatable = false)
+    private HuwelijksDossierEntity dossier;
 
     @Column(name = "bestandsnaam", nullable = false, updatable = false)
     private String bestandsnaam;
@@ -26,11 +30,12 @@ public class DossierMailBijlageEntity {
     protected DossierMailBijlageEntity() {
     }
 
-    DossierMailBijlageEntity(DossierMailEntity mail, String bestandsnaam, String contentType, byte[] inhoud) {
-        this.mail = mail;
+    public DossierMailBijlageEntity(HuwelijksDossierEntity dossier, String bestandsnaam, String contentType,
+                                    byte[] inhoud) {
+        this.dossier = dossier;
         this.bestandsnaam = bestandsnaam;
         this.contentType = contentType;
-        this.inhoud = inhoud.clone();
+        this.inhoud = inhoud;
     }
 
     public String getBestandsnaam() {
@@ -42,6 +47,6 @@ public class DossierMailBijlageEntity {
     }
 
     public byte[] getInhoud() {
-        return inhoud.clone();
+        return inhoud;
     }
 }

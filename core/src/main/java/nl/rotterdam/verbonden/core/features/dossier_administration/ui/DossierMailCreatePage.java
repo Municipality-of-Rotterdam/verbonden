@@ -4,13 +4,11 @@ import nl.rotterdam.nl_design_system.wicket.components.button.RdButton;
 import nl.rotterdam.nl_design_system.wicket.components.form_field_text_input.RdFormFieldTextInput;
 import nl.rotterdam.nl_design_system.wicket.components.form_field_textarea.RdFormFieldTextArea;
 import nl.rotterdam.verbonden.core.administration_common.RdFormFieldFileUpload;
-import nl.rotterdam.verbonden.core.domain.Emailadres;
-import nl.rotterdam.verbonden.core.domain.EmailadresOngeldigException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierBestandType;
 import nl.rotterdam.verbonden.core.features.dossier_mail.application.DossierMailService;
 import nl.rotterdam.verbonden.core.features.dossier_mail.domain.CreateHandmatigeDossierMailDto;
 import nl.rotterdam.verbonden.core.features.dossier_mail.domain.HandmatigeMailBijlageDto;
-import nl.rotterdam.verbonden.core.features.marriage_intake.domain.PartnerGegevensDto;
+import nl.rotterdam.verbonden.core.features.dossier_mail.domain.HandmatigeMailInstellingenDto;
 import nl.rotterdam.verbonden.core.identity.Roles;
 import org.apache.wicket.AttributeModifier;
 import org.apache.wicket.authroles.authorization.strategies.role.annotations.AuthorizeInstantiation;
@@ -46,15 +44,14 @@ public class DossierMailCreatePage extends DossierBeheerBasePage {
 
     public DossierMailCreatePage(PageParameters params) {
         super(params);
-        List<PartnerGegevensDto> partners = dossier.partners().stream().map(p -> p.gegevens()).toList();
-        List<String> ontvangers = partners.stream().map(PartnerGegevensDto::emailadres)
+        HandmatigeMailInstellingenDto instellingen = dossierMailService.findHandmatigeMailInstellingen();
+        List<String> ontvangers = dossier.partners().stream().map(p -> p.gegevens().emailadres())
                 .filter(Objects::nonNull).map(email -> email.getValue()).distinct().toList();
         DossierMailFormDto form = new DossierMailFormDto();
-        form.setOntvangers(String.join(", ", ontvangers));
         form.setOnderwerp(new StringResourceModel("mail.opstellen.onderwerp", this)
                 .setParameters(dossier.registratieType().getLabel().toLowerCase(Locale.ROOT), dossier.dossiernummer())
                 .getObject());
-        form.setInhoud(getString("mail.opstellen.inhoud.standaard"));
+        form.setInhoud(standaardInhoud(instellingen));
         pageBody.add(
                 new Label("titel", new StringResourceModel("mail.opstellen.titel", this)
                         .setParameters(dossier.dossiernummer())),
@@ -64,8 +61,18 @@ public class DossierMailCreatePage extends DossierBeheerBasePage {
                 new FeedbackPanel("feedback"),
                 new Label("geenOntvangers", new ResourceModel("mail.opstellen.geen.ontvangers"))
                         .setVisible(ontvangers.isEmpty()),
-                new CreateDossierMailForm("mailForm", form, ontvangers)
+                new CreateDossierMailForm("mailForm", form, ontvangers, instellingen.maxBijlagenGrootte())
         );
+    }
+
+    private String standaardInhoud(HandmatigeMailInstellingenDto instellingen) {
+        String inhoud = new StringResourceModel("mail.opstellen.inhoud.standaard", this)
+                .setParameters(instellingen.ondertekening()).getObject();
+        if (instellingen.antwoordAdres() == null || instellingen.antwoordAdres().isBlank()) {
+            return inhoud;
+        }
+        return inhoud + new StringResourceModel("mail.opstellen.inhoud.antwoordadres", this)
+                .setParameters(instellingen.antwoordAdres()).getObject();
     }
 
     @Override
@@ -80,29 +87,22 @@ public class DossierMailCreatePage extends DossierBeheerBasePage {
     private class CreateDossierMailForm extends Form<DossierMailFormDto> {
         private final ListModel<FileUpload> uploads = new ListModel<>();
         private final List<String> ontvangers;
+        private final long maxBijlagenGrootte;
 
-        CreateDossierMailForm(String id, DossierMailFormDto form, List<String> ontvangers) {
+        CreateDossierMailForm(String id, DossierMailFormDto form, List<String> ontvangers, long maxBijlagenGrootte) {
             super(id, Model.of(form));
             this.ontvangers = List.copyOf(ontvangers);
+            this.maxBijlagenGrootte = maxBijlagenGrootte;
             setMultiPart(true);
-            setMaxSize(Bytes.bytes(DossierBestandType.MAX_GROOTTE + 1024 * 1024));
-            setFileMaxSize(Bytes.bytes(DossierBestandType.MAX_GROOTTE));
+            setMaxSize(Bytes.bytes(maxBijlagenGrootte + 1024 * 1024));
+            setFileMaxSize(Bytes.bytes(maxBijlagenGrootte));
         }
 
         @Override
         protected void onInitialize() {
             super.onInitialize();
             add(
-                    new RdFormFieldTextInput<>("ontvangers",
-                            LambdaModel.of(getModel(), DossierMailFormDto::getOntvangers, DossierMailFormDto::setOntvangers),
-                            new ResourceModel("mail.opstellen.ontvangers.label"),
-                            new ResourceModel("mail.opstellen.ontvangers.help"))
-                            .add(AttributeModifier.append("class", "w-100"))
-                            .setRequired(true)
-                            .withTextInput((input, field) -> input.add(
-                                    AttributeModifier.append("class", "w-100"),
-                                    AttributeModifier.replace("maxlength", 2600),
-                                    StringValidator.maximumLength(2600))),
+                    new Label("ontvangers", String.join(", ", ontvangers)),
                     new RdFormFieldTextInput<>("onderwerp",
                             LambdaModel.of(getModel(), DossierMailFormDto::getOnderwerp, DossierMailFormDto::setOnderwerp),
                             new ResourceModel("mail.opstellen.onderwerp.label"))
@@ -129,7 +129,8 @@ public class DossierMailCreatePage extends DossierBeheerBasePage {
                                     AttributeModifier.replace("data-selected-files", "gekozenBijlagen"),
                                     AttributeModifier.replace("aria-describedby", "bijlagenHelp"))),
                     new Label("bijlagenHelp", new StringResourceModel("mail.opstellen.bijlagen.help",
-                            DossierMailCreatePage.this).setParameters(String.join(", ", DossierBestandType.alleExtensies()))),
+                            DossierMailCreatePage.this).setParameters(String.join(", ", DossierBestandType.alleExtensies()),
+                            maxBijlagenGrootte / (1024 * 1024))),
                     new Label("geenBijlagen", new ResourceModel("mail.opstellen.bijlagen.geen"))
                             .add(AttributeModifier.replace("data-empty-label",
                                             new ResourceModel("mail.opstellen.bijlagen.geen")))
@@ -157,29 +158,18 @@ public class DossierMailCreatePage extends DossierBeheerBasePage {
                 return;
             }
             List<FileUpload> bestanden = uploads.getObject() != null ? uploads.getObject() : List.of();
-            if (bestanden.size() > 10 || bestanden.stream().mapToLong(FileUpload::getSize).sum() > DossierBestandType.MAX_GROOTTE) {
+            if (bestanden.size() > 10 || bestanden.stream().mapToLong(FileUpload::getSize).sum() > maxBijlagenGrootte) {
                 error(new StringResourceModel("mail.opstellen.bijlagen.maximum", DossierMailCreatePage.this)
-                        .setParameters(10, DossierBestandType.MAX_GROOTTE / (1024 * 1024)).getObject());
+                        .setParameters(10, maxBijlagenGrootte / (1024 * 1024)).getObject());
                 return;
             }
             try {
-                List<String> ontvangers = List.of(getModelObject().getOntvangers().split(",", -1)).stream()
-                        .map(String::strip)
-                        .map(adres -> {
-                            try {
-                                return new Emailadres(adres).getValue();
-                            } catch (EmailadresOngeldigException e) {
-                                throw new IllegalArgumentException(getString("mail.opstellen.ontvangers.ongeldig"));
-                            }
-                        })
-                        .distinct()
-                        .toList();
                 List<HandmatigeMailBijlageDto> bijlagen = bestanden.stream()
                         .map(b -> new HandmatigeMailBijlageDto(b.getClientFileName(), b.getContentType(), b.getBytes()))
                         .toList();
                 dossierMailService.verstuurHandmatig(dossierId,
                         new CreateHandmatigeDossierMailDto(getModelObject().getOnderwerp(), getModelObject().getInhoud(),
-                                bijlagen, ontvangers, this.ontvangers));
+                                bijlagen, ontvangers));
                 getSession().info(getString("mail.opstellen.verzonden"));
                 naarDetailPagina(DossierTab.COMMUNICATIE);
             } catch (IllegalArgumentException e) {

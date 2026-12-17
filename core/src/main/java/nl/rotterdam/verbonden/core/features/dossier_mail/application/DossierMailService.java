@@ -1,6 +1,7 @@
 package nl.rotterdam.verbonden.core.features.dossier_mail.application;
 
 import nl.rotterdam.verbonden.core.features.dossier_mail.domain.CreateHandmatigeDossierMailDto;
+import nl.rotterdam.verbonden.core.features.dossier_mail.domain.HandmatigeMailInstellingenDto;
 
 import java.util.UUID;
 
@@ -20,12 +21,19 @@ public interface DossierMailService {
     void maakBevestigingsmail(UUID dossierId);
 
     /**
-     * Plaatst een e-mail voor elke partner met een e-mailadres in de verzendwachtrij.
-     * De ingelogde medewerker en de bijlagen worden bij elke ontvanger vastgelegd. De opgegeven ontvangers mogen
-     * afwijken van de dossieradressen, maar die oorspronkelijke adressen moeten sinds het openen van het formulier
-     * ongewijzigd zijn gebleven.
+     * De instellingen voor een e-mail die een medewerker opstelt: de ondertekening, het antwoordadres en de grootte
+     * die de bijlagen samen mogen hebben.
+     */
+    HandmatigeMailInstellingenDto findHandmatigeMailInstellingen();
+
+    /**
+     * Plaatst een e-mail voor elke partner met een e-mailadres in de verzendwachtrij. Alleen de partners ontvangen
+     * de e-mail. De ingelogde medewerker en de bijlagen worden bij elke ontvanger vastgelegd; de bijlagen worden één
+     * keer opgeslagen.
      *
-     * @throws IllegalArgumentException bij ongeldige invoer, een onbekend dossier of ontbrekende ontvangers
+     * @throws IllegalArgumentException bij ongeldige invoer, een onbekend dossier, als geen partner een e-mailadres
+     *                                  heeft, of als de e-mailadressen van de partners afwijken van
+     *                                  {@link CreateHandmatigeDossierMailDto#ontvangers()}
      * @throws org.springframework.security.access.AccessDeniedException als de gebruiker niet bevoegd is
      */
     void verstuurHandmatig(UUID dossierId, CreateHandmatigeDossierMailDto dto);

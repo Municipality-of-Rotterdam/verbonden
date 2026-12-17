@@ -87,8 +87,11 @@ vastgelegd en zijn in het dossierbeheer te bekijken. De HTML-templates staan in
 `core/src/main/resources/mail-templates`.
 
 Medewerkers met de rol medewerker, beheer, superuser of keyuser kunnen op het tabblad Communicatie
-ook zelf een e-mail aan de partners opstellen. Het bericht komt in dezelfde verzendwachtrij; de
-verzendstatus en de medewerker zijn in het dossier te zien. Bijlagen mogen samen maximaal 20 MiB zijn.
+ook zelf een e-mail aan de partners opstellen. Alleen de partners ontvangen die e-mail. Het bericht komt
+in dezelfde verzendwachtrij; de verzendstatus en de medewerker zijn in het dossier te zien. De ondertekening,
+het antwoordadres en de grootte die bijlagen samen mogen hebben (standaard 15 MB) stelt u in met
+`verbonden.mail.ondertekening`, `verbonden.mail.antwoord-adres` en `verbonden.mail.max-bijlagen-grootte`
+(zie `MailConfig`).
 
 Stop de database later met:
 

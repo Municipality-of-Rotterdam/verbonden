@@ -4,7 +4,11 @@
     <div wicket:id="feedback"></div>
     <p wicket:id="geenOntvangers"></p>
     <form wicket:id="mailForm" class="dossier-mail-create-form d-flex flex-column gap-3">
-        <div wicket:id="ontvangers"></div>
+        <div>
+            <p class="utrecht-paragraph"><strong><wicket:message key="mail.opstellen.ontvangers.label">Ontvangers:</wicket:message></strong>
+                <span wicket:id="ontvangers"></span></p>
+            <p class="utrecht-paragraph"><wicket:message key="mail.opstellen.ontvangers.help">Alleen de partners ontvangen deze e-mail.</wicket:message></p>
+        </div>
         <div wicket:id="onderwerp"></div>
         <div wicket:id="inhoud"></div>
         <div wicket:id="bijlagen"><input wicket:id="input" type="file" multiple="multiple"/></div>

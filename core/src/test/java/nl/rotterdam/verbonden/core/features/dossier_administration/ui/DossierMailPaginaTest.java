@@ -1,5 +1,6 @@
 package nl.rotterdam.verbonden.core.features.dossier_administration.ui;
 
+import nl.rotterdam.verbonden.core.config.MailConfig;
 import nl.rotterdam.verbonden.core.domain.Emailadres;
 import nl.rotterdam.verbonden.core.features.dossier_administration.application.DossierAdministrationService;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.InzageActie;
@@ -40,6 +41,9 @@ class DossierMailPaginaTest extends BaseWicketTest {
 
     @Autowired
     private CompleetDossierTestData testData;
+
+    @Autowired
+    private MailConfig mailConfig;
 
     @Test
     void detailPagina_toontDeVerzondenMailsMetLinkNaarDeInhoud() {
@@ -85,24 +89,23 @@ class DossierMailPaginaTest extends BaseWicketTest {
         tester.startPage(DossierMailCreatePage.class, DossierBeheerBasePage.parametersVoor(dossierId));
         String dossiernummer = dossierAdministrationService.findDetail(dossierId).dossiernummer();
         assertThat(tester.getLastResponseAsString())
-                .contains("partner1@example.com", "partner2@example.com")
+                .contains("partner1@example.com, partner2@example.com")
                 .contains("value=\"Informatie over uw voorgenomen huwelijk (" + dossiernummer + ")\"")
-                .contains("Met vriendelijke groet,", "Afdeling Burgerzaken", "Gemeente Rotterdam",
-                        "kcc2@rotterdam.nl", "Zet in het onderwerp van uw e-mail uw dossiernummer.")
+                .contains("Met vriendelijke groet,", mailConfig.getOndertekening())
+                .doesNotContain("PS: U kunt niet direct antwoorden")
                 .contains("multiple=\"multiple\"");
         assertThat(tester.getLastResponseAsString())
                 .contains("dossier-mail-upload-ver-", "data-selected-files=\"gekozenBijlagen\"",
                         "aria-live=\"polite\"", "Nog geen bestanden gekozen.",
                         "data-remove-label=\"Verwijderen\"", "data-remove-aria-label=\"Verwijder {0}\"",
-                        "U kunt maximaal 10 bestanden kiezen. Samen mogen ze niet groter zijn dan 20 MB.",
+                        "U kunt maximaal 10 bestanden kiezen. Samen mogen ze niet groter zijn dan 15 MB.",
                         "Onderwerp", "Bericht", "Bijlagen", "Terug naar dossier");
         assertThat(tester.getLastResponseAsString())
                 .contains("dossier-mail-create-form", "DossierMailCreatePage-ver-",
-                        "Pas de adressen zo nodig aan. U kunt maximaal 10 e-mailadressen invullen; scheid deze met een komma.")
-                .contains("value=\"partner1@example.com, partner2@example.com\"");
+                        "Alleen de partners ontvangen deze e-mail.");
         var document = Jsoup.parse(tester.getLastResponseAsString());
+        assertThat(document.select("input[value*='partner1@example.com']")).isEmpty();
         List<Element> velden = List.of(
-                document.selectFirst("input[value='partner1@example.com, partner2@example.com']"),
                 document.selectFirst("input[value='Informatie over uw voorgenomen huwelijk (" + dossiernummer + ")']"),
                 document.selectFirst("textarea"));
         assertThat(velden).allSatisfy(veld ->
@@ -125,40 +128,36 @@ class DossierMailPaginaTest extends BaseWicketTest {
     }
 
     @Test
-    void mailOpstellen_ontvangersKunnenWordenAangepast() {
+    void mailOpstellen_metAntwoordadres_noemtDatAdresInDeStandaardtekst() {
+        UUID dossierId = maakIngediendDossier();
+        mailConfig.setAntwoordAdres("antwoord@example.org");
+        try {
+            tester.startPage(DossierMailCreatePage.class, DossierBeheerBasePage.parametersVoor(dossierId));
+        } finally {
+            mailConfig.setAntwoordAdres(null);
+        }
+
+        assertThat(tester.getLastResponseAsString()).contains(
+                "PS: U kunt niet direct antwoorden op deze e-mail. Stuur uw e-mail naar antwoord@example.org.",
+                "Zet in het onderwerp van uw e-mail uw dossiernummer.");
+    }
+
+    @Test
+    void mailOpstellen_verstuurtAlleenAanDePartners() {
         UUID dossierId = maakIngediendDossier();
         tester.startPage(DossierMailCreatePage.class, DossierBeheerBasePage.parametersVoor(dossierId));
 
         FormTester form = formTester("mailForm");
-        form.setValue(veld("mailForm", "ontvangers"), "aangepast@example.com");
-        form.setValue(veld("mailForm", "onderwerp"), "Aangepaste ontvanger");
-        form.setValue(veld("mailForm", "inhoud"), "Bericht aan aangepast adres.");
+        form.setValue(veld("mailForm", "onderwerp"), "Aan de partners");
+        form.setValue(veld("mailForm", "inhoud"), "Bericht.");
         tester.addRequestHeader("sec-fetch-site", "same-origin");
         form.submit(veld("mailForm", "versturen"));
 
         tester.assertRenderedPage(DossierDetailPage.class);
         assertThat(dossierAdministrationService.findMails(dossierId))
-                .filteredOn(mail -> mail.onderwerp().equals("Aangepaste ontvanger"))
-                .singleElement()
-                .satisfies(mail -> assertThat(mail.ontvanger()).isEqualTo("aangepast@example.com"));
-    }
-
-    @Test
-    void mailOpstellen_weigertOngeldigOntvangerAdres() {
-        UUID dossierId = maakIngediendDossier();
-        tester.startPage(DossierMailCreatePage.class, DossierBeheerBasePage.parametersVoor(dossierId));
-
-        FormTester form = formTester("mailForm");
-        form.setValue(veld("mailForm", "ontvangers"), "geen-emailadres");
-        form.setValue(veld("mailForm", "onderwerp"), "Ongeldige ontvanger");
-        form.setValue(veld("mailForm", "inhoud"), "Bericht.");
-        tester.addRequestHeader("sec-fetch-site", "same-origin");
-        form.submit(veld("mailForm", "versturen"));
-
-        tester.assertRenderedPage(DossierMailCreatePage.class);
-        tester.assertErrorMessages("Voer één tot 10 geldige e-mailadressen in.");
-        assertThat(dossierAdministrationService.findMails(dossierId))
-                .noneMatch(mail -> mail.onderwerp().equals("Ongeldige ontvanger"));
+                .filteredOn(mail -> mail.onderwerp().equals("Aan de partners"))
+                .extracting(ListDossierMailDto::ontvanger)
+                .containsExactlyInAnyOrder("partner1@example.com", "partner2@example.com");
     }
 
     @Test
