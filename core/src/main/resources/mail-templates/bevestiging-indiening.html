@@ -21,7 +21,7 @@
                         <h1 style="margin:0 0 16px 0;font-size:24px;line-height:32px;">Gefeliciteerd! Uw reservering is gelukt!</h1>
                         <p style="margin:0 0 16px 0;">Beste {{aanhef}},</p>
                         <p style="margin:0 0 16px 0;">
-                            Gefeliciteerd! U gaat {{registratieType_tekst}}.
+                            Gefeliciteerd! U gaat {{registratieTypeTekst}}.
                         </p>
                         <p style="margin:0 0 16px 0;">
                             Bedankt voor uw reservering. Hieronder ziet u nog een keer wat u hebt gekozen.
@@ -101,11 +101,12 @@
                         <h2 style="margin:32px 0 8px 0;font-size:18px;">Wat gebeurt er nu?</h2>
                         <ol style="margin:0;padding-left:20px;">
                             <li style="margin-bottom:8px;"><strong>Uw aanvraag is ingediend.</strong>
-                                Uw keuzes zijn vastgelegd en uw betaling is ontvangen.</li>
+                                Uw keuzes zijn vastgelegd{{#betaald}} en uw betaling is ontvangen{{/betaald}}.</li>
+                            {{#wijzigenUrl}}
                             <li style="margin-bottom:8px;"><strong>Is er iets veranderd?</strong>
-                                U kunt uw keuzes nog 3 dagen gratis aanpassen via
-                                https://www.rotterdam.nl/veranderen-of-afzeggen-huwelijk-of-partnerschapsregistratie </br>
-                                Wilt u na de 3 dagen annuleren? Dan betaalt u € 50 administratiekosten.</li>
+                                {{#wijzigenVoorwaarden}}{{wijzigenVoorwaarden}}<br>{{/wijzigenVoorwaarden}}
+                                Aanpassen of annuleren doet u via {{wijzigenUrl}}</li>
+                            {{/wijzigenUrl}}
                             <li style="margin-bottom:8px;"><strong>De gemeente controleert uw aanvraag.</strong>
                                 U hoort van ons als de aanvraag is beoordeeld.</li>
                             {{#isGroot}}
@@ -113,9 +114,10 @@
                                 Hier worden de extra details van uw dag besproken. Denk aan de trouwambtenaar, mogelijk een externe locatie en overige randzaken.</li>
                             {{/isGroot}}
                             <li style="margin-bottom:8px;"><strong>Getuigen.</strong>
-                                Geef uiterlijk een maand voor de dag van uw ceremonie de extra gegevens van de getuigen door via https://www.rotterdam.nl/verbonden</li>
+                                Geef uiterlijk een maand voor de dag van uw ceremonie de extra gegevens
+                                van de getuigen door{{#getuigenUrl}} via {{getuigenUrl}}{{/getuigenUrl}}.</li>
                             <li style="margin-bottom:8px;"><strong>Praktische zaken.</strong>
-                                U krijgt een email met nog wat praktische zaken (parkeren, etc) </li>
+                                U krijgt nog een e-mail over praktische zaken, bijvoorbeeld over parkeren.</li>
                             <li style="margin-bottom:8px;"><strong>Uw dag.</strong>
                                 Wij zien u graag op de dag van uw ceremonie.</li>
                         </ol>
@@ -123,12 +125,13 @@
                         <p style="margin:24px 0 0 0;">
                             Wilt u iets wijzigen of heeft u een vraag? Neem dan contact met ons op.
                         </p>
-                        <p style="margin:16px 0 0 0;">{{antwoordNaam}}</p>
+                        <p style="margin:16px 0 0 0;">Met vriendelijke groet,{{#ondertekening}}<br>{{regel}}{{/ondertekening}}</p>
                     </td>
                 </tr>
                 <tr>
                     <td style="padding:16px 24px;background-color:#f3f3f3;font-size:12px;color:#555555;">
-                        U kunt niet antwoorden op deze e-mail. Hebt u vragen? Bel 14010 of mail {{antwoordAdres}}.
+                        U kunt niet antwoorden op deze e-mail.{{#heeftContact}} Hebt u vragen?{{#telefoonnummer}}
+                        Bel {{telefoonnummer}}.{{/telefoonnummer}}{{#antwoordAdres}} Mail naar {{antwoordAdres}}.{{/antwoordAdres}}{{/heeftContact}}
                     </td>
                 </tr>
             </table>

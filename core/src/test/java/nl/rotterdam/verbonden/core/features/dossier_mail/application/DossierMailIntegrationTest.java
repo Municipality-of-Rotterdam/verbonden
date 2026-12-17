@@ -90,7 +90,6 @@ class DossierMailIntegrationTest {
     @AfterEach
     void zetKlokTerug() {
         klok.zetTerug();
-        mailSender.reset();
     }
 
     @Test

@@ -24,6 +24,14 @@ import java.time.Duration;
  *       bijvoorbeeld de afdeling en de gemeente; scheid regels met {@code \n} (standaard de afzender-naam).</li>
  *   <li>{@code verbonden.mail.antwoord-adres} — het e-mailadres waar de partners hun antwoord naartoe sturen. Is
  *       het ingesteld, dan noemt de standaardtekst van een opgestelde e-mail dit adres (standaard niet ingesteld).</li>
+ *   <li>{@code verbonden.mail.wijzigen-url} — de pagina waar partners na het indienen hun keuzes aanpassen of
+ *       annuleren. Is het ingesteld, dan noemt de bevestigingsmail deze pagina (standaard niet ingesteld).</li>
+ *   <li>{@code verbonden.mail.wijzigen-voorwaarden} — wat aanpassen of annuleren kost en tot wanneer het gratis
+ *       kan; de bevestigingsmail toont het bij {@code wijzigen-url} (standaard niet ingesteld).</li>
+ *   <li>{@code verbonden.mail.getuigen-url} — de pagina waar partners de gegevens van hun getuigen doorgeven
+ *       (standaard niet ingesteld).</li>
+ *   <li>{@code verbonden.mail.telefoonnummer} — het telefoonnummer voor vragen, onderaan de bevestigingsmail
+ *       (standaard niet ingesteld).</li>
  *   <li>{@code verbonden.mail.max-bijlagen-grootte} — de grootte die de bijlagen van een opgestelde e-mail samen
  *       mogen hebben (standaard 15MB). Bijlagen worden in een e-mail ongeveer een derde groter; 15MB wordt zo
  *       ongeveer 20MB en blijft onder de 25MB die veel mailservers toestaan. Stem dit af op de mailserver.</li>
@@ -42,6 +50,10 @@ public class MailConfig {
     private Duration verwerkInterval = Duration.ofSeconds(15);
     private String ondertekening;
     private String antwoordAdres;
+    private String wijzigenUrl;
+    private String wijzigenVoorwaarden;
+    private String getuigenUrl;
+    private String telefoonnummer;
     private DataSize maxBijlagenGrootte = DataSize.ofMegabytes(15);
 
     public String getAfzenderAdres() {
@@ -114,6 +126,38 @@ public class MailConfig {
 
     public void setAntwoordAdres(String antwoordAdres) {
         this.antwoordAdres = antwoordAdres;
+    }
+
+    public String getWijzigenUrl() {
+        return wijzigenUrl;
+    }
+
+    public void setWijzigenUrl(String wijzigenUrl) {
+        this.wijzigenUrl = wijzigenUrl;
+    }
+
+    public String getWijzigenVoorwaarden() {
+        return wijzigenVoorwaarden;
+    }
+
+    public void setWijzigenVoorwaarden(String wijzigenVoorwaarden) {
+        this.wijzigenVoorwaarden = wijzigenVoorwaarden;
+    }
+
+    public String getGetuigenUrl() {
+        return getuigenUrl;
+    }
+
+    public void setGetuigenUrl(String getuigenUrl) {
+        this.getuigenUrl = getuigenUrl;
+    }
+
+    public String getTelefoonnummer() {
+        return telefoonnummer;
+    }
+
+    public void setTelefoonnummer(String telefoonnummer) {
+        this.telefoonnummer = telefoonnummer;
     }
 
     public DataSize getMaxBijlagenGrootte() {

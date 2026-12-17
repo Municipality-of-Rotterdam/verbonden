@@ -43,14 +43,65 @@ class MailTemplateTest {
     }
 
     @Test
-    void render_toontbulletAlleenBijGroot() {
-        String html1 = MailTemplate.laad("bevestiging-indiening.html").render(waarden("Jan en Piet"));
-        assertThat(html1).doesNotContain("uitnodiging voor een videobelgesprek");
+    void render_toontVideogesprekAlleenBijGroteCeremonie() {
+        String klein = MailTemplate.laad("bevestiging-indiening.html").render(waarden("Jan en Piet"));
+        assertThat(klein).doesNotContain("uitnodiging voor een videobelgesprek");
 
-        var waarden = waarden("Jan en Piet");
-        waarden.replace("isGroot", "ja");
+        Map<String, Object> waarden = waarden("Jan en Piet");
+        waarden.put("isGroot", true);
+        String groot = MailTemplate.laad("bevestiging-indiening.html").render(waarden);
+        assertThat(groot).contains("uitnodiging voor een videobelgesprek");
+    }
+
+    @Test
+    void render_noemtDeBetalingAlleenAlsErIsBetaald() {
+        String gratis = MailTemplate.laad("bevestiging-indiening.html").render(waarden("Jan en Piet"));
+        assertThat(gratis).contains("Uw keuzes zijn vastgelegd.").doesNotContain("betaling");
+
+        Map<String, Object> waarden = waarden("Jan en Piet");
+        waarden.put("betaald", true);
+        String betaald = MailTemplate.laad("bevestiging-indiening.html").render(waarden);
+        assertThat(betaald).contains("Uw keuzes zijn vastgelegd en uw betaling is ontvangen.");
+    }
+
+    @Test
+    void render_zonderGemeentelijkeInstellingen_laatDieTekstWeg() {
+        String html = MailTemplate.laad("bevestiging-indiening.html").render(waarden("Jan en Piet"));
+
+        assertThat(html)
+                .doesNotContain("Is er iets veranderd?")
+                .contains("van de getuigen door.")
+                .doesNotContain("Hebt u vragen?")
+                .contains("U kunt niet antwoorden op deze e-mail.");
+    }
+
+    @Test
+    void render_metGemeentelijkeInstellingen_noemtPaginasEnContact() {
+        Map<String, Object> waarden = waarden("Jan en Piet");
+        waarden.put("wijzigenUrl", "https://example.org/wijzigen");
+        waarden.put("wijzigenVoorwaarden", "Aanpassen kan 3 dagen gratis.");
+        waarden.put("getuigenUrl", "https://example.org/getuigen");
+        waarden.put("telefoonnummer", "14 000");
+        waarden.put("antwoordAdres", "info@example.org");
+        waarden.put("heeftContact", true);
+
         String html = MailTemplate.laad("bevestiging-indiening.html").render(waarden);
-        assertThat(html).contains("uitnodiging voor een videobelgesprek");
+
+        assertThat(html)
+                .contains("Is er iets veranderd?", "Aanpassen kan 3 dagen gratis.",
+                        "Aanpassen of annuleren doet u via https://example.org/wijzigen")
+                .contains("door via https://example.org/getuigen.")
+                .contains("Hebt u vragen?", "Bel 14 000.", "Mail naar info@example.org.");
+    }
+
+    @Test
+    void render_zetElkeRegelVanDeOndertekeningOpEenEigenRegel() {
+        Map<String, Object> waarden = waarden("Jan en Piet");
+        waarden.put("ondertekening", List.of(Map.of("regel", "Afdeling Burgerzaken"), Map.of("regel", "Gemeente Voorbeeldstad")));
+
+        String html = MailTemplate.laad("bevestiging-indiening.html").render(waarden);
+
+        assertThat(html).contains("Met vriendelijke groet,<br>Afdeling Burgerzaken<br>Gemeente Voorbeeldstad</p>");
     }
 
     @Test
@@ -104,7 +155,7 @@ class MailTemplateTest {
         Map<String, Object> waarden = new HashMap<>();
         waarden.put("aanhef", aanhef);
         waarden.put("registratieType", "Huwelijk");
-        waarden.put("registratieType_tekst", "trouwen");
+        waarden.put("registratieTypeTekst", "trouwen");
         waarden.put("huwelijkstype", "Gratis");
         waarden.put("taal", "Nederlands");
         waarden.put("aantalBezoekers", "0");
@@ -116,9 +167,15 @@ class MailTemplateTest {
         waarden.put("getuigen", List.of(Map.of("naam", "Kwik"), Map.of("naam", "Kwek")));
         waarden.put("extras", List.of());
         waarden.put("totaalPrijs", "€ 100,00");
-        waarden.put("isGroot", null);
-        waarden.put("antwoordNaam", "Gemeente Rotterdam");
-        waarden.put("antwoordAdres", "noreply@rotterdam.nl");
+        waarden.put("betaald", false);
+        waarden.put("isGroot", false);
+        waarden.put("wijzigenUrl", null);
+        waarden.put("wijzigenVoorwaarden", null);
+        waarden.put("getuigenUrl", null);
+        waarden.put("telefoonnummer", null);
+        waarden.put("antwoordAdres", null);
+        waarden.put("heeftContact", false);
+        waarden.put("ondertekening", List.of(Map.of("regel", "Gemeente Voorbeeldstad")));
         return waarden;
     }
 }
