@@ -5,6 +5,7 @@ import nl.rotterdam.verbonden.core.features.location_administration.application.
 import nl.rotterdam.verbonden.core.features.location_administration.domain.ChangeLocatieDto;
 import nl.rotterdam.verbonden.core.features.location_administration.domain.ListBeschikbaarheidDto;
 import nl.rotterdam.verbonden.core.features.location_administration.domain.ListNietBeschikbareDagDto;
+import nl.rotterdam.verbonden.core.features.location_administration.domain.VrijeLocatieBestaatAlException;
 import nl.rotterdam.verbonden.core.identity.Roles;
 import nl.rotterdam.nl_design_system.wicket.components.button.RdButton;
 import nl.rotterdam.nl_design_system.wicket.components.form_field_textarea.RdFormFieldTextArea;
@@ -378,17 +379,21 @@ public class LocationUpdatePage extends AdministrationBasePage {
         @Override
         protected void onSubmit() {
             LocatieFormDto f = getModelObject();
-            locationAdministrationService.update(new ChangeLocatieDto(
-                    locatieId,
-                    f.getNaam(),
-                    f.getFotoUrl(),
-                    f.getOmschrijving(),
-                    f.getDetailUrl(),
-                    f.isVrijeLocatie()
-            ));
-            PageParameters params = new PageParameters();
-            params.add("id", locatieId);
-            setResponsePage(LocationUpdatePage.class, params);
+            try {
+                locationAdministrationService.update(new ChangeLocatieDto(
+                        locatieId,
+                        f.getNaam(),
+                        f.getFotoUrl(),
+                        f.getOmschrijving(),
+                        f.getDetailUrl(),
+                        f.isVrijeLocatie()
+                ));
+                PageParameters params = new PageParameters();
+                params.add("id", locatieId);
+                setResponsePage(LocationUpdatePage.class, params);
+            } catch (VrijeLocatieBestaatAlException e) {
+                error(getString("locatie.beheer.vrije.locatie.bestaat.al"));
+            }
         }
     }
 }

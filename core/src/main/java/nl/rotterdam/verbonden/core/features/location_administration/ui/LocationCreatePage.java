@@ -3,6 +3,7 @@ package nl.rotterdam.verbonden.core.features.location_administration.ui;
 import nl.rotterdam.verbonden.core.administration_common.AdministrationBasePage;
 import nl.rotterdam.verbonden.core.features.location_administration.application.LocationAdministrationService;
 import nl.rotterdam.verbonden.core.features.location_administration.domain.CreateLocatieDto;
+import nl.rotterdam.verbonden.core.features.location_administration.domain.VrijeLocatieBestaatAlException;
 import nl.rotterdam.verbonden.core.identity.Roles;
 import nl.rotterdam.nl_design_system.wicket.components.button.RdButton;
 import nl.rotterdam.nl_design_system.wicket.components.form_field_textarea.RdFormFieldTextArea;
@@ -69,14 +70,18 @@ public class LocationCreatePage extends AdministrationBasePage {
         @Override
         protected void onSubmit() {
             LocatieFormDto f = getModelObject();
-            locationAdministrationService.create(new CreateLocatieDto(
-                    f.getNaam(),
-                    f.getFotoUrl(),
-                    f.getOmschrijving(),
-                    f.getDetailUrl(),
-                    f.isVrijeLocatie()
-            ));
-            setResponsePage(LocationAdministrationPage.class);
+            try {
+                locationAdministrationService.create(new CreateLocatieDto(
+                        f.getNaam(),
+                        f.getFotoUrl(),
+                        f.getOmschrijving(),
+                        f.getDetailUrl(),
+                        f.isVrijeLocatie()
+                ));
+                setResponsePage(LocationAdministrationPage.class);
+            } catch (VrijeLocatieBestaatAlException e) {
+                error(getString("locatie.beheer.vrije.locatie.bestaat.al"));
+            }
         }
     }
 }
