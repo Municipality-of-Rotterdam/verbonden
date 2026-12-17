@@ -8,6 +8,7 @@ import nl.rotterdam.verbonden.core.features.babs_administration.ui.BabsAdministr
 import nl.rotterdam.verbonden.core.features.babs_administration.ui.BabsCreatePage;
 import nl.rotterdam.verbonden.core.features.betaling_administration.ui.BetalingAdministrationPage;
 import nl.rotterdam.verbonden.core.features.dossier_administration.ui.DossierAdministrationPage;
+import nl.rotterdam.verbonden.core.features.dossier_administration.ui.DossierMailCreatePage;
 import nl.rotterdam.verbonden.core.features.dossier_import.ui.DossierImportPage;
 import nl.rotterdam.verbonden.core.features.location_administration.ui.LocationAdministrationPage;
 import nl.rotterdam.verbonden.core.features.marriage_type_administration.ui.MarriageTypeAdministrationPage;
@@ -91,7 +92,7 @@ class AdministrationAutorisatieTest extends BaseWicketTest {
 
     /**
      * De startpagina is voor iedere rol; het beheer van stamgegevens en het importeren van dossiers alleen voor BEHEER
-     * en SUPERUSER; alle andere beheerpagina's voor iedere rol behalve BABS.
+     * en SUPERUSER; e-mail opstellen alleen voor medewerkers, keyusers en functioneel beheer.
      */
     @ParameterizedTest(name = "{0} met rol {1}")
     @MethodSource("paginaEnRol")
@@ -273,6 +274,9 @@ class AdministrationAutorisatieTest extends BaseWicketTest {
         }
         if (pagina == TrouwlijstAdministrationPage.class) {
             return rol.equals(Roles.BEHEER) || rol.equals(Roles.SUPERUSER) || rol.equals(Roles.PLANNER);
+        }
+        if (pagina == DossierMailCreatePage.class) {
+            return Set.of(Roles.MEDEWERKER, Roles.KEYUSER, Roles.BEHEER, Roles.SUPERUSER).contains(rol);
         }
         return !rol.equals(Roles.BABS);
     }

@@ -1,0 +1,11 @@
+.dossier-mail-create-form > div {
+    inline-size: 100%;
+}
+
+.dossier-mail-create-form input[type="text"],
+.dossier-mail-create-form textarea {
+    display: block;
+    inline-size: 100% !important;
+    max-inline-size: 100%;
+    box-sizing: border-box;
+}
