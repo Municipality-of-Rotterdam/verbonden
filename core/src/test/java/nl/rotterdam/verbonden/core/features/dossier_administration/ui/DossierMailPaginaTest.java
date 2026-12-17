@@ -11,6 +11,8 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.application.Marriage
 import nl.rotterdam.verbonden.core.identity.Roles;
 import nl.rotterdam.verbonden.core.integration_test.BaseWicketTest;
 import nl.rotterdam.verbonden.core.integration_test.CompleetDossierTestData;
+import org.apache.wicket.Page;
+import org.apache.wicket.ajax.AbstractAjaxTimerBehavior;
 import org.junit.jupiter.api.Test;
 import org.apache.wicket.util.tester.FormTester;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -270,6 +272,41 @@ class DossierMailPaginaTest extends BaseWicketTest {
                 .contains("Verzonden", "Geslaagd")
                 .doesNotContain("Er is nog geen poging gedaan");
         assertPaginaSerialiseerbaar();
+    }
+
+    @Test
+    void mailPagina_ververstDeVerzendingTotDeMailVerstuurdIs_zonderExtraInzage() {
+        UUID dossierId = maakIngediendDossier();
+        ListDossierMailDto mail = dossierAdministrationService.findMails(dossierId).getFirst();
+        tester.startPage(DossierMailDetailPage.class, DossierMailDetailPage.parametersVoor(dossierId, mail.id()));
+        Page pagina = tester.getLastRenderedPage();
+        AbstractAjaxTimerBehavior timer = pagina.getBehaviors(AbstractAjaxTimerBehavior.class).getFirst();
+        assertThat(timer.isStopped()).isFalse();
+        assertThat(tester.getLastResponseAsString()).contains("Wicket.Timer");
+
+        dossierMailService.verwerkOpenstaandeMails();
+        tester.executeBehavior(timer);
+
+        assertThat(tester.getLastResponseAsString())
+                .contains("Verzonden", "Geslaagd")
+                .doesNotContain("Er is nog geen poging gedaan");
+        assertThat(timer.isStopped()).isTrue();
+        assertThat(dossierInzageRepository.findByDossierUuidAndActie(dossierId, InzageActie.EMAIL_BEKEKEN))
+                .hasSize(1);
+    }
+
+    @Test
+    void mailPagina_ververstNietAlsDeMailAlVerstuurdIs() {
+        UUID dossierId = maakIngediendDossier();
+        ListDossierMailDto mail = dossierAdministrationService.findMails(dossierId).getFirst();
+        dossierMailService.verwerkOpenstaandeMails();
+
+        tester.startPage(DossierMailDetailPage.class, DossierMailDetailPage.parametersVoor(dossierId, mail.id()));
+
+        Page pagina = tester.getLastRenderedPage();
+        assertThat(pagina.getBehaviors(AbstractAjaxTimerBehavior.class))
+                .allMatch(AbstractAjaxTimerBehavior::isStopped);
+        assertThat(tester.getLastResponseAsString()).doesNotContain("Wicket.Timer");
     }
 
     @Test
