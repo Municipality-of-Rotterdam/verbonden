@@ -3,6 +3,7 @@ package nl.rotterdam.verbonden.core.features.dossier_administration.ui;
 import nl.rotterdam.nl_design_system.wicket.components.button.RdButton;
 import nl.rotterdam.nl_design_system.wicket.components.form_field_text_input.RdFormFieldTextInput;
 import nl.rotterdam.verbonden.core.administration_common.RdFormFieldSelect;
+import nl.rotterdam.verbonden.core.domain.PersonFullName;
 import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
 import nl.rotterdam.verbonden.core.domain.Postcode;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ChangeGetuigeDto;
@@ -94,7 +95,8 @@ public class DossierGetuigenUpdatePage extends DossierBeheerBasePage {
                             new RdFormFieldTextInput<>("naam",
                                     LambdaModel.of(model, GetuigeFormDto::getNaam, GetuigeFormDto::setNaam),
                                     Model.of("Naam"),
-                                    Model.of("Voornaam en achternaam")),
+                                    Model.of("Voornaam en achternaam"))
+                                    .setModelType(PersonFullName.class),
                             new RdFormFieldTextInput<>("voornamen",
                                     LambdaModel.of(model, GetuigeFormDto::getVoornamen, GetuigeFormDto::setVoornamen),
                                     Model.of("Voornamen")),

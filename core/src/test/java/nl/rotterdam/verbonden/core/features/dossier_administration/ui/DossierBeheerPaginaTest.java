@@ -470,6 +470,37 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
     }
 
     @Test
+    void getuigenPagina_naamMetCijfers_slaatNietOp() {
+        UUID dossierId = testData.maakCompleetDossier();
+        tester.startPage(DossierGetuigenUpdatePage.class, DossierBeheerBasePage.parametersVoor(dossierId));
+
+        FormTester form = formTester("getuigenForm");
+        form.setValue(veld("getuigenForm", "naam"), "Kwik 2");
+        tester.addRequestHeader("sec-fetch-site", "same-origin");
+        form.submit(veld("getuigenForm", "opslaan"));
+
+        tester.assertErrorMessages(
+                "Gebruik minstens één letter, en verder alleen spaties, punten, apostroffen of streepjes.");
+        assertThat(dossierAdministrationService.findDetail(dossierId).getuigen())
+                .first()
+                .extracting(DetailGetuigeDto::naam)
+                .isEqualTo("Kwik van Willegenburgh");
+    }
+
+    @Test
+    void getuigenPagina_teKorteNaam_slaatNietOp() {
+        UUID dossierId = testData.maakCompleetDossier();
+        tester.startPage(DossierGetuigenUpdatePage.class, DossierBeheerBasePage.parametersVoor(dossierId));
+
+        FormTester form = formTester("getuigenForm");
+        form.setValue(veld("getuigenForm", "naam"), "K");
+        tester.addRequestHeader("sec-fetch-site", "same-origin");
+        form.submit(veld("getuigenForm", "opslaan"));
+
+        tester.assertErrorMessages("Naam is korter dan 2 tekens");
+    }
+
+    @Test
     void getuigenPagina_inNederlandMetBuitenlandsePostcode_slaatNietOp() {
         UUID dossierId = testData.maakCompleetDossier();
         tester.startPage(DossierGetuigenUpdatePage.class, DossierBeheerBasePage.parametersVoor(dossierId));
