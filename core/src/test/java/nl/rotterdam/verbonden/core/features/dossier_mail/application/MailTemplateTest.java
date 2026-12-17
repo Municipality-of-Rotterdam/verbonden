@@ -39,7 +39,18 @@ class MailTemplateTest {
     void render_toontGekozenNaamAlleenAlsErEenIs() {
         String html = MailTemplate.laad("bevestiging-indiening.html").render(waarden("Jan en Piet"));
 
-        assertThat(html).contains("<li>Jan<br>Gekozen naam: Jan Jansen</li>").contains("<li>Piet</li>");
+        assertThat(html).contains("<li>Jan<br>Achternaam na de ceremonie: Jan Jansen</li>").contains("<li>Piet</li>");
+    }
+
+    @Test
+    void render_toontbulletAlleenBijGroot() {
+        String html1 = MailTemplate.laad("bevestiging-indiening.html").render(waarden("Jan en Piet"));
+        assertThat(html1).doesNotContain("uitnodiging voor een videobelgesprek");
+
+        var waarden = waarden("Jan en Piet");
+        waarden.replace("isGroot", "ja");
+        String html = MailTemplate.laad("bevestiging-indiening.html").render(waarden);
+        assertThat(html).contains("uitnodiging voor een videobelgesprek");
     }
 
     @Test
@@ -93,7 +104,8 @@ class MailTemplateTest {
         Map<String, Object> waarden = new HashMap<>();
         waarden.put("aanhef", aanhef);
         waarden.put("registratieType", "Huwelijk");
-        waarden.put("huwelijkstype", "Klein");
+        waarden.put("registratieType_tekst", "trouwen");
+        waarden.put("huwelijkstype", "Gratis");
         waarden.put("taal", "Nederlands");
         waarden.put("aantalBezoekers", "0");
         waarden.put("locatiePrijs", "€ 100,00");
@@ -104,6 +116,9 @@ class MailTemplateTest {
         waarden.put("getuigen", List.of(Map.of("naam", "Kwik"), Map.of("naam", "Kwek")));
         waarden.put("extras", List.of());
         waarden.put("totaalPrijs", "€ 100,00");
+        waarden.put("isGroot", null);
+        waarden.put("antwoordNaam", "Gemeente Rotterdam");
+        waarden.put("antwoordAdres", "noreply@rotterdam.nl");
         return waarden;
     }
 }

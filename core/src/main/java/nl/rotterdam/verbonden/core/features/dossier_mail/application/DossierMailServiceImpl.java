@@ -18,10 +18,7 @@ import nl.rotterdam.verbonden.core.features.dossier_mail.domain.HandmatigeMailBi
 import nl.rotterdam.verbonden.core.features.dossier_mail.domain.HandmatigeMailInstellingenDto;
 import nl.rotterdam.verbonden.core.features.dossier_mail.repository.DossierMailRepository;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
-import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierSamenvattingDto;
-import nl.rotterdam.verbonden.core.features.marriage_intake.domain.GetuigeDto;
-import nl.rotterdam.verbonden.core.features.marriage_intake.domain.PartnerGegevensDto;
-import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SidebarExtraItemDto;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.*;
 import nl.rotterdam.verbonden.core.features.marriage_intake.repository.DossierRepository;
 import nl.rotterdam.verbonden.core.persistence.DossierMailBijlageEntity;
 import nl.rotterdam.verbonden.core.persistence.DossierMailEntity;
@@ -440,7 +437,7 @@ class DossierMailServiceImpl implements DossierMailService {
         }
     }
 
-    private static Map<String, Object> bevestigingWaarden(DossierSamenvattingDto dossier,
+    private Map<String, Object> bevestigingWaarden(DossierSamenvattingDto dossier,
                                                           List<PartnerGegevensDto> partners,
                                                           List<GetuigeDto> getuigen) {
         List<Map<String, Object>> partnerNamen = partners.stream()
@@ -468,6 +465,7 @@ class DossierMailServiceImpl implements DossierMailService {
                 .collect(Collectors.collectingAndThen(Collectors.joining(" en "),
                         aanhef -> aanhef.isBlank() ? "aanvrager" : aanhef)));
         waarden.put("registratieType", dossier.registratieType().getLabel());
+        waarden.put("registratieType_tekst", dossier.registratieType()== RegistratieType.HUWELIJK ? "trouwen" : "een partnerschapsregistratie aan" );
         waarden.put("huwelijkstype", dossier.huwelijkstypeTitel());
         waarden.put("taal", dossier.taal() != null ? dossier.taal().getLabel() : null);
         waarden.put("aantalBezoekers", dossier.aantalBezoekers() != null ? String.valueOf(dossier.aantalBezoekers()) : null);
@@ -479,6 +477,9 @@ class DossierMailServiceImpl implements DossierMailService {
         waarden.put("getuigen", getuigen.stream().map(g -> Map.<String, Object>of("naam", g.naam() == null ? "" : g.naam())).toList());
         waarden.put("extras", extras);
         waarden.put("totaalPrijs", dossier.totalPrijs() != null ? dossier.totalPrijs().format() : null);
+        waarden.put("isGroot", dossier.ceremonieSoort()==CeremonieSoort.GROOT ? "ja" : null);
+        waarden.put("antwoordNaam", mailConfig.getOndertekening());
+        waarden.put("antwoordAdres", mailConfig.getAntwoordAdres());
         return waarden;
     }
 
