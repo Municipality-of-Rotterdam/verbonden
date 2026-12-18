@@ -2,6 +2,7 @@ package nl.rotterdam.verbonden.core.features.dossier_administration.application;
 
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.AanmaakKanaal;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierOverzichtDto;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.AfspraakInVerledenException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.BetaalmutatieNietMogelijkException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateBetaalmutatieDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.BaliebetalingNietMogelijkException;
@@ -85,14 +86,16 @@ public interface DossierAdministrationService {
     void keurVrijeTrouwlocatieGoed(UUID dossierId);
 
     /**
-     * De tijden waarop het huwelijk van dit dossier op {@code datum} nog kan plaatsvinden.
+     * De tijden waarop het huwelijk van dit dossier op {@code datum} nog kan plaatsvinden; leeg voor een datum vóór
+     * vandaag. Vandaag telt mee, ook de tijden die al voorbij zijn.
      */
     List<LocalTime> findBeschikbareTijden(UUID dossierId, LocalDate datum);
 
     /**
      * Verzet het huwelijk naar een vrij tijdslot. Wordt het daardoor duurder, dan komt het verschil in een
-     * betaalmutatie.
+     * betaalmutatie. Vandaag mag, ook een tijd die al voorbij is.
      *
+     * @throws AfspraakInVerledenException wanneer {@code datum} vóór vandaag ligt
      * @throws IllegalStateException wanneer het tijdslot niet (meer) vrij is
      */
     void updateAfspraak(UUID dossierId, LocalDate datum, LocalTime startTijd);
