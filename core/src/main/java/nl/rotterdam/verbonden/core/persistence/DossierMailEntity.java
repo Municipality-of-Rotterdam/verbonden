@@ -35,6 +35,9 @@ public class DossierMailEntity {
     @Column(name = "afzender", nullable = false, updatable = false)
     private String afzender;
 
+    @Column(name = "medewerker", updatable = false)
+    private String medewerker;
+
     /** Het e-mailadres van de ontvanger; {@code null} als er niemand was om de e-mail naar te sturen. */
     @Column(name = "ontvanger", updatable = false, length = 320)
     private String ontvanger;
@@ -59,19 +62,34 @@ public class DossierMailEntity {
     @OrderBy("volgnummer ASC")
     private List<DossierMailPogingEntity> pogingen = new ArrayList<>();
 
+    @ManyToMany(cascade = CascadeType.PERSIST)
+    @JoinTable(name = "dossier_mail_bijlage_koppelingen",
+            joinColumns = @JoinColumn(name = "mail_id"),
+            inverseJoinColumns = @JoinColumn(name = "bijlage_id"))
+    @OrderBy("id ASC")
+    private List<DossierMailBijlageEntity> bijlagen = new ArrayList<>();
+
     protected DossierMailEntity() {
     }
 
     public DossierMailEntity(HuwelijksDossierEntity dossier, DossierMailType type, String afzender,
                              String ontvanger, String onderwerp, String inhoud, LocalDateTime aangemaaktOp) {
+        this(dossier, type, afzender, ontvanger, onderwerp, inhoud, aangemaaktOp, null, List.of());
+    }
+
+    public DossierMailEntity(HuwelijksDossierEntity dossier, DossierMailType type, String afzender,
+                             String ontvanger, String onderwerp, String inhoud, LocalDateTime aangemaaktOp,
+                             String medewerker, List<DossierMailBijlageEntity> bijlagen) {
         this.dossier = dossier;
         this.type = type;
         this.afzender = afzender;
+        this.medewerker = medewerker;
         this.ontvanger = ontvanger;
         this.onderwerp = onderwerp;
         this.inhoud = inhoud;
         this.aangemaaktOp = aangemaaktOp;
         this.volgendePogingOp = aangemaaktOp;
+        this.bijlagen = new ArrayList<>(bijlagen);
     }
 
     /**
@@ -91,6 +109,18 @@ public class DossierMailEntity {
 
     public String getAfzender() {
         return afzender;
+    }
+
+    public String getMedewerker() {
+        return medewerker;
+    }
+
+    public HuwelijksDossierEntity getDossier() {
+        return dossier;
+    }
+
+    public List<DossierMailBijlageEntity> getBijlagen() {
+        return bijlagen;
     }
 
     public String getOntvanger() {

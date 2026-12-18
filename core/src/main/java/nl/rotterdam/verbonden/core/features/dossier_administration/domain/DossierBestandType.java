@@ -4,9 +4,11 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Predicate;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
@@ -70,11 +72,28 @@ public enum DossierBestandType {
                 .findFirst();
     }
 
+    /** Alle soorten bestanden die een medewerker mag toevoegen. */
+    public static Set<DossierBestandType> alleTypes() {
+        return EnumSet.allOf(DossierBestandType.class);
+    }
+
     /**
      * Alle toegestane extensies, voor in een melding of het {@code accept}-attribuut van een uploadveld.
      */
     public static List<String> alleExtensies() {
         return Arrays.stream(values())
+                .flatMap(type -> type.extensies.stream())
+                .toList();
+    }
+
+    /** De types die een betaalbewijs mag hebben: een pdf of een afbeelding (scan, foto of schermafdruk). */
+    public static final Set<DossierBestandType> BETAALBEWIJS = EnumSet.of(PDF, JPEG, PNG, GIF, WEBP, TIFF, HEIC);
+
+    /**
+     * De extensies van de gegeven types, voor in een melding of het {@code accept}-attribuut van een uploadveld.
+     */
+    public static List<String> extensies(Set<DossierBestandType> types) {
+        return types.stream()
                 .flatMap(type -> type.extensies.stream())
                 .toList();
     }

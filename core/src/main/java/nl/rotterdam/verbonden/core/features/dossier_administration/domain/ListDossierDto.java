@@ -11,6 +11,7 @@ import java.util.UUID;
 
 public record ListDossierDto(
         UUID dossierId,
+        String dossiernummer,
         String naamPartner1,
         String naamPartner2,
         RegistratieType registratieType,
@@ -18,6 +19,7 @@ public record ListDossierDto(
         AanmaakKanaal kanaal,
         LocalDateTime aangemaaktOp,
         DossierStatus status,
-        LocalDateTime ingediendOp
+        LocalDateTime ingediendOp,
+        String behandelaar
 ) implements Serializable {
 }

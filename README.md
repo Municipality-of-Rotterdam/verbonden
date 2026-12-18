@@ -86,6 +86,19 @@ partner krijgt een eigen e-mail. E-mails worden met inhoud, ontvanger en elke ve
 vastgelegd en zijn in het dossierbeheer te bekijken. De HTML-templates staan in
 `core/src/main/resources/mail-templates`.
 
+Medewerkers met de rol medewerker, beheer, superuser of keyuser kunnen op het tabblad Communicatie
+ook zelf een e-mail aan de partners opstellen. Alleen de partners ontvangen die e-mail. Het bericht komt
+in dezelfde verzendwachtrij; de verzendstatus en de medewerker zijn in het dossier te zien. De ondertekening,
+het antwoordadres en de grootte die bijlagen samen mogen hebben (standaard 15 MB) stelt u in met
+`verbonden.mail.ondertekening`, `verbonden.mail.antwoord-adres` en `verbonden.mail.max-bijlagen-grootte`
+(zie `MailConfig`).
+
+De bevestigingsmail na het indienen noemt de pagina om keuzes aan te passen of te annuleren
+(`verbonden.mail.wijzigen-url`, met de voorwaarden uit `verbonden.mail.wijzigen-voorwaarden`), de pagina voor de
+gegevens van de getuigen (`verbonden.mail.getuigen-url`) en het telefoonnummer voor vragen
+(`verbonden.mail.telefoonnummer`). Deze instellingen zijn verplicht: ontbreekt er een, dan start de applicatie niet
+en noemt de foutmelding welke instellingen ontbreken.
+
 Stop de database later met:
 
 ```bash
@@ -110,7 +123,7 @@ Installeer eerst de modules (o.a. `core`) in je lokale Maven-repository, en star
 Doe de eerste stap opnieuw na wijzigingen in `core` of `remote-local`; `spring-boot:run` gebruikt de geïnstalleerde
 versie van die modules. (Met `-am` probeert Maven ook de parent-module te starten, en dat mislukt.)
 
-De applicatie is daarna bereikbaar op <http://localhost:8080>.
+De applicatie draait onder het context path `/verbonden` en is daarna bereikbaar op <http://localhost:8080/verbonden/>.
 
 Draait er al een instantie op poort 8080, start dan een tweede op een andere poort:
 
@@ -120,7 +133,7 @@ Draait er al een instantie op poort 8080, start dan een tweede op een andere poo
 
 ### 3. Beheerderssectie
 
-De beheerpagina's zijn bereikbaar via <http://localhost:8080/beheer>.
+De beheerpagina's zijn bereikbaar via <http://localhost:8080/verbonden/beheer>.
 Je wordt doorgestuurd naar het inlogscherm.
 
 Standaard inloggegevens voor lokaal gebruik (geconfigureerd in `application.properties`):
@@ -141,31 +154,22 @@ beheer.gebruikers=beheerder:rotterdam
 
 ### 4. Burgerpagina's
 
-Open <http://localhost:8080/> zonder in te loggen. Je komt dan op de mock-DigiD-pagina (`/inloggen`, uit
+Open <http://localhost:8080/verbonden/> zonder in te loggen. Je komt dan op de mock-DigiD-pagina (`/verbonden/inloggen`, uit
 `remote-local`). Kies daar een testpersoon om als burger in te loggen.
 
 Je bent steeds als één gebruiker ingelogd. Na inloggen als beheerder geeft een burgerpagina 403 (en
-andersom). Wissel van gebruiker door eerst uit te loggen via `/uitloggen` (burger) of `/logout` (beheer).
+andersom). Wissel van gebruiker door eerst uit te loggen via `/verbonden/uitloggen` (burger) of `/verbonden/logout` (beheer).
 
 ### Uitloggen
 
 De Uitloggen-links op beheer- en burgerpagina's zijn verplicht in te stellen; `core` heeft
 geen standaardwaarde, zodat een applicatie die ze vergeet niet opstart. Lokaal wijzen ze naar
-de logout-endpoints van Spring Security. In productie kan dit een URL zijn die de infra
+de logout-endpoints van Spring Security. Het zijn absolute paden, dus inclusief het context path. In productie kan dit een URL zijn die de infra
 afvangt, bijvoorbeeld om ook bij de OIDC-provider uit te loggen.
 
 ```properties
-verbonden.logout.beheer-url=/logout
-verbonden.logout.burger-url=/uitloggen
-```
-
-### Mijn Loket
-
-De breadcrumb op burgerpagina's begint met een link naar Mijn Loket. Standaard is dat
-`/mijnloket`; met een volledige URL kan Mijn Loket ook op een andere host staan.
-
-```properties
-verbonden.mijn-loket-url=https://loket.amsterdam.nl/jouwloket
+verbonden.logout.beheer-url=/verbonden/logout
+verbonden.logout.burger-url=/verbonden/uitloggen
 ```
 
 ## Bouwen en testen

@@ -2,6 +2,7 @@ package nl.rotterdam.verbonden.app_local;
 
 import io.zonky.test.db.AutoConfigureEmbeddedDatabase;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.ActiveProfiles;
@@ -26,6 +27,9 @@ class VerbondenApplicationTests {
     @LocalServerPort
     private int port;
 
+    @Value("${server.servlet.context-path:}")
+    private String contextPath;
+
     @Test
     void contextLoads() {
     }
@@ -33,7 +37,7 @@ class VerbondenApplicationTests {
     @Test
     void sessionCookieIsSecureAndHttpOnly() throws Exception {
         HttpRequest request = HttpRequest.newBuilder(
-                        URI.create("http://localhost:" + port + "/mijn-dag/" + UUID.randomUUID()))
+                        URI.create("http://localhost:" + port + contextPath + "/mijn-dag/" + UUID.randomUUID()))
                 .build();
         HttpResponse<Void> response = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build()
                 .send(request, HttpResponse.BodyHandlers.discarding());

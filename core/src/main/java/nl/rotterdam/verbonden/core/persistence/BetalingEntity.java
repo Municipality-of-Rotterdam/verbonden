@@ -3,13 +3,15 @@ package nl.rotterdam.verbonden.core.persistence;
 import jakarta.persistence.*;
 import nl.rotterdam.verbonden.core.domain.Bedrag;
 import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BetaalWijze;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BetalingStatus;
 import nl.rotterdam.verbonden.core.online_betalen.BetaalSoort;
 
 import java.time.LocalDateTime;
 
 /**
- * Eén online betaalpoging voor een dossier.
+ * Eén betaalpoging voor een dossier: online bij de betaalprovider, of een betaling aan de balie die een medewerker
+ * heeft vastgelegd.
  */
 @Entity
 @Table(name = "betalingen")
@@ -32,7 +34,12 @@ public class BetalingEntity {
     @JoinColumn(name = "betaalmutatie_id", updatable = false)
     private BetaalmutatieEntity betaalmutatie;
 
-    @Column(name = "betalingskenmerk", nullable = false, unique = true, updatable = false)
+    @Enumerated(EnumType.STRING)
+    @Column(name = "wijze", nullable = false, updatable = false)
+    private BetaalWijze wijze;
+
+    /** Alleen online; een betaling aan de balie heeft geen kenmerk. */
+    @Column(name = "betalingskenmerk", unique = true, updatable = false)
     private String betalingskenmerk;
 
     @Convert(converter = BedragAttributeConverter.class)
@@ -40,8 +47,17 @@ public class BetalingEntity {
     private Bedrag bedrag;
 
     @Convert(converter = BurgerServiceNummerAttributeConverter.class)
-    @Column(name = "betaler_bsn", length = 10, nullable = false, updatable = false)
+    @Column(name = "betaler_bsn", length = 10, updatable = false)
     private BurgerServiceNummer betalerBsn;
+
+    /** De medewerker die de betaling aan de balie vastlegde; alleen bij {@link BetaalWijze#BALIE}. */
+    @Column(name = "vastgelegd_door", updatable = false)
+    private String vastgelegdDoor;
+
+    /** Het betaalbewijs van een betaling aan de balie; alleen bij {@link BetaalWijze#BALIE}. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "betaalbewijs_id", updatable = false)
+    private DossierBestandEntity betaalbewijs;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
@@ -67,11 +83,29 @@ public class BetalingEntity {
                    Bedrag bedrag, BurgerServiceNummer betalerBsn, LocalDateTime gestartOp) {
         this.dossier = dossier;
         this.soort = betaalmutatie == null ? BetaalSoort.REGISTRATIE : BetaalSoort.MUTATIE;
+        this.wijze = BetaalWijze.ONLINE;
         this.betaalmutatie = betaalmutatie;
         this.betalingskenmerk = betalingskenmerk;
         this.bedrag = bedrag;
         this.betalerBsn = betalerBsn;
         this.gestartOp = gestartOp;
+    }
+
+    /**
+     * Een betaling aan de balie. Het geld is al binnen, dus de betaling is meteen gelukt.
+     */
+    BetalingEntity(HuwelijksDossierEntity dossier, BetaalmutatieEntity betaalmutatie, Bedrag bedrag,
+                   String vastgelegdDoor, DossierBestandEntity betaalbewijs, LocalDateTime vastgelegdOp) {
+        this.dossier = dossier;
+        this.soort = betaalmutatie == null ? BetaalSoort.REGISTRATIE : BetaalSoort.MUTATIE;
+        this.wijze = BetaalWijze.BALIE;
+        this.betaalmutatie = betaalmutatie;
+        this.bedrag = bedrag;
+        this.vastgelegdDoor = vastgelegdDoor;
+        this.betaalbewijs = betaalbewijs;
+        this.status = BetalingStatus.GELUKT;
+        this.gestartOp = vastgelegdOp;
+        this.afgerondOp = vastgelegdOp;
     }
 
     /**

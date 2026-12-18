@@ -1,11 +1,12 @@
 package nl.rotterdam.verbonden.core.features.dossier_mail.domain;
 
 /**
- * Soort e-mail. Bij elk type hoort een template in {@code resources/mail-templates}.
+ * Soort e-mail.
  */
 public enum DossierMailType {
 
-    BEVESTIGING_INDIENING("Bevestiging indienen aanvraag");
+    BEVESTIGING_INDIENING("Bevestiging indienen aanvraag"),
+    HANDMATIG("Handmatig verstuurd");
 
     private final String label;
 

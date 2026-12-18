@@ -85,23 +85,25 @@ class TaalEnAantalBezoekersIntegrationTest {
     }
 
     @Test
-    void nieuwDossier_mistTaalEnAantalBezoekers() {
+    void nieuwKleinDossier_heeftStandaardVierBezoekersEnMistTaal() {
         UUID dossierId = maakDossier(CeremonieSoort.KLEIN);
 
         assertThat(marriageIntakeService.findByDossierId(dossierId).ontbrekendeOnderdelen())
-                .contains(OntbrekendOnderdeel.TAAL, OntbrekendOnderdeel.AANTAL_BEZOEKERS);
+                .contains(OntbrekendOnderdeel.TAAL)
+                .doesNotContain(OntbrekendOnderdeel.AANTAL_BEZOEKERS);
+        assertThat(marriageIntakeService.findByDossierId(dossierId).aantalBezoekers()).isEqualTo(4);
     }
 
     @Test
     void taalEnAantalBezoekers_wordenBijHetDossierOpgeslagen() {
-        UUID dossierId = maakDossier(CeremonieSoort.KLEIN);
+        UUID dossierId = maakDossier(CeremonieSoort.MIDDELGROOT);
 
         marriageIntakeService.slaTaalOp(dossierId, CeremonieTaal.FRANS);
-        marriageIntakeService.slaAantalBezoekersOp(dossierId, 5);
+        marriageIntakeService.slaAantalBezoekersOp(dossierId, 6);
 
         var dossier = marriageIntakeService.findByDossierId(dossierId);
         assertThat(dossier.taal()).isEqualTo(CeremonieTaal.FRANS);
-        assertThat(dossier.aantalBezoekers()).isEqualTo(5);
+        assertThat(dossier.aantalBezoekers()).isEqualTo(6);
         assertThat(dossier.ontbrekendeOnderdelen())
                 .doesNotContain(OntbrekendOnderdeel.TAAL, OntbrekendOnderdeel.AANTAL_BEZOEKERS);
     }
@@ -112,12 +114,12 @@ class TaalEnAantalBezoekersIntegrationTest {
             "KLEIN, 4, true",
             "KLEIN, 8, true",
             "KLEIN, 9, false",
-            "MIDDELGROOT, 5, false",
-            "MIDDELGROOT, 6, true",
+            "MIDDELGROOT, 3, false",
+            "MIDDELGROOT, 4, true",
             "MIDDELGROOT, 16, true",
             "MIDDELGROOT, 17, false",
-            "GROOT, 5, false",
-            "GROOT, 6, true",
+            "GROOT, 3, false",
+            "GROOT, 4, true",
             "GROOT, 100, true",
             "GROOT, 101, false",
             "GROOT, -1, false"})
@@ -126,7 +128,8 @@ class TaalEnAantalBezoekersIntegrationTest {
 
         if (toegestaan) {
             marriageIntakeService.slaAantalBezoekersOp(dossierId, aantal);
-            assertThat(marriageIntakeService.findByDossierId(dossierId).aantalBezoekers()).isEqualTo(aantal);
+            assertThat(marriageIntakeService.findByDossierId(dossierId).aantalBezoekers())
+                    .isEqualTo(soort == CeremonieSoort.KLEIN ? 4 : aantal);
         } else {
             assertThatThrownBy(() -> marriageIntakeService.slaAantalBezoekersOp(dossierId, aantal))
                     .isInstanceOf(IllegalArgumentException.class);
@@ -141,7 +144,25 @@ class TaalEnAantalBezoekersIntegrationTest {
         marriageIntakeService.updateIntake(dossierId,
                 new ChangeIntakeDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), null));
 
-        assertThat(marriageIntakeService.findByDossierId(dossierId).aantalBezoekers()).isNull();
+        assertThat(marriageIntakeService.findByDossierId(dossierId).aantalBezoekers()).isEqualTo(4);
+    }
+
+    @Test
+    void kleineCeremonie_volgtTolkkeuzeOokNaWisselenVanCeremonie() {
+        UUID dossierId = maakDossier(CeremonieSoort.MIDDELGROOT);
+        marriageIntakeService.slaTaalOp(dossierId, CeremonieTaal.ANDERS);
+        marriageIntakeService.slaAantalBezoekersOp(dossierId, 8);
+
+        marriageIntakeService.updateIntake(dossierId,
+                new ChangeIntakeDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN), null));
+        assertThat(marriageIntakeService.findByDossierId(dossierId).aantalBezoekers()).isEqualTo(5);
+
+        marriageIntakeService.slaTaalOp(dossierId, CeremonieTaal.NEDERLANDS);
+        assertThat(marriageIntakeService.findByDossierId(dossierId).aantalBezoekers()).isEqualTo(4);
+        marriageIntakeService.slaTaalOp(dossierId, CeremonieTaal.ANDERS);
+        assertThat(marriageIntakeService.findByDossierId(dossierId).aantalBezoekers()).isEqualTo(5);
+        marriageIntakeService.slaAantalBezoekersOp(dossierId, 8);
+        assertThat(marriageIntakeService.findByDossierId(dossierId).aantalBezoekers()).isEqualTo(5);
     }
 
     @Test

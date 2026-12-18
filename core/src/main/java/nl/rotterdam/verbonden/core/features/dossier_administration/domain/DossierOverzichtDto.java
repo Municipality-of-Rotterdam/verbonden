@@ -11,6 +11,7 @@ import java.util.UUID;
  */
 public record DossierOverzichtDto(
         UUID dossierId,
+        String dossiernummer,
         LocalDateTime aangemaaktOp,
         LocalDateTime ingediendOp,
         DossierStatus status

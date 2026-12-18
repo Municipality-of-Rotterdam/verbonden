@@ -83,6 +83,7 @@ Geldt voor e-mail, betalen, notificaties en elke `@Scheduled`-verwerker.
 - Concrete value types (bijv. `PersonFullName`, `Telefoonnummer`, `Emailadres`, `BurgerServiceNummer`) staan **ook** in `nl.rotterdam.verbonden.core.domain`, samen met hun exceptions: ze zijn applicatiebreed en niet aan één feature gebonden. Alleen hun `AttributeConverter` (in `persistence`) en eventuele `IConverter` (in een `ui`-package) blijven bij de laag waar ze worden gebruikt.
 
 ## Teksten
+- Zet elke tekst die een gebruiker ziet, op burger- én beheerpagina's, in `core/src/main/java/nl/rotterdam/verbonden/core/WicketApplication.utf8.properties`: koppen, uitleg, knoppen, labels, foutmeldingen en validatiemeldingen. Verwijs ernaar met `<wicket:message key="...">` in de HTML of met `getString(...)`, `ResourceModel` of `StringResourceModel` in Java. Zet geen tekst vast in de HTML of in Java. Tekst die in de HTML tussen `<wicket:message>`-tags staat, is alleen voorbeeldtekst: bij het tonen vervangt Wicket die door de tekst uit het properties-bestand.
 - Schrijf teksten op burgerpagina's (o.a. `marriage_intake`, `burger_common`) op **taalniveau B1**, volgens de regels in `.claude/skills/taalniveau/SKILL.md`. Dit geldt voor alle tekst die een burger ziet: koppen, uitleg, knoppen, foutmeldingen en validatiemeldingen.
 - Spreek de burger aan met **u/uw**, ook als de tekst over beide partners gaat ("Plan uw dag", "U kunt", "Uw gegevens"). Gebruik nooit je/jij/jouw of jullie.
 - Controleer nieuwe of gewijzigde burgerteksten met die skill voordat je ze oplevert.

@@ -1,0 +1,30 @@
+<wicket:extend>
+    <h1 wicket:id="titel">Betaling aan de balie vastleggen</h1>
+
+    <p><a wicket:id="terugLink" class="utrecht-button utrecht-button--secondary-action">Terug naar dossier</a></p>
+
+    <dl class="rd-dossier-gegevens">
+        <dt>Waarvoor</dt>
+        <dd wicket:id="waarvoor">Aanvraag</dd>
+        <dt>Bedrag</dt>
+        <dd wicket:id="bedrag">-</dd>
+    </dl>
+
+    <p wicket:id="gevolg"></p>
+    <p>Het betaalbewijs komt bij de bestanden van het dossier en kan daar niet worden verwijderd.</p>
+
+    <div wicket:id="feedback"></div>
+
+    <form wicket:id="baliebetalingForm" class="d-flex flex-column gap-3">
+        <div wicket:id="betaald"></div>
+        <div>
+            <div wicket:id="betaalbewijs">
+                <input wicket:id="input" type="file"/>
+            </div>
+            <p class="utrecht-form-field-description" wicket:id="toegestaan"></p>
+        </div>
+        <div>
+            <button wicket:id="vastleggen" type="submit"></button>
+        </div>
+    </form>
+</wicket:extend>

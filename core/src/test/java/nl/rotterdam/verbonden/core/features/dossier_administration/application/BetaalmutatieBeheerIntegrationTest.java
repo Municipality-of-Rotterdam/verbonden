@@ -97,6 +97,42 @@ class BetaalmutatieBeheerIntegrationTest {
         assertThat(dossierAdministrationService.findDetail(dossierId).teVeelBetaald()).isNull();
     }
 
+    /**
+     * Handmatige mutaties tellen mee in het totaal, betaald of niet; een verwijderde mutatie niet. Zo past het totaal
+     * bij wat er betaald is en nog openstaat.
+     */
+    @Test
+    void handmatigeMutaties_tellenMeeInHetTotaal() {
+        UUID dossierId = ingediendDossier();
+        Bedrag totaalPrijs = dossierAdministrationService.findDetail(dossierId).totaalPrijs();
+        long betaald = dossierAdministrationService.createBetaalmutatie(dossierId,
+                new CreateBetaalmutatieDto("Trouwboekje Luxe (bijbesteld)", Bedrag.of("25.00")));
+        onlineBetalenService.startMutatieBetaling(dossierId, betaald, BSN_PARTNER_1, RETOUR_URL);
+        verwerker.verwerkUitslag(new BetaalUitslagMelding(betaalprovider.laatsteOpdracht().betalingskenmerk(), null, null, BetaalUitslag.GELUKT));
+        dossierAdministrationService.createBetaalmutatie(dossierId,
+                new CreateBetaalmutatieDto("Extra kopie akte", Bedrag.of("0.60")));
+        long vergissing = dossierAdministrationService.createBetaalmutatie(dossierId,
+                new CreateBetaalmutatieDto("Vergissing", Bedrag.of("10.00")));
+        dossierAdministrationService.deleteBetaalmutatie(dossierId, vergissing);
+
+        DossierDetailDto detail = dossierAdministrationService.findDetail(dossierId);
+
+        assertThat(detail.totaalPrijs()).isEqualTo(totaalPrijs);
+        assertThat(detail.handmatigeBetaalmutaties()).isEqualTo(Bedrag.of("25.60"));
+        assertThat(detail.totaalMetBetaalmutaties()).isEqualTo(totaalPrijs.plus(Bedrag.of("25.60")));
+        assertThat(detail.teVeelBetaald()).isNull();
+    }
+
+    @Test
+    void zonderMutaties_isHetTotaalDeTotaalprijs() {
+        UUID dossierId = ingediendDossier();
+
+        DossierDetailDto detail = dossierAdministrationService.findDetail(dossierId);
+
+        assertThat(detail.handmatigeBetaalmutaties()).isEqualTo(Bedrag.ZERO);
+        assertThat(detail.totaalMetBetaalmutaties()).isEqualTo(detail.totaalPrijs());
+    }
+
     @Test
     void betaaldeMutatie_isBetaaldEnNietMeerVerwijderbaar() {
         UUID dossierId = ingediendDossier();
@@ -151,6 +187,10 @@ class BetaalmutatieBeheerIntegrationTest {
         assertThatThrownBy(() -> dossierAdministrationService.createBetaalmutatie(dossierId,
                 new CreateBetaalmutatieDto("x".repeat(101), Bedrag.of("5.00"))))
                 .isInstanceOf(BetaalmutatieNietMogelijkException.class);
+        assertThatThrownBy(() -> dossierAdministrationService.createBetaalmutatie(dossierId,
+                new CreateBetaalmutatieDto("Te groot voor de kolom", Bedrag.of("100000000.00"))))
+                .isInstanceOf(BetaalmutatieNietMogelijkException.class)
+                .hasMessage("Het bedrag mag hoogstens € 99.999.999,99 zijn.");
     }
 
     private UUID ingediendDossier() {

@@ -6,7 +6,7 @@ en verwerkt, bijvoorbeeld om gegevens over te nemen in een ander systeem.
 
 | Endpoint | Inhoud |
 |----------|--------|
-| `GET /beheer/dossiers/json` | Lijst van alle dossiers met UUID, aanmaakmoment, indieningsmoment en status, nieuwste eerst |
+| `GET /beheer/dossiers/json` | Lijst van alle dossiers met UUID, dossiernummer, aanmaakmoment, indieningsmoment en status, nieuwste eerst |
 | `GET /beheer/dossiers/{dossierId}/json` | Alle gegevens van één dossier |
 
 Een gebruikelijke werkwijze: haal eerst de lijst op, kies de dossiers die verwerkt moeten worden (bijvoorbeeld op
@@ -33,11 +33,13 @@ persoonsgegevens en raadpleegt de BRP niet. Opvragen wordt daarom niet in het in
 ```json
 [ {
   "dossierId" : "3f1c2b9e-8a7d-4c1e-9b2a-1d5e6f7a8b9c",
+  "dossiernummer" : "vb-2026-nov-14",
   "aangemaaktOp" : "2026-11-20T10:15:00",
   "ingediendOp" : null,
   "status" : "CONCEPT"
 }, {
   "dossierId" : "a8e4d7c2-1b3f-4e5a-8c9d-0f1e2d3c4b5a",
+  "dossiernummer" : "vb-2026-nov-15",
   "aangemaaktOp" : "2026-11-21T14:02:31",
   "ingediendOp" : "2026-11-28T09:44:12",
   "status" : "INGEDIEND"
@@ -47,9 +49,12 @@ persoonsgegevens en raadpleegt de BRP niet. Opvragen wordt daarom niet in het in
 | Veld | Type | Betekenis |
 |------|------|-----------|
 | `dossierId` | UUID | Identificatie van het dossier; te gebruiken in het detail-endpoint |
+| `dossiernummer` | tekst | Leesbaar nummer van het dossier, zoals `vb-2027-jan-12`. Een geïmporteerd dossier heeft het nummer uit het systeem waar het vandaan komt |
 | `aangemaaktOp` | datum-tijd | Moment waarop het dossier is aangemaakt |
 | `ingediendOp` | datum-tijd of `null` | Moment waarop de aanvraag is ingediend; `null` zolang het dossier niet is ingediend |
-| `status` | tekst | `CONCEPT`, `INGEDIEND`, `GEACCEPTEERD`, `AFGEWEZEN` of `GEANNULEERD` |
+| `status` | tekst | `CONCEPT`, `INGEDIEND`, `TOEGEWEZEN`, `IN_BEHANDELING`, `WACHT_OP_AANVULLING`, `WACHT_OP_BETALING`, `WACHT_OP_CEREMONIE`, `AKTE_PASSEREN`, `AKTE_GEPASSEERD` of `GEANNULEERD` |
+
+Het kanaal van een dossier (in het detail-endpoint) is `ONLINE`, `BALIE`, `VIDEO` of `IMPORT`.
 
 ## Eén dossier
 

@@ -38,7 +38,7 @@ public class TestPersonLookupService implements PersonLookupService {
                     LocalDate.of(1975, 11, 3), "Assen", "Nederlandse", "Gescheiden"),
             "999990032", new PersonInfo("Dëhlano", "Chavéliën", "C. Dëhlano",
                     LocalDate.of(2001, 6, 18), "Paramaribo", "Nederlandse", "Ongehuwd"),
-            "999990008", new PersonInfo("Hofstede", "Jan-Diederik, deIII", "J. Hofstede",
+            "999990123", new PersonInfo("Hofstede", "Jan-Diederik, deIII", "J. Hofstede",
                     LocalDate.of(1999, 1, 1), "Rotterdam", "Nederlandse", "Ongehuwd")
     );
 
