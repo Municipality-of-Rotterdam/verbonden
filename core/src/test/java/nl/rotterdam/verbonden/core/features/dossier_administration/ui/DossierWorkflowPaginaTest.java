@@ -88,6 +88,37 @@ class DossierWorkflowPaginaTest extends BaseWicketTest {
     }
 
     @Test
+    void detail_annulerenVraagtEerstOmBevestiging() {
+        UUID id = ingediendDossier();
+        detail(id);
+
+        Component annuleren = tester.getComponentFromLastRenderedPage(statusButton(DossierStatus.GEANNULEERD));
+        Component toekennen = tester.getComponentFromLastRenderedPage(pad("toekennen"));
+        String html = tester.getLastResponseAsString();
+        assertThat(html)
+                .contains("document.getElementById('" + annuleren.getMarkupId() + "')",
+                        "window.confirm('Weet u zeker dat u dit dossier wilt annuleren?')")
+                .doesNotContain("onclick=");
+        assertThat(html).doesNotContain("document.getElementById('" + toekennen.getMarkupId() + "')");
+        assertThat(workflowService.findWorkflow(id).status()).isEqualTo(DossierStatus.INGEDIEND);
+    }
+
+    @Test
+    void detail_naAnnulerenWaarschuwingDatDeBurgerGeenBerichtKrijgt() {
+        UUID id = ingediendDossier();
+        detail(id);
+
+        FormTester form = formTester("workflowForm");
+        zelfdeOorsprong();
+        form.submit(relatief("workflowForm", statusButton(DossierStatus.GEANNULEERD)));
+
+        assertThat(workflowService.findWorkflow(id).status()).isEqualTo(DossierStatus.GEANNULEERD);
+        tester.assertRenderedPage(DossierDetailPage.class);
+        assertThat(tester.getLastResponseAsString()).contains("class=\"feedbackPanelWARNING\"",
+                "Het dossier is geannuleerd. De burger krijgt hier geen bericht over. Informeer de burger zelf.");
+    }
+
+    @Test
     void detail_herToewijzenVraagtBevestigingEnWeigertVerouderdeBevestiging() {
         UUID id = ingediendDossier();
         workflowService.wijsToe(List.of(new ToewijzingDto(id, "eerste", null)));

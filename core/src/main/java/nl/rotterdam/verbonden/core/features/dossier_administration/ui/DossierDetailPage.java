@@ -163,7 +163,7 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                         @Override
                         protected void populateItem(ListItem<DossierStatus> item) {
                             DossierStatus doel = item.getModelObject();
-                            item.add(new RdButton("statusWijzigen",
+                            RdButton statusWijzigen = new RdButton("statusWijzigen",
                                     new ResourceModel("dossier.workflow.status.actie." + doel.name())) {
                                 @Override
                                 protected void onConfigure() {
@@ -179,6 +179,8 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                                     try {
                                         if (doel == DossierStatus.GEANNULEERD) {
                                             dossierAdministrationService.annuleer(dossierId);
+                                            // Het paar krijgt geen bericht; de medewerker moet dat zelf doen
+                                            getSession().warn(getString("dossier.workflow.annuleren.waarschuwing"));
                                         } else {
                                             workflowService.wijzigStatus(dossierId, doel);
                                         }
@@ -191,7 +193,12 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                                         error("Het dossier is intussen door iemand anders gewijzigd. Ververs de pagina en probeer het opnieuw.");
                                     }
                                 }
-                            });
+                            };
+                            if (doel == DossierStatus.GEANNULEERD) {
+                                statusWijzigen.add(new BevestigingBehavior(
+                                        new ResourceModel("dossier.workflow.annuleren.bevestigen")));
+                            }
+                            item.add(statusWijzigen);
                         }
                     });
         }
