@@ -219,7 +219,8 @@ class OnlineBetalenServiceImpl implements OnlineBetalenService, BetaalUitslagVer
         return dossier.getBetaalmutaties().stream()
                 .filter(mutatie -> saldo.teBetalen(mutatie.getId()).isPositive())
                 .map(mutatie -> new TeBetalenDto(mutatie.getId(), mutatie.getOmschrijving(),
-                        saldo.teBetalen(mutatie.getId()), isInBehandeling(dossier, mutatie)))
+                        saldo.teBetalen(mutatie.getId()), saldo.verrekend(mutatie.getId()),
+                        isInBehandeling(dossier, mutatie)))
                 .toList();
     }
 

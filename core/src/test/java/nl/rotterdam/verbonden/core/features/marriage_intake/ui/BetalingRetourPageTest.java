@@ -3,6 +3,7 @@ package nl.rotterdam.verbonden.core.features.marriage_intake.ui;
 import nl.rotterdam.verbonden.core.domain.Bedrag;
 import nl.rotterdam.verbonden.core.features.dossier_administration.application.DossierAdministrationService;
 import nl.rotterdam.verbonden.core.features.dossier_administration.application.DossierWorkflowService;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ChangeExtrasDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateBetaalmutatieDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ToewijzingDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
@@ -222,6 +223,35 @@ class BetalingRetourPageTest extends BaseWicketTest {
         tester.startPage(BetalingRetourPage.class, makeDossierPageParameters(dossierId));
         tester.assertRenderedPage(AanvraagStatusPage.class);
         tester.assertInvisible(PAGE_BODY + ":teBetalen");
+    }
+
+    @Test
+    @WithMockUser(username = "999990020")
+    void deelsVerrekendeMutatie_legtUitDatHetTeVeelBetaaldeErAfIs() {
+        UUID dossierId = ingediendDossier();
+        Bedrag akte = dossierAdministrationService.findDetail(dossierId).totaalPrijs();
+        dossierAdministrationService.updateExtras(dossierId, new ChangeExtrasDto(false, false, null, false));
+        dossierAdministrationService.createBetaalmutatie(dossierId,
+                new CreateBetaalmutatieDto("Trouwboekje Luxe (bijbesteld)", Bedrag.of("25.00")));
+
+        tester.startPage(AanvraagStatusPage.class, makeDossierPageParameters(dossierId));
+
+        tester.assertVisible(PAGE_BODY + ":teBetalen");
+        assertThat(tester.getLastResponseAsString())
+                .contains("€ " + Bedrag.of("25.00").minus(akte).format())
+                .contains("U had al € " + akte.format() + " te veel betaald. Dat bedrag is hiervan afgetrokken.");
+    }
+
+    @Test
+    @WithMockUser(username = "999990020")
+    void nietVerrekendeMutatie_geenUitlegOverVerrekenen() {
+        UUID dossierId = ingediendDossier();
+        dossierAdministrationService.createBetaalmutatie(dossierId,
+                new CreateBetaalmutatieDto("Trouwboekje Luxe (bijbesteld)", Bedrag.of("25.00")));
+
+        tester.startPage(AanvraagStatusPage.class, makeDossierPageParameters(dossierId));
+
+        assertThat(tester.getLastResponseAsString()).doesNotContain("te veel betaald");
     }
 
     @Test

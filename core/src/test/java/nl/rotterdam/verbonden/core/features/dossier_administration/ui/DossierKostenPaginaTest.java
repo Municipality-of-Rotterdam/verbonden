@@ -85,6 +85,17 @@ class DossierKostenPaginaTest extends BaseWicketTest {
     }
 
     @Test
+    void uitlegBijBetaalmutaties_noemtVerrekenen() throws IOException {
+        UUID dossierId = ingediendDossier();
+
+        tester.startPage(DossierDetailPage.class, DossierBeheerBasePage.parametersVoor(dossierId, DossierTab.KOSTEN));
+
+        assertThat(tester.getLastResponseAsString())
+                .contains("Heeft het paar te veel betaald, dan wordt dat eerst afgetrokken van de open "
+                        + "betaalmutaties. Het paar betaalt alleen wat overblijft.");
+    }
+
+    @Test
     void mutatieDeelsGedektDoorTeVeelBetaald_toontHetRestant() throws IOException {
         UUID dossierId = ingediendDossier();
         Bedrag akte = dossierAdministrationService.findDetail(dossierId).totaalPrijs();

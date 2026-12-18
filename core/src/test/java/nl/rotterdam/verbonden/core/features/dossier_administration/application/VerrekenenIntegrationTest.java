@@ -134,7 +134,7 @@ class VerrekenenIntegrationTest {
         Bedrag restant = Bedrag.of("25.60").minus(AKTE_2026);
 
         assertThat(onlineBetalenService.findTeBetalen(dossierId))
-                .containsExactly(new TeBetalenDto(mutatieId, "Trouwboekje bijbesteld", restant, false));
+                .containsExactly(new TeBetalenDto(mutatieId, "Trouwboekje bijbesteld", restant, AKTE_2026, false));
         assertThat(onlineBetalenService.findBetaaloverzicht(dossierId).open()).isEqualTo(restant);
         ListBetaalmutatieDto inBeheer = dossierAdministrationService.findDetail(dossierId).betaalmutaties()
                 .getFirst();
