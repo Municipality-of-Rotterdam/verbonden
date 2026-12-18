@@ -133,6 +133,10 @@ public class DossierCreatePage extends AdministrationBasePage {
                 error("Controleer de identiteit van beide partners voordat u het dossier aanmaakt.");
                 return;
             }
+            if (!f.isPartner2ZonderBsn() && f.getBsnPartner1().equals(f.getBsnPartner2())) {
+                error("Partner 1 en partner 2 hebben hetzelfde BSN.");
+                return;
+            }
             try {
                 UUID dossierId = dossierAdministrationService.create(new CreateBalieDossierDto(
                         f.getKanaal(),
