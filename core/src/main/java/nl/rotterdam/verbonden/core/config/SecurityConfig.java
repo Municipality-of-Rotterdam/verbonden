@@ -126,8 +126,8 @@ public class SecurityConfig {
      *
      * <p>This chain is composable: when a {@link ClientRegistrationRepository} bean is
      * present on the classpath (brought in by a production adapter module), OIDC login
-     * via {@code .oauth2Login(...)} is added alongside the mock-login route — see
-     * "Mock-login blijft werken naast OIDC" in {@code docs/modularize-app.md}. A
+     * via {@code .oauth2Login(...)} is added alongside the mock-login route. The mock login keeps working on
+     * purpose, e.g. for acceptance and test environments that otherwise run against real infrastructure. A
      * {@link BurgerSecurityCustomizer} bean, if present, is applied last, so an adapter
      * module can register e.g. a pre-authentication filter fed by an upstream gateway
      * header.

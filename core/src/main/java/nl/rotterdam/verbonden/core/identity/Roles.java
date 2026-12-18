@@ -5,9 +5,9 @@ import java.util.List;
 /**
  * Rolconstanten die {@link AuthenticatedUser#getRoles()} kan teruggeven.
  *
- * <p>De rollen komen overeen met de groepen {@code vbr_<rol>} van de gemeente. Welke pagina's een rol mag
- * openen staat in de {@code @AuthorizeInstantiation}-annotaties van de beheerpagina's. Het zijn {@code String}-
- * constanten (geen enum), zodat ze in annotaties gebruikt kunnen worden.
+ * <p>Een adapter koppelt de groepen of rollen uit de identity provider van de gemeente aan deze rollen. Welke
+ * pagina's een rol mag openen staat in de {@code @AuthorizeInstantiation}-annotaties van de beheerpagina's. Het
+ * zijn {@code String}-constanten (geen enum), zodat ze in annotaties gebruikt kunnen worden.
  */
 public final class Roles {
 
