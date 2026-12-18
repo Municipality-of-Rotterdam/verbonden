@@ -14,7 +14,9 @@ import java.util.UUID;
  *
  * @param omschrijving      de omschrijving van de betaalmutatie, of {@code null} bij de betaling van de aanvraag
  * @param afgerondOp        wanneer de uitslag binnenkwam, of {@code null} zolang die er niet is
- * @param externeReferentie het kenmerk bij de betaalprovider, of {@code null} als de betaling daar niet aankwam
+ * @param externeReferentie     het kenmerk bij de betaalprovider, of {@code null} als de betaling daar niet aankwam
+ * @param uitslagVastgelegdDoor de medewerker die de uitslag zelf vastlegde, of {@code null} als de betaalprovider
+ *                              hem meldde of hij er nog niet is
  */
 public record ListBetalingDto(
         UUID dossierId,
@@ -26,7 +28,8 @@ public record ListBetalingDto(
         BurgerServiceNummer betalerBsn,
         LocalDateTime gestartOp,
         LocalDateTime afgerondOp,
-        String externeReferentie
+        String externeReferentie,
+        String uitslagVastgelegdDoor
 ) implements Serializable {
 
     /** Waarvoor betaald is, voor de weergave. */

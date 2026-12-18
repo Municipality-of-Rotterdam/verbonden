@@ -1,0 +1,27 @@
+<wicket:extend>
+    <h1 wicket:id="titel">Betaling vastleggen</h1>
+
+    <p><a wicket:id="terugLink" class="utrecht-button utrecht-button--secondary-action"><wicket:message key="beheer.betaling.vastleggen.terug"/></a></p>
+
+    <p><wicket:message key="beheer.betaling.vastleggen.uitleg"/></p>
+
+    <dl class="rd-dossier-gegevens">
+        <dt><wicket:message key="beheer.betaling.vastleggen.waarvoor"/></dt>
+        <dd wicket:id="waarvoor">Aanvraag</dd>
+        <dt><wicket:message key="beheer.betaling.vastleggen.bedrag"/></dt>
+        <dd wicket:id="bedrag">-</dd>
+        <dt><wicket:message key="beheer.betaling.vastleggen.gestart"/></dt>
+        <dd wicket:id="gestartOp">-</dd>
+        <dt><wicket:message key="beheer.betaling.vastleggen.kenmerk"/></dt>
+        <dd wicket:id="betalingskenmerk">-</dd>
+    </dl>
+
+    <p wicket:id="gevolg"></p>
+
+    <div wicket:id="feedback"></div>
+
+    <form wicket:id="vastleggenForm" class="d-flex gap-3 align-items-center">
+        <button wicket:id="vastleggen" type="submit"></button>
+        <a wicket:id="annuleren"><wicket:message key="beheer.betaling.vastleggen.annuleren"/></a>
+    </form>
+</wicket:extend>

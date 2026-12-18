@@ -18,4 +18,12 @@ public interface MockBetaalprovider {
      * @return de retour-URL waar de burger heen moet
      */
     String rondBetalingAf(String betalingskenmerk, BetaalUitslag uitslag, Duration vertraging);
+
+    /**
+     * Rondt de betaling af, maar meldt de uitslag nooit aan Verbonden, alsof de melding onderweg verloren ging.
+     * Verbonden kan de uitslag wel opvragen.
+     *
+     * @return de retour-URL waar de burger heen moet
+     */
+    String rondBetalingAfZonderMelding(String betalingskenmerk, BetaalUitslag uitslag);
 }

@@ -188,6 +188,7 @@
                     <th class="utrecht-table__header-cell">Afgerond op</th>
                     <th class="utrecht-table__header-cell">Betaald door (BSN)</th>
                     <th class="utrecht-table__header-cell">Betalingskenmerk</th>
+                    <th class="utrecht-table__header-cell"></th>
                 </tr>
                 </thead>
                 <tbody class="utrecht-table__body">
@@ -199,6 +200,15 @@
                     <td class="utrecht-table__cell" wicket:id="afgerondOp">-</td>
                     <td class="utrecht-table__cell" wicket:id="betaler">-</td>
                     <td class="utrecht-table__cell" wicket:id="kenmerk">-</td>
+                    <td class="utrecht-table__cell">
+                        <div wicket:id="wachtOpUitslag" class="d-flex flex-column gap-1">
+                            <form wicket:id="uitslagOpvragenForm">
+                                <button wicket:id="uitslagOpvragen" type="submit"></button>
+                            </form>
+                            <a wicket:id="geluktVastleggen"><wicket:message key="beheer.betaling.vastleggen.GELUKT"/></a>
+                            <a wicket:id="misluktVastleggen"><wicket:message key="beheer.betaling.vastleggen.MISLUKT"/></a>
+                        </div>
+                    </td>
                 </tr>
                 </tbody>
             </table>
