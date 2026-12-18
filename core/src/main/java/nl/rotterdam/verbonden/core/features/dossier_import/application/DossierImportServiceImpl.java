@@ -124,10 +124,15 @@ class DossierImportServiceImpl implements DossierImportService {
         Map<Integer, ImportDossier> nieuw = new HashMap<>();
         Map<String, Integer> eerdereRij = new HashMap<>();
         for (GelezenRij rij : gelezen.rijen()) {
-            Omgezet omgezet = RijOmzetter.zetOm(beheerwaarden, rij);
             String dossiernummer = rij.waarden().containsKey(Kolommen.DOSSIERNUMMER)
                     ? rij.waarden().get(Kolommen.DOSSIERNUMMER).tekst()
                     : null;
+            if (isVoorbeeldrij(dossiernummer)) {
+                resultaten.add(new ImportRijResultaat(rij.rij(), dossiernummer, Uitkomst.VOORBEELDRIJ, null,
+                        List.of()));
+                continue;
+            }
+            Omgezet omgezet = RijOmzetter.zetOm(beheerwaarden, rij);
             Optional<HuwelijksDossierEntity> bestaand = dossiernummer == null
                     ? Optional.empty()
                     : dossierRepository.findByDossiernummer(dossiernummer);
@@ -168,6 +173,14 @@ class DossierImportServiceImpl implements DossierImportService {
                                 slaOp(nieuw.get(rij.rij()), ids, medewerker).getUuid(), rij.meldingen()))
                 .toList();
         return new DossierImportResultaat(List.of(), opgeslagen, true);
+    }
+
+    /**
+     * Of dit de voorbeeldrij uit de template is. Wie de template uploadt zonder die rij te verwijderen, importeert
+     * het voorbeeld dan niet als echt dossier.
+     */
+    private static boolean isVoorbeeldrij(String dossiernummer) {
+        return TemplateMaker.VOORBEELD_DOSSIERNUMMER.equalsIgnoreCase(dossiernummer);
     }
 
     private static Beheerwaarden beheerwaarden(Beheer beheer) {

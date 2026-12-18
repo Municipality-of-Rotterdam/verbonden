@@ -102,7 +102,9 @@ public interface DossierAdministrationRepository extends JpaRepository<Huwelijks
                           WHERE p.dossier = d
                             AND (p.bsn LIKE CONCAT('%', :zoekterm, '%')
                                  OR p.buitenlandsPersoonsnummer LIKE CONCAT('%', :zoekterm, '%')
-                                 OR LOWER(p.gekozenAchternaam) LIKE LOWER(CONCAT('%', :zoekterm, '%'))))
+                                 OR LOWER(p.gekozenAchternaam) LIKE LOWER(CONCAT('%', :zoekterm, '%'))
+                                 OR LOWER(p.brpNaam) LIKE LOWER(CONCAT('%', :zoekterm, '%'))
+                                 OR LOWER(p.achternaam) LIKE LOWER(CONCAT('%', :zoekterm, '%'))))
                OR LOWER(d.dossiernummer) LIKE LOWER(CONCAT('%', :zoekterm, '%'))
                OR LOWER(CAST(d.uuid AS String)) LIKE LOWER(CONCAT('%', :zoekterm, '%')))
             """)
@@ -130,7 +132,9 @@ public interface DossierAdministrationRepository extends JpaRepository<Huwelijks
                           WHERE p.dossier = d
                             AND (p.bsn LIKE CONCAT('%', :zoekterm, '%')
                                  OR p.buitenlandsPersoonsnummer LIKE CONCAT('%', :zoekterm, '%')
-                                 OR LOWER(p.gekozenAchternaam) LIKE LOWER(CONCAT('%', :zoekterm, '%'))))
+                                 OR LOWER(p.gekozenAchternaam) LIKE LOWER(CONCAT('%', :zoekterm, '%'))
+                                 OR LOWER(p.brpNaam) LIKE LOWER(CONCAT('%', :zoekterm, '%'))
+                                 OR LOWER(p.achternaam) LIKE LOWER(CONCAT('%', :zoekterm, '%'))))
                OR LOWER(d.dossiernummer) LIKE LOWER(CONCAT('%', :zoekterm, '%'))
                OR LOWER(CAST(d.uuid AS String)) LIKE LOWER(CONCAT('%', :zoekterm, '%')))
             """)

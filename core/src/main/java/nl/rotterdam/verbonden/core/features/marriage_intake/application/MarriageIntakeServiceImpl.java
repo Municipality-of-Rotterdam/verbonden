@@ -356,7 +356,8 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
         }
         findActiefDossier(bsn).ifPresent(eigenConcept -> {
             entityManager.flush();
-            entityManager.refresh(eigenConcept, LockModeType.PESSIMISTIC_WRITE);
+            entityManager.lock(eigenConcept, LockModeType.PESSIMISTIC_WRITE);
+            entityManager.refresh(eigenConcept);
             if (!vervaltBijAccepteren(eigenConcept)) {
                 throw new IllegalStateException("Het eigen dossier kan niet meer vervallen");
             }
@@ -461,7 +462,8 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
         entityManager.flush();
         HuwelijksDossierEntity dossier = dossierRepository.findByUuid(dossierId)
                 .orElseThrow(() -> new IllegalArgumentException("Dossier niet gevonden: " + dossierId));
-        entityManager.refresh(dossier, LockModeType.PESSIMISTIC_WRITE);
+        entityManager.lock(dossier, LockModeType.PESSIMISTIC_WRITE);
+        entityManager.refresh(dossier);
         return dossier;
     }
 

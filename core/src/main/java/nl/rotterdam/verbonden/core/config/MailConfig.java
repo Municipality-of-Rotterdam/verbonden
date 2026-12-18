@@ -1,10 +1,13 @@
 package nl.rotterdam.verbonden.core.config;
 
+import org.springframework.beans.factory.InitializingBean;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 import org.springframework.util.unit.DataSize;
 
 import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * Configuratie voor het versturen van e-mail. De mailserver zelf stelt u in met de standaard Spring-instellingen
@@ -24,14 +27,24 @@ import java.time.Duration;
  *       bijvoorbeeld de afdeling en de gemeente; scheid regels met {@code \n} (standaard de afzender-naam).</li>
  *   <li>{@code verbonden.mail.antwoord-adres} — het e-mailadres waar de partners hun antwoord naartoe sturen. Is
  *       het ingesteld, dan noemt de standaardtekst van een opgestelde e-mail dit adres (standaard niet ingesteld).</li>
+ *   <li>{@code verbonden.mail.wijzigen-url} — verplicht: de pagina waar partners na het indienen hun keuzes
+ *       aanpassen of annuleren. De bevestigingsmail noemt deze pagina.</li>
+ *   <li>{@code verbonden.mail.wijzigen-voorwaarden} — verplicht: wat aanpassen of annuleren kost en tot wanneer het
+ *       gratis kan. De bevestigingsmail toont het bij {@code wijzigen-url}.</li>
+ *   <li>{@code verbonden.mail.getuigen-url} — verplicht: de pagina waar partners de gegevens van hun getuigen
+ *       doorgeven.</li>
+ *   <li>{@code verbonden.mail.telefoonnummer} — verplicht: het telefoonnummer voor vragen, onderaan de
+ *       bevestigingsmail.</li>
  *   <li>{@code verbonden.mail.max-bijlagen-grootte} — de grootte die de bijlagen van een opgestelde e-mail samen
  *       mogen hebben (standaard 15MB). Bijlagen worden in een e-mail ongeveer een derde groter; 15MB wordt zo
  *       ongeveer 20MB en blijft onder de 25MB die veel mailservers toestaan. Stem dit af op de mailserver.</li>
  * </ul>
+ * Ontbreekt een verplichte instelling, dan start de applicatie niet; de foutmelding noemt alle ontbrekende
+ * instellingen.
  */
 @Component
 @ConfigurationProperties(prefix = "verbonden.mail")
-public class MailConfig {
+public class MailConfig implements InitializingBean {
 
     private String afzenderAdres = "noreply@rotterdam.nl";
     private String afzenderNaam = "Gemeente Rotterdam";
@@ -42,7 +55,32 @@ public class MailConfig {
     private Duration verwerkInterval = Duration.ofSeconds(15);
     private String ondertekening;
     private String antwoordAdres;
+    private String wijzigenUrl;
+    private String wijzigenVoorwaarden;
+    private String getuigenUrl;
+    private String telefoonnummer;
     private DataSize maxBijlagenGrootte = DataSize.ofMegabytes(15);
+
+    @Override
+    public void afterPropertiesSet() {
+        controleerVerplichteInstellingen();
+    }
+
+    /** Gooit een fout die alle verplichte instellingen noemt die leeg zijn. */
+    void controleerVerplichteInstellingen() {
+        Map<String, String> verplicht = new LinkedHashMap<>();
+        verplicht.put("verbonden.mail.wijzigen-url", wijzigenUrl);
+        verplicht.put("verbonden.mail.wijzigen-voorwaarden", wijzigenVoorwaarden);
+        verplicht.put("verbonden.mail.getuigen-url", getuigenUrl);
+        verplicht.put("verbonden.mail.telefoonnummer", telefoonnummer);
+        String ontbrekend = String.join(", ", verplicht.entrySet().stream()
+                .filter(instelling -> instelling.getValue() == null || instelling.getValue().isBlank())
+                .map(Map.Entry::getKey)
+                .toList());
+        if (!ontbrekend.isEmpty()) {
+            throw new IllegalStateException("Stel deze verplichte e-mailinstellingen in (zie MailConfig): " + ontbrekend);
+        }
+    }
 
     public String getAfzenderAdres() {
         return afzenderAdres;
@@ -114,6 +152,38 @@ public class MailConfig {
 
     public void setAntwoordAdres(String antwoordAdres) {
         this.antwoordAdres = antwoordAdres;
+    }
+
+    public String getWijzigenUrl() {
+        return wijzigenUrl;
+    }
+
+    public void setWijzigenUrl(String wijzigenUrl) {
+        this.wijzigenUrl = wijzigenUrl;
+    }
+
+    public String getWijzigenVoorwaarden() {
+        return wijzigenVoorwaarden;
+    }
+
+    public void setWijzigenVoorwaarden(String wijzigenVoorwaarden) {
+        this.wijzigenVoorwaarden = wijzigenVoorwaarden;
+    }
+
+    public String getGetuigenUrl() {
+        return getuigenUrl;
+    }
+
+    public void setGetuigenUrl(String getuigenUrl) {
+        this.getuigenUrl = getuigenUrl;
+    }
+
+    public String getTelefoonnummer() {
+        return telefoonnummer;
+    }
+
+    public void setTelefoonnummer(String telefoonnummer) {
+        this.telefoonnummer = telefoonnummer;
     }
 
     public DataSize getMaxBijlagenGrootte() {
