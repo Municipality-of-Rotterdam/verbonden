@@ -126,5 +126,28 @@ class DatumKiezenPanel extends Panel {
                 new ResourceModel("datum.kiezen.kalender.tijdslot.title").getObject(),
                 new ResourceModel("datum.kiezen.kalender.tijdslot.subtitle.prefix").getObject(),
                 new ResourceModel("datum.kiezen.kalender.bevestig").getObject())));
+        response.render(OnDomReadyHeaderItem.forScript(SAMENVATTING_PAS_NA_TIJDKEUZE));
     }
+
+    /**
+     * Op een desktop toont de kalender onder de tijden een samenvatting met datum en tijd. Klikt de burger op een dag
+     * zonder al een tijd te hebben, dan toont de kalender ook een tijd: die van de dag in de kalender. Die dag komt van
+     * {@code visible-date}, en de browser leest "2027-01-20" als middernacht UTC, dus staat er "om 01:00". Dit script
+     * verbergt die samenvatting tot er een tijd is gekozen. Op mobiel verbergt de kalender hem zelf al.
+     */
+    private static final String SAMENVATTING_PAS_NA_TIJDKEUZE = """
+            customElements.whenDefined("rods-date-picker").then(() => {
+                const datePicker = document.querySelector("rods-date-picker");
+                if (!datePicker || !datePicker.shadowRoot) {
+                    return;
+                }
+                const stijl = new CSSStyleSheet();
+                stijl.replaceSync(":host(:not([data-tijd-gekozen])) .rods-date-panels__footer > p:first-child"
+                    + " { visibility: hidden; }");
+                datePicker.shadowRoot.adoptedStyleSheets = [...datePicker.shadowRoot.adoptedStyleSheets, stijl];
+                const markeerTijdGekozen = () => datePicker.toggleAttribute("data-tijd-gekozen", datePicker.value !== "");
+                datePicker.addEventListener("change", markeerTijdGekozen);
+                markeerTijdGekozen();
+            });
+            """;
 }
