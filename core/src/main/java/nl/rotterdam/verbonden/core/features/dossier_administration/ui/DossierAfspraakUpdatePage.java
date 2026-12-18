@@ -84,7 +84,8 @@ public class DossierAfspraakUpdatePage extends DossierBeheerBasePage {
         protected void onSubmit() {
             AfspraakFormDto f = getModelObject();
             try {
-                dossierAdministrationService.updateAfspraak(dossierId, f.getDatum(), f.getStartTijd());
+                wijzigMetMeldingBijTeVeelBetaald(() ->
+                        dossierAdministrationService.updateAfspraak(dossierId, f.getDatum(), f.getStartTijd()));
                 naarDetailPagina(DossierTab.CEREMONIE);
             } catch (IllegalStateException e) {
                 error("Dit tijdslot is intussen niet meer vrij. Kies een andere tijd.");

@@ -86,6 +86,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -226,6 +227,13 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
                 betalingAdministrationService.findByDossierId(dossierId),
                 betaalmutaties(dossier),
                 teVeelBetaald(dossier, samenvatting));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Bedrag> findTeVeelBetaald(UUID dossierId) {
+        HuwelijksDossierEntity dossier = getDossier(dossierId);
+        return Optional.ofNullable(teVeelBetaald(dossier, marriageIntakeService.findByDossierId(dossierId)));
     }
 
     /**

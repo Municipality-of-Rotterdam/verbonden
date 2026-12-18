@@ -72,8 +72,9 @@ public class DossierExtrasUpdatePage extends DossierBeheerBasePage {
         @Override
         protected void onSubmit() {
             ExtrasFormDto f = getModelObject();
-            dossierAdministrationService.updateExtras(dossierId, new ChangeExtrasDto(
-                    f.isRingenUitwisselen(), f.isMuziek(), f.getTrouwboekjeId(), f.isInternationaleAkte()));
+            wijzigMetMeldingBijTeVeelBetaald(() -> dossierAdministrationService.updateExtras(dossierId,
+                    new ChangeExtrasDto(f.isRingenUitwisselen(), f.isMuziek(), f.getTrouwboekjeId(),
+                            f.isInternationaleAkte())));
             naarDetailPagina(DossierTab.KOSTEN);
         }
     }
