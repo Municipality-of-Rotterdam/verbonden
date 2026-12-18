@@ -249,11 +249,12 @@ public class DossierImportPage extends AdministrationBasePage {
                 : telling + " Er is niets te importeren.";
     }
 
-    private static String uitkomst(Uitkomst uitkomst, boolean geimporteerd) {
+    private String uitkomst(Uitkomst uitkomst, boolean geimporteerd) {
         return switch (uitkomst) {
             case NIEUW -> geimporteerd ? "Geïmporteerd" : "Nieuw";
             case BESTOND_AL -> "Bestond al; eventuele aanpassingen zijn niet verwerkt";
             case FOUT -> "Fout";
+            case VOORBEELDRIJ -> getString("dossierImport.uitkomst.voorbeeldrij");
         };
     }
 }

@@ -26,6 +26,8 @@ public record ImportRijResultaat(
         /** Een dossier met dit dossiernummer bestond al; de rij wordt niet verwerkt. */
         BESTOND_AL,
         /** De rij bevat fouten. */
-        FOUT
+        FOUT,
+        /** De voorbeeldrij uit de template; die wordt overgeslagen. */
+        VOORBEELDRIJ
     }
 }
