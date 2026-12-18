@@ -4,12 +4,17 @@ import nl.rotterdam.verbonden.core.features.betaling_administration.domain.ListB
 import nl.rotterdam.verbonden.core.persistence.BetalingEntity;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BetalingStatus;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Repository
@@ -18,7 +23,7 @@ public interface BetalingAdministrationRepository extends JpaRepository<Betaling
     String SELECT_LIST_DTO = """
             select new nl.rotterdam.verbonden.core.features.betaling_administration.domain.ListBetalingDto(
                 d.uuid, b.betalingskenmerk, b.soort, m.omschrijving, b.bedrag, b.status, b.betalerBsn,
-                b.gestartOp, b.afgerondOp, b.externeReferentie)
+                b.gestartOp, b.afgerondOp, b.externeReferentie, b.uitslagVastgelegdDoor)
             from BetalingEntity b join b.dossier d left join b.betaalmutatie m
             """;
 
@@ -42,4 +47,18 @@ public interface BetalingAdministrationRepository extends JpaRepository<Betaling
 
     @Query(SELECT_LIST_DTO + " where d.uuid = :dossierId order by b.id")
     List<ListBetalingDto> findByDossierId(@Param("dossierId") UUID dossierId);
+
+    /** De kenmerken van de betalingen met deze status, gestart op of voor {@code gestartVoor}, oudste eerst. */
+    @Query("select b.betalingskenmerk from BetalingEntity b where b.status = :status and b.gestartOp <= :gestartVoor "
+            + "order by b.gestartOp, b.id")
+    List<String> findKenmerkenVanWachtendeBetalingen(@Param("status") BetalingStatus status,
+                                                    @Param("gestartVoor") LocalDateTime gestartVoor);
+
+    Optional<BetalingEntity> findByBetalingskenmerk(String betalingskenmerk);
+
+    boolean existsByBetalingskenmerkAndDossier_Uuid(String betalingskenmerk, UUID dossierUuid);
+
+    /** Vergrendelt de betaling ({@code select ... for update}) tot het einde van de transactie. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<BetalingEntity> findByBetalingskenmerkAndDossier_Uuid(String betalingskenmerk, UUID dossierUuid);
 }

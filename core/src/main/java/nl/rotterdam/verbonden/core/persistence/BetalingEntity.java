@@ -56,6 +56,10 @@ public class BetalingEntity {
     @Column(name = "afgerond_op")
     private LocalDateTime afgerondOp;
 
+    /** De medewerker die de uitslag zelf vastlegde, omdat de betaalprovider hem niet meldde en niet kende. */
+    @Column(name = "uitslag_vastgelegd_door")
+    private String uitslagVastgelegdDoor;
+
     protected BetalingEntity() {
     }
 
@@ -127,5 +131,13 @@ public class BetalingEntity {
 
     public LocalDateTime getAfgerondOp() {
         return afgerondOp;
+    }
+
+    public String getUitslagVastgelegdDoor() {
+        return uitslagVastgelegdDoor;
+    }
+
+    public void setUitslagVastgelegdDoor(String uitslagVastgelegdDoor) {
+        this.uitslagVastgelegdDoor = uitslagVastgelegdDoor;
     }
 }

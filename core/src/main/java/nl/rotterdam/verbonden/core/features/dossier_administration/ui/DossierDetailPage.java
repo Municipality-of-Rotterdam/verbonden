@@ -14,6 +14,7 @@ import nl.rotterdam.verbonden.core.administration_common.RdFormFieldFileUpload;
 import nl.rotterdam.verbonden.core.administration_common.RdFormFieldSelect;
 import nl.rotterdam.verbonden.core.domain.Bedrag;
 import nl.rotterdam.verbonden.core.domain.BijlageOpmerking;
+import nl.rotterdam.verbonden.core.features.betaling_administration.application.BetalingAdministrationService;
 import nl.rotterdam.verbonden.core.features.betaling_administration.domain.ListBetalingDto;
 import nl.rotterdam.verbonden.core.features.betaling_administration.ui.BetalingAdministrationPage;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.BestandNietToegestaanException;
@@ -29,12 +30,15 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListBe
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierBestandDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierMailDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierNotitieDto;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BetalingStatus;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierNietCompleetException;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.PartnerGegevensDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SidebarExtraItemDto;
 import nl.rotterdam.verbonden.core.domain.Telefoonnummer;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.VrijeTrouwlocatieDto;
+import nl.rotterdam.verbonden.core.online_betalen.BetaalUitslag;
+import nl.rotterdam.verbonden.core.online_betalen.OnlineBetalenNietBeschikbaarException;
 import org.apache.wicket.AttributeModifier;
 import org.apache.wicket.Component;
 import org.apache.wicket.ajax.AjaxEventBehavior;
@@ -55,9 +59,12 @@ import org.apache.wicket.markup.html.panel.Fragment;
 import org.apache.wicket.model.IModel;
 import org.apache.wicket.model.LambdaModel;
 import org.apache.wicket.model.Model;
+import org.apache.wicket.model.ResourceModel;
+import org.apache.wicket.model.StringResourceModel;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
 import org.apache.wicket.request.resource.AbstractResource;
 import org.apache.wicket.request.resource.ContentDisposition;
+import org.apache.wicket.spring.injection.annot.SpringBean;
 import org.apache.wicket.util.lang.Bytes;
 
 import java.time.LocalDate;
@@ -73,6 +80,9 @@ import java.util.stream.Collectors;
  * status horen, en de bestanden die medewerkers aan het dossier hebben toegevoegd.
  */
 public class DossierDetailPage extends DossierBeheerBasePage {
+
+    @SpringBean
+    private BetalingAdministrationService betalingAdministrationService;
 
     private static final DateTimeFormatter DATUM = DateTimeFormatter.ofPattern("dd-MM-yyyy");
     private static final DateTimeFormatter DATUM_TIJD = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm");
@@ -539,7 +549,7 @@ public class DossierDetailPage extends DossierBeheerBasePage {
         }
     }
 
-    private static class BetalingenListView extends ListView<ListBetalingDto> {
+    private class BetalingenListView extends ListView<ListBetalingDto> {
 
         BetalingenListView(String id, List<ListBetalingDto> betalingen) {
             super(id, betalingen);
@@ -548,16 +558,67 @@ public class DossierDetailPage extends DossierBeheerBasePage {
         @Override
         protected void populateItem(ListItem<ListBetalingDto> item) {
             ListBetalingDto betaling = item.getModelObject();
+            String status = BetalingAdministrationPage.statusLabel(betaling.status());
+            if (betaling.uitslagVastgelegdDoor() != null) {
+                status += " (" + new StringResourceModel("beheer.betaling.vastgelegd.door")
+                        .setParameters(betaling.uitslagVastgelegdDoor()).getString() + ")";
+            }
             item.add(
                     new Label("gestartOp", datumTijd(betaling.gestartOp())),
                     new Label("waarvoor", betaling.waarvoor()),
                     new Label("bedrag", prijs(betaling.bedrag())),
-                    new Label("status", BetalingAdministrationPage.statusLabel(betaling.status())),
+                    new Label("status", status),
                     new Label("afgerondOp", datumTijd(betaling.afgerondOp())),
                     new Label("betaler", betaling.betalerBsn().getValue()),
-                    new Label("kenmerk", betaling.betalingskenmerk())
+                    new Label("kenmerk", betaling.betalingskenmerk()),
+                    wachtOpUitslag(betaling)
             );
         }
+
+        /**
+         * Bij een betaling die op de uitslag wacht: de uitslag nu opvragen bij de betaalprovider, of hem zelf
+         * vastleggen (na een bevestiging op een eigen pagina).
+         */
+        private WebMarkupContainer wachtOpUitslag(ListBetalingDto betaling) {
+            String kenmerk = betaling.betalingskenmerk();
+            Form<Void> opvragenForm = new Form<>("uitslagOpvragenForm");
+            RdButton opvragen = new RdButton("uitslagOpvragen", new ResourceModel("beheer.betaling.uitslag.opvragen")) {
+                @Override
+                public void onSubmit() {
+                    vraagUitslagOp(kenmerk);
+                }
+            };
+            opvragen.setAppearance(RdButtonAppearance.SECONDARY_ACTION);
+            opvragenForm.add(opvragen);
+
+            WebMarkupContainer acties = new WebMarkupContainer("wachtOpUitslag");
+            acties.setVisible(betaling.status() == BetalingStatus.GESTART);
+            acties.add(
+                    opvragenForm,
+                    new BookmarkablePageLink<>("geluktVastleggen", BetalingUitslagVastleggenPage.class,
+                            BetalingUitslagVastleggenPage.parametersVoor(dossierId, kenmerk, BetaalUitslag.GELUKT)),
+                    new BookmarkablePageLink<>("misluktVastleggen", BetalingUitslagVastleggenPage.class,
+                            BetalingUitslagVastleggenPage.parametersVoor(dossierId, kenmerk, BetaalUitslag.MISLUKT))
+            );
+            return acties;
+        }
+    }
+
+    /** Vraagt de uitslag op en toont het resultaat als melding; ook "nog geen uitslag" is een resultaat. */
+    private void vraagUitslagOp(String betalingskenmerk) {
+        try {
+            BetalingStatus stand = betalingAdministrationService.vraagUitslagOp(dossierId, betalingskenmerk);
+            String melding = new StringResourceModel("beheer.betaling.opgevraagd." + stand.name())
+                    .setParameters(betalingskenmerk).getString();
+            if (stand == BetalingStatus.GESTART) {
+                getSession().warn(melding);
+            } else {
+                getSession().success(melding);
+            }
+        } catch (OnlineBetalenNietBeschikbaarException e) {
+            getSession().error(new StringResourceModel("beheer.betaling.opgevraagd.niet.bereikbaar").getString());
+        }
+        naarDetailPagina(DossierTab.KOSTEN);
     }
 
     private class BetaalmutatiesListView extends ListView<ListBetaalmutatieDto> {

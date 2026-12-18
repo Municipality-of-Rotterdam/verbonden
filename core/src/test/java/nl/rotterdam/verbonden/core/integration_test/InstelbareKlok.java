@@ -7,6 +7,7 @@ import org.springframework.context.annotation.Primary;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
 
@@ -23,6 +24,12 @@ public class InstelbareKlok extends Clock {
     public void zetOp(LocalDate datum) {
         ZoneId zone = ZoneId.systemDefault();
         klok = Clock.fixed(datum.atTime(LocalTime.NOON).atZone(zone).toInstant(), zone);
+    }
+
+    /** Zet de klok vast op {@code tijdstip}, bijvoorbeeld om te testen wat er na een wachttijd gebeurt. */
+    public void zetOp(LocalDateTime tijdstip) {
+        ZoneId zone = ZoneId.systemDefault();
+        klok = Clock.fixed(tijdstip.atZone(zone).toInstant(), zone);
     }
 
     public void zetTerug() {

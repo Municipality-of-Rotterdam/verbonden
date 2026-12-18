@@ -79,6 +79,21 @@ Bij elk dossier staan twee nieuwe onderdelen:
 - **Betalingen**: alle betaalpogingen van dit dossier, met wie er betaald heeft.
 - **Betaalmutaties**: bedragen die na het indienen nog betaald moeten worden of al betaald zijn.
 
+### Een betaling die op de uitslag wacht
+
+Meestal meldt de betaalprovider de uitslag binnen een paar minuten. Blijft een betaling langer op "Wacht op
+uitslag" staan, dan vraagt Verbonden de uitslag zelf op bij de betaalprovider (standaard na 15 minuten, en
+daarna elke 5 minuten opnieuw). Een uitslag die zo binnenkomt, verwerkt Verbonden net als een melding: na een
+gelukte betaling wordt de aanvraag ingediend.
+
+Bij zo'n betaling staan in de dossierdetails ook knoppen:
+
+- **Uitslag opvragen**: hetzelfde, maar nu meteen. De medewerker ziet wat de betaalprovider antwoordt, ook als
+  die nog geen uitslag kent.
+- **Gelukt vastleggen** en **Mislukt vastleggen**: voor als de betaalprovider niets meldt en ook niets weet. De
+  medewerker bevestigt dat eerst op een aparte pagina. Verbonden legt vast wie het deed. Een gelukte betaling
+  die zo is vastgelegd, dient de aanvraag in, net als een melding van de betaalprovider.
+
 ### Betaalmutaties
 
 Een betaalmutatie is een bedrag dat het paar na het indienen nog moet betalen. Er zijn twee soorten:
@@ -120,6 +135,9 @@ voorzieningen aansluit, net als bij DigiD en persoonsgegevens. Voor online betal
 - **`OnlineBetaalService`**: de gemeente implementeert dit. Verbonden geeft een opdracht met onder meer het
   betalingskenmerk, het bedrag, de betaler en de URL waar de burger na het betalen terugkomt. De implementatie
   maakt de betaling aan bij de betaalprovider en geeft de URL van de betaalpagina terug.
+  Met `vraagUitslagOp` vraagt Verbonden de uitslag van een betaling op als de melding uitblijft. Die methode
+  is optioneel: zonder implementatie kent de koppeling geen uitslag, en kan alleen een medewerker de uitslag
+  vastleggen.
 - **`BetaalUitslagVerwerker`**: Verbonden implementeert dit. De koppeling roept het aan zodra de betaalprovider
   de uitslag meldt (gelukt of mislukt).
 
@@ -127,11 +145,16 @@ Wat de betaalprovider dus moet kunnen:
 
 1. een betaling aanmaken voor een bedrag en een kenmerk, en een betaalpagina teruggeven;
 2. de burger na het betalen terugsturen naar een opgegeven URL;
-3. de definitieve uitslag los van de browser melden (een callback of webhook), met het kenmerk erbij.
+3. de definitieve uitslag los van de browser melden (een callback of webhook), met het kenmerk erbij;
+4. bij voorkeur ook: de uitslag van een betaling geven als Verbonden erom vraagt.
 
 Voor lokaal ontwikkelen en testen zit er een mock-betaalprovider in de module `remote-local`. Die toont een
-testpagina waarop je kiest: betaling gelukt, mislukt, uitslag na 10 seconden, of een langzame bank (na 3
-minuten).
+testpagina waarop je kiest: betaling gelukt, mislukt, uitslag na 10 seconden, een langzame bank (na 3
+minuten), of een melding die nooit aankomt (dan moet Verbonden de uitslag opvragen).
+
+Hoe lang Verbonden wacht voordat het de uitslag opvraagt, en hoe vaak het zoekt, stelt u in met
+`verbonden.online-betalen.uitslag-opvragen-na` (standaard 15 minuten) en
+`verbonden.online-betalen.uitslag-opvragen-interval` (standaard 5 minuten).
 
 ### Inrichting en beheer
 
@@ -159,8 +182,9 @@ terug te vinden in het betalingenoverzicht:
 - **Dubbel betaald**: bijvoorbeeld als beide partners op precies hetzelfde moment betalen.
 - **Betaald, maar het dossier kon niet worden ingediend**, omdat het intussen niet meer compleet was.
 - **Een uitslag voor een onbekend kenmerk**, of een melding die niet bij de betaling past.
-- **De bank meldt nooit een uitslag.** De betaling blijft dan "in behandeling" tot de betaalprovider zelf
-  "niet betaald" meldt; daarna kan het paar opnieuw betalen.
+- **De bank meldt nooit een uitslag.** Verbonden vraagt de uitslag dan zelf op. Kent de betaalprovider hem ook
+  niet, dan blijft de betaling "in behandeling". Een medewerker kan de uitslag dan zelf vastleggen als gelukt of
+  mislukt; na mislukt kan het paar opnieuw betalen.
 
 ## Begrippen
 

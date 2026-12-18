@@ -22,8 +22,7 @@ class MockBetaalproviderImpl implements MockBetaalprovider {
 
     @Override
     public String rondBetalingAf(String betalingskenmerk, BetaalUitslag uitslag, Duration vertraging) {
-        String retourUrl = mockOnlineBetaalService.findRetourUrl(betalingskenmerk)
-                .orElseThrow(() -> new IllegalArgumentException("Onbekend betalingskenmerk: " + betalingskenmerk));
+        String retourUrl = rondBetalingAfZonderMelding(betalingskenmerk, uitslag);
         BetaalUitslagMelding melding = new BetaalUitslagMelding(betalingskenmerk, null, null, uitslag);
         if (vertraging.isPositive()) {
             CompletableFuture.runAsync(() -> verwerker.verwerkUitslag(melding),
@@ -31,6 +30,15 @@ class MockBetaalproviderImpl implements MockBetaalprovider {
         } else {
             verwerker.verwerkUitslag(melding);
         }
+        return retourUrl;
+    }
+
+    @Override
+    public String rondBetalingAfZonderMelding(String betalingskenmerk, BetaalUitslag uitslag) {
+        String retourUrl = mockOnlineBetaalService.findRetourUrl(betalingskenmerk)
+                .orElseThrow(() -> new IllegalArgumentException("Onbekend betalingskenmerk: " + betalingskenmerk));
+        // Zo kan Verbonden de uitslag opvragen, ook als de melding (nog) niet is aangekomen
+        mockOnlineBetaalService.legUitslagVast(betalingskenmerk, uitslag);
         return retourUrl;
     }
 }
