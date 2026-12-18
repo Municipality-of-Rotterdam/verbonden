@@ -198,6 +198,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
 
         registreerInzage(dossierId, InzageActie.DOSSIER_BEKEKEN);
 
+        List<ListBetaalmutatieDto> betaalmutaties = betaalmutaties(dossier);
         return new DossierDetailDto(
                 dossierId,
                 dossier.getDossiernummer(),
@@ -224,7 +225,8 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
                 samenvatting.ontbrekendeOnderdelen(),
                 dossierBestandRepository.findOverzichtByDossierId(dossier.getId()),
                 betalingAdministrationService.findByDossierId(dossierId),
-                betaalmutaties(dossier),
+                betaalmutaties,
+                handmatig(betaalmutaties),
                 teVeelBetaald(dossier, samenvatting));
     }
 
@@ -263,6 +265,14 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
 
     private static Bedrag som(List<ListBetaalmutatieDto> mutaties) {
         return mutaties.stream().map(ListBetaalmutatieDto::bedrag).reduce(Bedrag.ZERO, Bedrag::plus);
+    }
+
+    /**
+     * De handmatige betaalmutaties samen, betaald of niet: die komen bovenop de totaalprijs. Automatische mutaties
+     * (prijswijziging) zitten al in de totaalprijs en tellen hier niet mee.
+     */
+    private static Bedrag handmatig(List<ListBetaalmutatieDto> mutaties) {
+        return som(mutaties.stream().filter(mutatie -> !mutatie.prijswijziging()).toList());
     }
 
     @Override
@@ -592,8 +602,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
                 .map(BetalingEntity::getBedrag)
                 .reduce(Bedrag.ZERO, Bedrag::plus);
         Bedrag open = som(mutaties.stream().filter(mutatie -> !mutatie.betaald()).toList());
-        Bedrag handmatig = som(mutaties.stream().filter(mutatie -> !mutatie.prijswijziging()).toList());
-        return betaald.plus(open).minus(handmatig);
+        return betaald.plus(open).minus(handmatig(mutaties));
     }
 
     private static Bedrag max(Bedrag a, Bedrag b) {

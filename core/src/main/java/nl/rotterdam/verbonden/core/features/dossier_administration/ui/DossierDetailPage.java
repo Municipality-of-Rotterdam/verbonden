@@ -64,6 +64,7 @@ import org.apache.wicket.markup.html.panel.Fragment;
 import org.apache.wicket.model.IModel;
 import org.apache.wicket.model.LambdaModel;
 import org.apache.wicket.model.Model;
+import org.apache.wicket.model.StringResourceModel;
 import org.apache.wicket.model.LoadableDetachableModel;
 import org.apache.wicket.model.ResourceModel;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
@@ -297,7 +298,11 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                             parametersVoor(dossierId)),
                     new ExtrasListView("extras", dossier.extras()),
                     new Label("geenExtras", "Geen extra's gekozen").setVisible(dossier.extras().isEmpty()),
-                    new Label("totaalPrijs", prijs(dossier.totaalPrijs())),
+                    new Label("totaalPrijs", prijs(dossier.totaalMetBetaalmutaties())),
+                    new Label("totaalVerdeling", new StringResourceModel("dossier.kosten.totaal.verdeling",
+                            DossierDetailPage.this).setParameters(prijs(dossier.totaalPrijs()),
+                            prijs(dossier.handmatigeBetaalmutaties())))
+                            .setVisible(dossier.handmatigeBetaalmutaties().isPositive()),
 
                     new RdAlert("teVeelBetaald", Model.of(dossier.teVeelBetaald() != null
                             ? "Er is " + prijs(dossier.teVeelBetaald()) + " meer betaald of te betalen dan het dossier "
