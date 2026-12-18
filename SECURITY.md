@@ -2,8 +2,8 @@
 
 ## Ondersteunde versies
 
-Dit project is een proof-of-concept en heeft geen gepubliceerde versies.
-Beveiligingsupdates worden alleen doorgevoerd op de `main`-branch.
+Alleen de laatste release wordt ondersteund. Beveiligingsupdates worden doorgevoerd op de `main`-branch en
+komen in de eerstvolgende release.
 
 ## Een kwetsbaarheid melden
 

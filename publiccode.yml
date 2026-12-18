@@ -15,27 +15,33 @@ platforms:
 categories:
   - it-development
 
-developmentStatus: development
+developmentStatus: beta
 
 description:
   nl:
     shortDescription: >-
-      POC voor het digitaliseren van huwelijksaanvragen bij de Gemeente
-      Rotterdam.
+      Regel je voorgenomen huwelijk of geregistreerd partnerschap digitaal.
 
     longDescription: |
-      Dit project is een proof-of-concept applicatie voor het digitaliseren
-      van het huwelijksaangifteproces bij de Gemeente Rotterdam. Burgers
-      kunnen hun huwelijk of geregistreerd partnerschap digitaal aanvragen en
-      plannen. Daarnaast bevat de applicatie een beheeromgeving voor het
-      beheren van Buitengewoon Ambtenaren van de Burgerlijke Stand (BABS).
+      Verbonden is een webapplicatie waarmee burgers hun voorgenomen huwelijk
+      of geregistreerd partnerschap digitaal aangeven en plannen: ze kiezen
+      een datum, locatie en extra's, geven hun getuigen door
+      en betalen online. Medewerkers van de gemeente behandelen de dossiers in
+      een beheeromgeving en beheren daar ook trouwambtenaren (BABS),
+      trouwlocaties, huwelijkstypen en trouwboekjes.
 
-      Dit is een proof-of-concept: de functionaliteit is nog incompleet en
-      wordt actief doorontwikkeld.
+      De kern koppelt via koppelvlakken met de voorzieningen van een gemeente,
+      zoals DigiD, de BRP en een betaalprovider. Versie 1.0 is in acceptatie;
+      de functionaliteit wordt actief doorontwikkeld.
 
     features:
-      - Digitale huwelijksaangifte voor burgers
-      - Beheer van Buitengewoon Ambtenaren van de Burgerlijke Stand (BABS)
+      - Digitale aangifte van een voorgenomen huwelijk of geregistreerd partnerschap
+      - Online betalen en betalen aan de balie
+      - Behandelen van dossiers, met behandelstatussen en toewijzen
+      - Trouwlijst
+      - Import van dossiers uit een ander systeem
+      - Beheer van trouwambtenaren (BABS), trouwlocaties, huwelijkstypen en trouwboekjes
+      - JSON-endpoints voor RPA en virtuele assistenten
 
 legal:
   license: EUPL-1.2
