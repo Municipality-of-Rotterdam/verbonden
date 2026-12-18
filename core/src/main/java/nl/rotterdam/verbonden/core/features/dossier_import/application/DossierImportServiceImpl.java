@@ -1,5 +1,6 @@
 package nl.rotterdam.verbonden.core.features.dossier_import.application;
 
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DetailGetuigeDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierNotitieDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.repository.DossierAdministrationRepository;
 import nl.rotterdam.verbonden.core.features.dossier_administration.repository.DossierNotitieRepository;
@@ -9,9 +10,13 @@ import nl.rotterdam.verbonden.core.features.dossier_import.application.RijOmzett
 import nl.rotterdam.verbonden.core.features.dossier_import.application.RijOmzetter.Omgezet;
 import nl.rotterdam.verbonden.core.features.dossier_import.application.XlsxLezer.Gelezen;
 import nl.rotterdam.verbonden.core.features.dossier_import.application.XlsxLezer.GelezenRij;
+import nl.rotterdam.verbonden.core.features.dossier_import.domain.BeheerHuwelijkstype;
+import nl.rotterdam.verbonden.core.features.dossier_import.domain.BeheerLocatie;
+import nl.rotterdam.verbonden.core.features.dossier_import.domain.BeheerTrouwboekje;
 import nl.rotterdam.verbonden.core.features.dossier_import.domain.DossierImportResultaat;
 import nl.rotterdam.verbonden.core.features.dossier_import.domain.ImportRijResultaat;
 import nl.rotterdam.verbonden.core.features.dossier_import.domain.ImportRijResultaat.Uitkomst;
+import nl.rotterdam.verbonden.core.features.dossier_import.repository.BeheerwaardenRepository;
 import nl.rotterdam.verbonden.core.features.location_administration.repository.LocatieRepository;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.AanmaakKanaal;
 import nl.rotterdam.verbonden.core.features.marriage_intake.repository.AfspraakRepository;
@@ -58,6 +63,7 @@ class DossierImportServiceImpl implements DossierImportService {
     private final MarriageTypeRepository marriageTypeRepository;
     private final LocatieRepository locatieRepository;
     private final TrouwboekjeRepository trouwboekjeRepository;
+    private final BeheerwaardenRepository beheerwaardenRepository;
     private final CurrentUserProvider currentUserProvider;
     private final Clock clock;
 
@@ -68,6 +74,7 @@ class DossierImportServiceImpl implements DossierImportService {
                              MarriageTypeRepository marriageTypeRepository,
                              LocatieRepository locatieRepository,
                              TrouwboekjeRepository trouwboekjeRepository,
+                             BeheerwaardenRepository beheerwaardenRepository,
                              CurrentUserProvider currentUserProvider,
                              Clock clock) {
         this.dossierRepository = dossierRepository;
@@ -77,6 +84,7 @@ class DossierImportServiceImpl implements DossierImportService {
         this.marriageTypeRepository = marriageTypeRepository;
         this.locatieRepository = locatieRepository;
         this.trouwboekjeRepository = trouwboekjeRepository;
+        this.beheerwaardenRepository = beheerwaardenRepository;
         this.currentUserProvider = currentUserProvider;
         this.clock = clock;
     }
@@ -84,9 +92,11 @@ class DossierImportServiceImpl implements DossierImportService {
     @Override
     @Transactional(readOnly = true)
     public byte[] maakTemplate() {
-        return TemplateMaker.maak(marriageTypeRepository.findAll(), locatieRepository.findAll().stream()
-                .filter(locatie -> !locatie.isVrijeLocatie())
-                .toList(), trouwboekjeRepository.findAll());
+        return TemplateMaker.maak(beheerwaardenRepository.findHuwelijkstypen(),
+                beheerwaardenRepository.findLocaties().stream()
+                        .filter(locatie -> !locatie.vrijeLocatie())
+                        .toList(),
+                beheerwaardenRepository.findTrouwboekjes());
     }
 
     @Override
@@ -106,7 +116,9 @@ class DossierImportServiceImpl implements DossierImportService {
         if (!gelezen.bestandsfouten().isEmpty()) {
             return new DossierImportResultaat(gelezen.bestandsfouten(), List.of(), false);
         }
-        Beheerwaarden beheerwaarden = beheerwaarden();
+        Beheer beheer = new Beheer(beheerwaardenRepository.findHuwelijkstypen(),
+                beheerwaardenRepository.findLocaties(), beheerwaardenRepository.findTrouwboekjes());
+        Beheerwaarden beheerwaarden = beheerwaarden(beheer);
 
         List<ImportRijResultaat> resultaten = new ArrayList<>();
         Map<Integer, ImportDossier> nieuw = new HashMap<>();
@@ -151,14 +163,14 @@ class DossierImportServiceImpl implements DossierImportService {
             return new DossierImportResultaat(List.of(), resultaten, false);
         }
         String medewerker = currentUserProvider.getCurrentUser().getUserId();
-        Entiteiten entiteiten = new Entiteiten(
-                opNaam(marriageTypeRepository.findAll(), MarriageTypeEntity::getTitel),
-                opNaam(locatieRepository.findAll(), TrouwlocatieEntity::getNaam),
-                opNaam(trouwboekjeRepository.findAll(), TrouwboekjeEntity::getNaam));
+        Ids ids = new Ids(
+                idOpNaam(beheer.huwelijkstypen(), BeheerHuwelijkstype::titel, BeheerHuwelijkstype::id),
+                idOpNaam(beheer.locaties(), BeheerLocatie::naam, BeheerLocatie::id),
+                idOpNaam(beheer.trouwboekjes(), BeheerTrouwboekje::naam, BeheerTrouwboekje::id));
         List<ImportRijResultaat> opgeslagen = resultaten.stream()
                 .map(rij -> rij.uitkomst() != Uitkomst.NIEUW ? rij
                         : new ImportRijResultaat(rij.rij(), rij.dossiernummer(), Uitkomst.NIEUW,
-                                slaOp(nieuw.get(rij.rij()), entiteiten, medewerker).getUuid(), rij.meldingen()))
+                                slaOp(nieuw.get(rij.rij()), ids, medewerker).getUuid(), rij.meldingen()))
                 .toList();
         return new DossierImportResultaat(List.of(), opgeslagen, true);
     }
@@ -171,26 +183,34 @@ class DossierImportServiceImpl implements DossierImportService {
         return TemplateMaker.VOORBEELD_DOSSIERNUMMER.equalsIgnoreCase(dossiernummer);
     }
 
-    private Beheerwaarden beheerwaarden() {
-        Map<String, Beheerwaarden.Huwelijkstype> huwelijkstypen = marriageTypeRepository.findAll().stream()
-                .collect(Collectors.toMap(type -> sleutel(type.getTitel()),
-                        type -> new Beheerwaarden.Huwelijkstype(type.getTitel(), type.getSoort()),
+    private static Beheerwaarden beheerwaarden(Beheer beheer) {
+        Map<String, Beheerwaarden.Huwelijkstype> huwelijkstypen = beheer.huwelijkstypen().stream()
+                .collect(Collectors.toMap(type -> sleutel(type.titel()),
+                        type -> new Beheerwaarden.Huwelijkstype(type.titel(), type.soort()),
                         (eerste, tweede) -> eerste));
-        List<TrouwlocatieEntity> locaties = locatieRepository.findAll();
         return new Beheerwaarden(huwelijkstypen,
-                namen(locaties, TrouwlocatieEntity::getNaam),
-                locaties.stream().filter(TrouwlocatieEntity::isVrijeLocatie)
-                        .map(locatie -> sleutel(locatie.getNaam()))
+                namen(beheer.locaties(), BeheerLocatie::naam),
+                beheer.locaties().stream().filter(BeheerLocatie::vrijeLocatie)
+                        .map(locatie -> sleutel(locatie.naam()))
                         .collect(Collectors.toSet()),
-                namen(trouwboekjeRepository.findAll(), TrouwboekjeEntity::getNaam));
+                namen(beheer.trouwboekjes(), BeheerTrouwboekje::naam));
     }
 
     /**
-     * De huwelijkstypen, locaties en trouwboekjes op hun naam in beheer, om de nieuwe dossiers mee op te slaan.
+     * De huwelijkstypen, locaties en trouwboekjes in beheer.
      */
-    private record Entiteiten(Map<String, MarriageTypeEntity> huwelijkstypen,
-                              Map<String, TrouwlocatieEntity> locaties,
-                              Map<String, TrouwboekjeEntity> trouwboekjes) {
+    private record Beheer(List<BeheerHuwelijkstype> huwelijkstypen,
+                          List<BeheerLocatie> locaties,
+                          List<BeheerTrouwboekje> trouwboekjes) {
+    }
+
+    /**
+     * De ids van de huwelijkstypen, locaties en trouwboekjes op hun naam in beheer, om de nieuwe dossiers mee op te
+     * slaan.
+     */
+    private record Ids(Map<String, Long> huwelijkstypen,
+                       Map<String, Long> locaties,
+                       Map<String, Long> trouwboekjes) {
     }
 
     private static <T> Map<String, String> namen(List<T> waarden, Function<T, String> naam) {
@@ -198,21 +218,29 @@ class DossierImportServiceImpl implements DossierImportService {
                 .collect(Collectors.toMap(DossierImportServiceImpl::sleutel, n -> n, (eerste, tweede) -> eerste));
     }
 
-    private static <T> Map<String, T> opNaam(List<T> waarden, Function<T, String> naam) {
+    private static <T> Map<String, Long> idOpNaam(List<T> waarden, Function<T, String> naam,
+                                                  Function<T, Long> id) {
         return waarden.stream()
-                .collect(Collectors.toMap(naam, waarde -> waarde, (eerste, tweede) -> eerste));
+                .collect(Collectors.toMap(naam, id, (eerste, tweede) -> eerste));
+    }
+
+    /** Een verwijzing naar de entity met de naam {@code naam}, of {@code null} als die naam niet in beheer staat. */
+    private static <T> T referentie(Map<String, Long> ids, String naam, Function<Long, T> referentie) {
+        Long id = naam == null ? null : ids.get(naam);
+        return id == null ? null : referentie.apply(id);
     }
 
     private static String sleutel(String naam) {
         return naam.toLowerCase(Locale.ROOT);
     }
 
-    private HuwelijksDossierEntity slaOp(ImportDossier gegevens, Entiteiten entiteiten, String medewerker) {
-        MarriageTypeEntity huwelijkstype = entiteiten.huwelijkstypen().get(gegevens.huwelijkstype());
-        TrouwlocatieEntity locatie = gegevens.locatie() == null ? null : entiteiten.locaties().get(gegevens.locatie());
-        TrouwboekjeEntity trouwboekje = gegevens.trouwboekje() == null
-                ? null
-                : entiteiten.trouwboekjes().get(gegevens.trouwboekje());
+    private HuwelijksDossierEntity slaOp(ImportDossier gegevens, Ids ids, String medewerker) {
+        MarriageTypeEntity huwelijkstype = referentie(ids.huwelijkstypen(), gegevens.huwelijkstype(),
+                marriageTypeRepository::getReferenceById);
+        TrouwlocatieEntity locatie = referentie(ids.locaties(), gegevens.locatie(),
+                locatieRepository::getReferenceById);
+        TrouwboekjeEntity trouwboekje = referentie(ids.trouwboekjes(), gegevens.trouwboekje(),
+                trouwboekjeRepository::getReferenceById);
 
         HuwelijksDossierEntity dossier = new HuwelijksDossierEntity(gegevens.dossiernummer(), AanmaakKanaal.IMPORT,
                 medewerker);
@@ -311,9 +339,8 @@ class DossierImportServiceImpl implements DossierImportService {
 
     private ImportDossier alsImportDossier(HuwelijksDossierEntity dossier) {
         Optional<AfspraakEntity> afspraak = afspraakRepository.findFirstByDossier_Id(dossier.getId());
-        Map<Integer, GetuigeEntity> getuigen = getuigenRepository.findByDossier_IdOrderByVolgnummer(dossier.getId())
-                .stream()
-                .collect(Collectors.toMap(GetuigeEntity::getVolgnummer, getuige -> getuige));
+        Map<Integer, DetailGetuigeDto> getuigen = dossierRepository.findGetuigen(dossier.getId()).stream()
+                .collect(Collectors.toMap(DetailGetuigeDto::volgnummer, getuige -> getuige));
         List<ImportPartner> partners = IntStream.range(0, 2)
                 .mapToObj(index -> index < dossier.getPartners().size()
                         ? alsImportPartner(dossier.getPartners().get(index))
@@ -349,12 +376,12 @@ class DossierImportServiceImpl implements DossierImportService {
                 partner.getEmailadres());
     }
 
-    private static ImportGetuige alsImportGetuige(GetuigeEntity getuige) {
-        if (getuige == null || getuige.getNaam() == null) {
+    private static ImportGetuige alsImportGetuige(DetailGetuigeDto getuige) {
+        if (getuige == null || getuige.naam() == null) {
             return null;
         }
-        return new ImportGetuige(getuige.getNaam(), getuige.getVoornamen(), getuige.getAchternaam(),
-                getuige.getGeboortedatum(), getuige.getBsn(), getuige.getPostcode(), getuige.getWoonplaats(),
-                getuige.getLand());
+        return new ImportGetuige(getuige.naam(), getuige.voornamen(), getuige.achternaam(),
+                getuige.geboortedatum(), getuige.bsn(), getuige.postcode(), getuige.woonplaats(),
+                getuige.land());
     }
 }
