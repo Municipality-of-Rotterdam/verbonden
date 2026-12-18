@@ -125,6 +125,8 @@ public class DeGetuigenPage extends IntakeBasePage {
 
                         @Override
                         protected void onError(AjaxRequestTarget target, RuntimeException e) {
+                            // Een fout uit onUpdate (zoals een lopende betaling) niet inslikken
+                            super.onError(target, e);
                             target.add(naamVeld);
                         }
                     }
