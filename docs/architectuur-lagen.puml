@@ -5,39 +5,40 @@ skinparam shadowing false
 title Verbonden - lagen en package-structuur
 
 package "UI" {
-  [feature.<naam>.ui]
+  [features.<naam>.ui]
+  [ui]
   [administration_common]
   [burger_common]
 }
 
 package "Application" {
-  [feature.<naam>.application]
+  [features.<naam>.application]
 }
 
 package "Domain" {
-  [feature.<naam>.domain]
-  [nl.rotterdam.verbonden.domain]
+  [features.<naam>.domain]
+  [nl.rotterdam.verbonden.core.domain]
 }
 
 package "Persistence" {
-  [feature.<naam>.repository]
-  [nl.rotterdam.verbonden.persistence]
+  [features.<naam>.repository]
+  [nl.rotterdam.verbonden.core.persistence]
 }
 
 database "PostgreSQL" as Db
 
-[feature.<naam>.ui] --> [feature.<naam>.application]
-[feature.<naam>.application] --> [feature.<naam>.domain]
-[feature.<naam>.application] --> [feature.<naam>.repository]
-[feature.<naam>.repository] --> [nl.rotterdam.verbonden.persistence]
-[nl.rotterdam.verbonden.persistence] --> Db
+[features.<naam>.ui] --> [features.<naam>.application]
+[features.<naam>.application] --> [features.<naam>.domain]
+[features.<naam>.application] --> [features.<naam>.repository]
+[features.<naam>.repository] --> [nl.rotterdam.verbonden.core.persistence]
+[nl.rotterdam.verbonden.core.persistence] --> Db
 
-note right of [nl.rotterdam.verbonden.persistence]
+note right of [nl.rotterdam.verbonden.core.persistence]
 Alleen JPA entities in dit package.
 Geen repositories.
 end note
 
-note left of [feature.<naam>.application]
+note left of [features.<naam>.application]
 Service I/O gebruikt record DTOs.
 JPA entities verlaten de servicelaag niet.
 end note

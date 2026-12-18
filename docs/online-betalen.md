@@ -75,7 +75,7 @@ bankafschrift ziet; dat is handig als een burger belt.
 
 ### Dossierdetails
 
-Bij elk dossier staan twee nieuwe onderdelen:
+Op het tabblad **Kosten** van elk dossier staan twee onderdelen:
 
 - **Betalingen**: alle betaalpogingen van dit dossier, met wie er betaald heeft.
 - **Betaalmutaties**: bedragen die na het indienen nog betaald moeten worden of al betaald zijn.

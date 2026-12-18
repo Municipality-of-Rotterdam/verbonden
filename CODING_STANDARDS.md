@@ -39,19 +39,21 @@ Geldt voor e-mail, betalen, notificaties en elke `@Scheduled`-verwerker.
     - Bevat een `onInitialize()`-methode die alle kinderen toevoegt via **één** varargs `add()`-aanroep, zodat de hiërarchie van het formulier direct zichtbaar is in de code.
     - Bevat een `onSubmit()`-methode voor de submit-logica.
     - Heeft toegang tot de `@SpringBean`-service van de omringende page (via de outer class reference).
-    - Voorbeeld: `private class ChangeBapsForm extends Form<BapsFormDto> { ... }`
+    - Voorbeeld: `private class CreateBabsForm extends Form<BabsFormDto> { ... }` (in `BabsCreatePage`)
 - **FormDto-conventies:**
-    - Velden zijn `private` met standaard getters en setters. Gebruik voor `LambdaModel`-bindingen **method references** in plaats van inline lambdas: `LambdaModel.of(model, BapsFormDto::getNaam, BapsFormDto::setNaam)`. In Java kunnen lambdas niet direct naar instantievelden wijzen zoals method references naar methoden kunnen wijzen; getters en setters zijn daarom noodzakelijk voor leesbare bindingen.
-    - Gebruik `LocalDate` voor datumvelden (niet `String`). Wicket converteert automatisch via de globaal geregistreerde `LocalDateConverter(DateTimeFormatter.ISO_LOCAL_DATE)` in `WicketApplication`.
+    - Velden zijn `private` met standaard getters en setters. Gebruik voor `LambdaModel`-bindingen **method references** in plaats van inline lambdas: `LambdaModel.of(model, BabsFormDto::getNaam, BabsFormDto::setNaam)`. In Java kunnen lambdas niet direct naar instantievelden wijzen zoals method references naar methoden kunnen wijzen; getters en setters zijn daarom noodzakelijk voor leesbare bindingen.
+    - Gebruik `LocalDate` voor datumvelden (niet `String`). Wicket converteert automatisch via de globaal geregistreerde `LocalDateWicketConverter` (ISO-formaat) in `WicketApplication.newConverterLocator()`.
     - In de statische `vanDto(XxxDto dto)`-methode worden waarden via setters overgenomen: `form.setVeld(dto.veld())`. Gebruik **nooit** een null-naar-lege-string coercitie zoals `dto.veld() != null ? dto.veld() : ""`. Uitzondering: voor `List`-velden geldt een fallback naar een lege `ArrayList` (`dto.lijst() != null ? new ArrayList<>(dto.lijst()) : new ArrayList<>()`).
 
-## Algemeen
-- JPA Entity klassen eindigen op `Entity` (bijv. `BapsEntity`) en staan in `nl.rotterdam.verbonden.core.persistence`.
+## Entities
+- JPA Entity klassen eindigen op `Entity` (bijv. `BabsEntity`) en staan in `nl.rotterdam.verbonden.core.persistence`.
 - **Niet-wijzigbare velden van een Entity gaan via de constructor, niet via setters.** Velden die na het aanmaken nooit meer wijzigen (bijv. de parent-relatie, een BSN, een volgnummer) krijgen `updatable = false` op `@Column`/`@JoinColumn`, worden gezet in een constructor met argumenten en krijgen **geen setter**. Alleen velden die mogen wijzigen krijgen een setter. `@Id`- en `@Version`-velden krijgen nooit een setter. Een Entity met zo'n constructor heeft daarnaast een `protected` no-arg constructor, uitsluitend voor JPA. Gebruik geen `final` op entity-velden (niet toegestaan door de JPA-specificatie).
     - Kinderen die bij een parent-collectie horen, worden bij voorkeur via een methode op de parent aangemaakt (bijv. `HuwelijksDossierEntity.voegPartnerToe(bsn)`), zodat de parent afleidbare waarden zoals de volgorde bepaalt en de relatie in beide richtingen consistent blijft.
     - `EntityConventiesTest` (ArchUnit) bewaakt deze regel voor alle velden met `@Id`, `@Version` of `updatable = false`.
 - Voeg geen JPA-annotaties toe aan klassen buiten het `persistence`-package.
-- Aanmaken en wijzigen mogen nooit op dezelfde pagina staan. Gebruik altijd afzonderlijke pagina's (bijv. `BapsCreatePage` en `BapsUpdatePage`).
+
+## Algemeen
+- Aanmaken en wijzigen mogen nooit op dezelfde pagina staan. Gebruik altijd afzonderlijke pagina's (bijv. `BabsCreatePage` en `BabsUpdatePage`).
 - Voeg alleen code toe die wordt gebruikt: elke klasse, methode, getter en returnwaarde heeft een aanroeper die hem nodig heeft.
 
 ## Database-migraties (Flyway)

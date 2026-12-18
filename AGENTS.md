@@ -14,10 +14,10 @@ De code is opgedeeld in de volgende packages:
 - `nl.rotterdam.verbonden.core.online_betalen` — publiek SPI-contract voor online betalen, met dezelfde uitzondering als `identity`. Uitgaand implementeert een adapter `OnlineBetaalService` (mock in `remote-local`, een echte betaalprovider in een productie-adapter). Inkomend roept de adapter `BetaalUitslagVerwerker` aan zodra de betaalprovider de uitslag meldt; core implementeert die. Het dossier wordt pas ingediend op die uitslag, nooit op wat de browser na het betalen meestuurt.
 
 Elke feature-package bevat de volgende sub-packages:
-- `feature.<naam>.ui` — Wicket-pagina's en UI-hulpklassen (FormDto, componenten).
-- `feature.<naam>.application` — Service-interfaces (public) en service-implementaties (package-private).
-- `feature.<naam>.domain` — DTOs en domeinklassen (`CreateXxxDto`, `ChangeXxxDto`, `ListXxxDto`, resultaatrecords).
-- `feature.<naam>.repository` — Repository-interfaces.
+- `features.<naam>.ui` — Wicket-pagina's en UI-hulpklassen (FormDto, componenten).
+- `features.<naam>.application` — Service-interfaces (public) en service-implementaties (package-private).
+- `features.<naam>.domain` — DTOs en domeinklassen (`CreateXxxDto`, `ChangeXxxDto`, `ListXxxDto`, resultaatrecords).
+- `features.<naam>.repository` — Repository-interfaces.
 
 ## Codeconventies
 Lees vóór je code schrijft of reviewt het deel van [`CODING_STANDARDS.md`](CODING_STANDARDS.md) dat bij je wijziging hoort: service layer, bijwerkingen en externe systemen, configuratie, Wicket, entities, Flyway-migraties, integratietests, datum en tijd, value types of teksten.
