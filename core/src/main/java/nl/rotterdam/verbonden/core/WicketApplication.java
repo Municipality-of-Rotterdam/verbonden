@@ -15,6 +15,7 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.ui.ControlerenPage;
 import nl.rotterdam.verbonden.core.features.marriage_intake.ui.BetalingRetourPage;
 import nl.rotterdam.verbonden.core.features.babs_administration.ui.BabsCreatePage;
 import nl.rotterdam.verbonden.core.features.babs_administration.ui.BabsUpdatePage;
+import nl.rotterdam.verbonden.core.administration_common.AdministrationStartPage;
 import nl.rotterdam.verbonden.core.features.babs_administration.ui.BabsAdministrationPage;
 import nl.rotterdam.verbonden.core.domain.BuitenlandsPersoonsnummer;
 import nl.rotterdam.verbonden.core.domain.BijlageOpmerking;
@@ -206,7 +207,8 @@ public class WicketApplication extends WicketBootStandardWebApplication {
         mountPage("/beheer/huwelijkstypen", MarriageTypeAdministrationPage.class);
         mountPage("/beheer/huwelijkstypen/nieuw", MarriageTypeCreatePage.class);
         mountPage("/beheer/huwelijkstypen/${id}", MarriageTypeUpdatePage.class);
-        mountPage("/beheer", BabsAdministrationPage.class);
+        mountPage("/beheer", AdministrationStartPage.class);
+        mountPage("/beheer/babs", BabsAdministrationPage.class);
         mountPage("/beheer/babs/nieuw", BabsCreatePage.class);
         mountPage("/beheer/babs/${id}", BabsUpdatePage.class);
 
