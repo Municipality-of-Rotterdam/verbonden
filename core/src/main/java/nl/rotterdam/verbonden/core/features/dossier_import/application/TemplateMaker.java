@@ -44,6 +44,9 @@ final class TemplateMaker {
     static final String TABBLAD_UITLEG = "Uitleg";
     static final String TABBLAD_KEUZELIJSTEN = "Keuzelijsten";
 
+    /** Het dossiernummer van de voorbeeldrij; aan dit nummer herkent de import de voorbeeldrij en slaat hem over. */
+    static final String VOORBEELD_DOSSIERNUMMER = "VOORBEELD-0001";
+
     /** Tot en met deze rij hebben de kolommen van Dossiers een uitklaplijst. */
     private static final int LAATSTE_RIJ_MET_KEUZELIJST = 5000;
 
@@ -59,7 +62,8 @@ final class TemplateMaker {
             "Een datum en tijd met tijdzone, zoals 2026-10-26 11:20:00.0000000 +01:00, mag u ongewijzigd overnemen "
                     + "(bijvoorbeeld =Bron!H2). Verbonden rekent die om naar Nederlandse tijd, met zomer- en "
                     + "wintertijd. Reken de tijdzone dus niet zelf om in Excel.",
-            "Verwijder de voorbeeldrij (rij 2 van Dossiers) voordat u importeert.",
+            "De voorbeeldrij (rij 2 van Dossiers, dossiernummer " + VOORBEELD_DOSSIERNUMMER + ") wordt bij het "
+                    + "importeren overgeslagen. U mag hem laten staan of verwijderen.",
             "Sla het bestand op als Excel-werkmap (.xlsx), of met macro's als .xlsm.",
             "Kies in Verbonden bij Dossiers > Import dossiers het bestand en klik op Controleren. Verbeter de fouten "
                     + "en controleer opnieuw. Zijn er geen fouten meer, klik dan op Importeren.");
@@ -224,7 +228,7 @@ final class TemplateMaker {
     private static Map<Kolom, Object> voorbeeld(List<MarriageTypeEntity> huwelijkstypen,
                                                 List<TrouwlocatieEntity> locaties) {
         Map<Kolom, Object> voorbeeld = new HashMap<>();
-        voorbeeld.put(Kolommen.DOSSIERNUMMER, "VOORBEELD-0001");
+        voorbeeld.put(Kolommen.DOSSIERNUMMER, VOORBEELD_DOSSIERNUMMER);
         voorbeeld.put(Kolommen.REGISTRATIETYPE, RegistratieType.HUWELIJK.name());
         huwelijkstypen.stream()
                 .filter(MarriageTypeEntity::isActive)

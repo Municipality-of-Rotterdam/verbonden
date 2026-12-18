@@ -4,7 +4,7 @@ import nl.rotterdam.verbonden.core.features.dossier_import.domain.DossierImportR
 
 /**
  * Importeert dossiers uit een Excel-bestand, bijvoorbeeld bij de overstap van een ander systeem. Een dossier waarvan
- * het dossiernummer al bestaat, wordt niet gewijzigd.
+ * het dossiernummer al bestaat, wordt niet gewijzigd. De voorbeeldrij uit de template wordt overgeslagen.
  */
 public interface DossierImportService {
 
