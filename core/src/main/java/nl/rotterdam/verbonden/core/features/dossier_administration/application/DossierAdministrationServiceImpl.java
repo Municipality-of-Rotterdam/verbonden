@@ -2,6 +2,7 @@ package nl.rotterdam.verbonden.core.features.dossier_administration.application;
 
 import nl.rotterdam.verbonden.core.features.betaling_administration.application.BetalingAdministrationService;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierOverzichtDto;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.AfspraakInVerledenException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.BetaalmutatieNietMogelijkException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateBetaalmutatieDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListBetaalmutatieDto;
@@ -568,12 +569,19 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
     @Override
     @Transactional(readOnly = true)
     public List<LocalTime> findBeschikbareTijden(UUID dossierId, LocalDate datum) {
+        if (datum.isBefore(LocalDate.now(clock))) {
+            return List.of();
+        }
         return afspraakPlanningService.findBeschikbareTijden(dossierId, datum);
     }
 
     @Override
     @Transactional
     public void updateAfspraak(UUID dossierId, LocalDate datum, LocalTime startTijd) {
+        LocalDate vandaag = LocalDate.now(clock);
+        if (datum.isBefore(vandaag)) {
+            throw new AfspraakInVerledenException(datum, vandaag);
+        }
         HuwelijksDossierEntity dossier = getDossier(dossierId);
         DossierSamenvattingDto voor = samenvattingVoorMeerprijs(dossier);
         afspraakPlanningService.boekAfspraak(dossierId, datum, startTijd);
