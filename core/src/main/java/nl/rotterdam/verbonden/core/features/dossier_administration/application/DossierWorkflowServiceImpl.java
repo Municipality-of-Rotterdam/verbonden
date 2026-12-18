@@ -137,7 +137,8 @@ class DossierWorkflowServiceImpl implements DossierWorkflowService {
         entityManager.flush();
         HuwelijksDossierEntity dossier = dossiers.findByUuid(id)
                 .orElseThrow(() -> new IllegalArgumentException("Dossier niet gevonden: " + id));
-        entityManager.refresh(dossier, LockModeType.PESSIMISTIC_WRITE);
+        entityManager.lock(dossier, LockModeType.PESSIMISTIC_WRITE);
+        entityManager.refresh(dossier);
         return dossier;
     }
 
