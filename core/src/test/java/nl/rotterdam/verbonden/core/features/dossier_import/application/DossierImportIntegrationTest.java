@@ -47,6 +47,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class DossierImportIntegrationTest {
 
     private static final String VOORBEELD = "VOORBEELD-0001";
+    private static final String DOSSIERNUMMER = "IMPORT-0001";
 
     @Autowired
     private DossierImportService dossierImportService;
@@ -57,28 +58,69 @@ class DossierImportIntegrationTest {
     @Autowired
     private DossierWorkflowService dossierWorkflowService;
 
+    /** Met een eigen dossiernummer is de voorbeeldrij een goed dossier: het voorbeeld klopt. */
     @Test
-    void voorbeeldrijUitDeTemplate_komtZonderFoutenDoorDeControle() {
-        DossierImportResultaat resultaat = dossierImportService.controleer(dossierImportService.maakTemplate());
+    void voorbeeldrijMetEenEigenDossiernummer_komtZonderFoutenDoorDeControle() {
+        DossierImportResultaat resultaat = dossierImportService.controleer(template());
 
         assertThat(resultaat.heeftFouten()).isFalse();
         assertThat(resultaat.geimporteerd()).isFalse();
         assertThat(resultaat.rijen()).singleElement().satisfies(rij -> {
             assertThat(rij.rij()).isEqualTo(2);
-            assertThat(rij.dossiernummer()).isEqualTo(VOORBEELD);
+            assertThat(rij.dossiernummer()).isEqualTo(DOSSIERNUMMER);
             assertThat(rij.uitkomst()).isEqualTo(Uitkomst.NIEUW);
         });
+        assertThat(zoek(DOSSIERNUMMER, null)).isEmpty();
+    }
+
+    @Test
+    void templateMetAlleenDeVoorbeeldrij_importeertNiets() {
+        byte[] template = dossierImportService.maakTemplate();
+
+        DossierImportResultaat controle = dossierImportService.controleer(template);
+        DossierImportResultaat resultaat = dossierImportService.importeer(template);
+
+        assertThat(controle.rijen()).singleElement().satisfies(rij -> {
+            assertThat(rij.rij()).isEqualTo(2);
+            assertThat(rij.dossiernummer()).isEqualTo(VOORBEELD);
+            assertThat(rij.uitkomst()).isEqualTo(Uitkomst.VOORBEELDRIJ);
+            assertThat(rij.dossierId()).isNull();
+        });
+        assertThat(controle.heeftFouten()).isFalse();
+        assertThat(controle.aantal(Uitkomst.NIEUW)).isZero();
+        assertThat(resultaat.rijen()).extracting(ImportRijResultaat::uitkomst).containsExactly(Uitkomst.VOORBEELDRIJ);
+        assertThat(resultaat.aantal(Uitkomst.NIEUW)).isZero();
+        assertThat(zoek(VOORBEELD, null)).isEmpty();
+    }
+
+    /** De voorbeeldrij herkent Verbonden aan het dossiernummer, ook met kleine letters of spaties eromheen. */
+    @Test
+    void voorbeeldrijBovenEchteRijen_wordtOvergeslagenEnDeEchteRijenWordenGeimporteerd() {
+        byte[] bestand = wijzig(dossierImportService.maakTemplate(), dossiers -> {
+            kopieerRij(dossiers, 1, 2);
+            kopieerRij(dossiers, 1, 3);
+            zetInRij(dossiers, 2, "Dossiernummer", DOSSIERNUMMER);
+            zetInRij(dossiers, 3, "Dossiernummer", " voorbeeld-0001 ");
+        });
+
+        DossierImportResultaat resultaat = dossierImportService.importeer(bestand);
+
+        assertThat(resultaat.geimporteerd()).isTrue();
+        assertThat(resultaat.rijen()).extracting(ImportRijResultaat::uitkomst)
+                .containsExactly(Uitkomst.VOORBEELDRIJ, Uitkomst.NIEUW, Uitkomst.VOORBEELDRIJ);
+        assertThat(zoek(DOSSIERNUMMER, AanmaakKanaal.IMPORT)).singleElement()
+                .satisfies(dto -> assertThat(dto.dossierId()).isEqualTo(resultaat.rijen().get(1).dossierId()));
         assertThat(zoek(VOORBEELD, null)).isEmpty();
     }
 
     @Test
     void importeer_slaatHetDossierOpMetPartnersGetuigenAfspraakEnNotitie() {
-        DossierImportResultaat resultaat = dossierImportService.importeer(dossierImportService.maakTemplate());
+        DossierImportResultaat resultaat = dossierImportService.importeer(template());
 
         assertThat(resultaat.geimporteerd()).isTrue();
         ImportRijResultaat rij = resultaat.rijen().getFirst();
         DossierDetailDto dossier = dossierAdministrationService.findDetail(rij.dossierId());
-        assertThat(dossier.dossiernummer()).isEqualTo(VOORBEELD);
+        assertThat(dossier.dossiernummer()).isEqualTo(DOSSIERNUMMER);
         assertThat(dossier.kanaal()).isEqualTo(AanmaakKanaal.IMPORT);
         assertThat(dossier.aangemaaktDoor()).isEqualTo("medewerker");
         assertThat(dossier.status()).isEqualTo(DossierStatus.INGEDIEND);
@@ -101,14 +143,14 @@ class DossierImportIntegrationTest {
         assertThat(dossierAdministrationService.findNotities(rij.dossierId()))
                 .extracting(ListDossierNotitieDto::tekst)
                 .containsExactly("(Geïmporteerd via bulk-import) Paar wil graag een korte toespraak.");
-        assertThat(zoek(VOORBEELD, AanmaakKanaal.IMPORT)).singleElement()
+        assertThat(zoek(DOSSIERNUMMER, AanmaakKanaal.IMPORT)).singleElement()
                 .satisfies(dto -> assertThat(dto.dossierId()).isEqualTo(rij.dossierId()));
-        assertThat(zoek(VOORBEELD, AanmaakKanaal.BALIE)).isEmpty();
+        assertThat(zoek(DOSSIERNUMMER, AanmaakKanaal.BALIE)).isEmpty();
     }
 
     @Test
     void opnieuwImporteren_slaatHetBestaandeDossierOverZonderVerschillen() {
-        byte[] template = dossierImportService.maakTemplate();
+        byte[] template = template();
         dossierImportService.importeer(template);
 
         DossierImportResultaat resultaat = dossierImportService.importeer(template);
@@ -119,7 +161,7 @@ class DossierImportIntegrationTest {
             assertThat(rij.dossierId()).isNotNull();
             assertThat(rij.meldingen()).isEmpty();
         });
-        assertThat(zoek(VOORBEELD, null)).hasSize(1);
+        assertThat(zoek(DOSSIERNUMMER, null)).hasSize(1);
     }
 
     /**
@@ -128,7 +170,7 @@ class DossierImportIntegrationTest {
      */
     @Test
     void getuigeJongerDan18_isEenWaarschuwingInDeNotities() {
-        byte[] bestand = wijzig(dossierImportService.maakTemplate(), dossiers -> {
+        byte[] bestand = wijzig(template(), dossiers -> {
             zet(dossiers, "Getuige 1 geboortedatum", "18-06-2009");
             zet(dossiers, "Getuige 2 geboortedatum", "19-06-2009");
         });
@@ -155,7 +197,7 @@ class DossierImportIntegrationTest {
 
     @Test
     void gewijzigdeRij_noemtDeKolommenDieVerschillenEnWijzigtNiets() {
-        byte[] template = dossierImportService.maakTemplate();
+        byte[] template = template();
         DossierImportResultaat eerste = dossierImportService.importeer(template);
 
         byte[] gewijzigd = wijzig(template, dossiers -> {
@@ -176,7 +218,7 @@ class DossierImportIntegrationTest {
 
     @Test
     void dossierInBehandeling_krijgtDeBehandelaarUitHetBestand() {
-        byte[] bestand = wijzig(dossierImportService.maakTemplate(), dossiers -> {
+        byte[] bestand = wijzig(template(), dossiers -> {
             zet(dossiers, "Status", "In behandeling");
             zet(dossiers, "Behandelaar", "j.jansen");
         });
@@ -193,7 +235,7 @@ class DossierImportIntegrationTest {
             assertThat(historie.behandelaar()).as("de historie bewaart de behandelaar uit het bestand")
                     .isEqualTo("j.jansen");
         });
-        assertThat(dossierWorkflowService.search(VOORBEELD, AanmaakKanaal.IMPORT, BehandelaarFilter.SPECIFIEK,
+        assertThat(dossierWorkflowService.search(DOSSIERNUMMER, AanmaakKanaal.IMPORT, BehandelaarFilter.SPECIFIEK,
                 "j.jansen", PageRequest.of(0, 10)))
                 .extracting(ListDossierDto::dossierId).containsExactly(dossierId);
 
@@ -208,7 +250,7 @@ class DossierImportIntegrationTest {
     @EnumSource(DossierStatus.class)
     void elkeStatus_isTeImporterenEnDaarnaInBeheerVerderTeBehandelen(DossierStatus status) {
         boolean metBehandelaar = status.isActief() && status.kanToewijzen() && status != DossierStatus.INGEDIEND;
-        byte[] bestand = wijzig(dossierImportService.maakTemplate(), dossiers -> {
+        byte[] bestand = wijzig(template(), dossiers -> {
             zet(dossiers, "Status", status.getLabel());
             if (metBehandelaar) {
                 zet(dossiers, "Behandelaar", "j.jansen");
@@ -234,10 +276,10 @@ class DossierImportIntegrationTest {
 
     @Test
     void behandelaar_isVerplichtBijEenToegewezenDossierEnKanNietVoorHetToewijzen() {
-        byte[] bestand = wijzig(dossierImportService.maakTemplate(), dossiers -> {
+        byte[] bestand = wijzig(template(), dossiers -> {
             kopieerRij(dossiers, 1, 2);
             zetInRij(dossiers, 1, "Status", "TOEGEWEZEN");
-            zetInRij(dossiers, 2, "Dossiernummer", "VOORBEELD-0002");
+            zetInRij(dossiers, 2, "Dossiernummer", "IMPORT-0002");
             zetInRij(dossiers, 2, "Behandelaar", "j.jansen");
         });
 
@@ -270,7 +312,7 @@ class DossierImportIntegrationTest {
     /** De voorbeeldrij met deze status, een behandelaar als die verplicht is, en deze waarde bij Ingediend op. */
     private byte[] metStatus(DossierStatus status, String ingediendOp) {
         boolean metBehandelaar = status.isActief() && status.kanToewijzen() && status != DossierStatus.INGEDIEND;
-        return wijzig(dossierImportService.maakTemplate(), dossiers -> {
+        return wijzig(template(), dossiers -> {
             zet(dossiers, "Status", status.name());
             zet(dossiers, "Ingediend op", ingediendOp);
             if (metBehandelaar) {
@@ -281,7 +323,7 @@ class DossierImportIntegrationTest {
 
     @Test
     void afgerondDossier_magZonderBehandelaar() {
-        byte[] bestand = wijzig(dossierImportService.maakTemplate(), dossiers ->
+        byte[] bestand = wijzig(template(), dossiers ->
                 zet(dossiers, "Status", "AKTE_GEPASSEERD"));
 
         DossierImportResultaat resultaat = dossierImportService.importeer(bestand);
@@ -294,7 +336,7 @@ class DossierImportIntegrationTest {
 
     @Test
     void foutenInEenRij_wordenPerKolomGemeldEnNietsWordtOpgeslagen() {
-        byte[] bestand = wijzig(dossierImportService.maakTemplate(), dossiers -> {
+        byte[] bestand = wijzig(template(), dossiers -> {
             zet(dossiers, "Registratietype", "SAMENWONEN");
             zet(dossiers, "Partner 1 BSN", "123");
             zet(dossiers, "Datum en tijd ceremonie", "31-02-2027 10:00");
@@ -314,14 +356,14 @@ class DossierImportIntegrationTest {
                             + "(dd-mm-jjjj uu:mm, of jjjj-mm-dd uu:mm:ss +01:00)",
                     "Getuige 2 volledige naam: is verplicht als er iets van deze getuige is ingevuld");
         });
-        assertThat(zoek(VOORBEELD, null)).isEmpty();
+        assertThat(zoek(DOSSIERNUMMER, null)).isEmpty();
     }
 
     @Test
     void eenFouteRij_houdtDeGoedeRijenOokTegen() {
-        byte[] bestand = wijzig(dossierImportService.maakTemplate(), dossiers -> {
+        byte[] bestand = wijzig(template(), dossiers -> {
             kopieerRij(dossiers, 1, 2);
-            zetInRij(dossiers, 2, "Dossiernummer", "VOORBEELD-0002");
+            zetInRij(dossiers, 2, "Dossiernummer", "IMPORT-0002");
             zetInRij(dossiers, 2, "Status", null);
         });
 
@@ -331,12 +373,12 @@ class DossierImportIntegrationTest {
         assertThat(resultaat.rijen()).extracting(ImportRijResultaat::uitkomst)
                 .containsExactly(Uitkomst.NIEUW, Uitkomst.FOUT);
         assertThat(resultaat.rijen().get(1).meldingen()).containsExactly("Status: is verplicht");
-        assertThat(zoek(VOORBEELD, null)).isEmpty();
+        assertThat(zoek(DOSSIERNUMMER, null)).isEmpty();
     }
 
     @Test
     void hetzelfdeDossiernummerTweeKeerInHetBestand_isEenFout() {
-        byte[] bestand = wijzig(dossierImportService.maakTemplate(), dossiers -> kopieerRij(dossiers, 1, 2));
+        byte[] bestand = wijzig(template(), dossiers -> kopieerRij(dossiers, 1, 2));
 
         DossierImportResultaat resultaat = dossierImportService.controleer(bestand);
 
@@ -351,7 +393,7 @@ class DossierImportIntegrationTest {
      */
     @Test
     void datumTijdMetTijdzone_wordtOmgerekendNaarNederlandseTijd() {
-        byte[] bestand = wijzig(dossierImportService.maakTemplate(), dossiers -> {
+        byte[] bestand = wijzig(template(), dossiers -> {
             zet(dossiers, "Aangemaakt op", "2026-10-26 11:20:00.0000000 +01:00");
             zet(dossiers, "Ingediend op", "2026-11-03 09:30:00.0000000");
             zet(dossiers, "Datum en tijd ceremonie", "2027-06-18T09:00:00Z");
@@ -368,7 +410,7 @@ class DossierImportIntegrationTest {
 
     @Test
     void ongeldigeDatumMetTijdzone_isEenFout() {
-        byte[] bestand = wijzig(dossierImportService.maakTemplate(),
+        byte[] bestand = wijzig(template(),
                 dossiers -> zet(dossiers, "Aangemaakt op", "2026-02-30 11:20:00 +01:00"));
 
         assertThat(dossierImportService.controleer(bestand).rijen()).singleElement()
@@ -378,7 +420,7 @@ class DossierImportIntegrationTest {
 
     @Test
     void formulesNaarEenAnderTabbladEnAfwijkendGeschrevenKoppen_werken() {
-        byte[] bestand = wijzig(dossierImportService.maakTemplate(), dossiers -> {
+        byte[] bestand = wijzig(template(), dossiers -> {
             Sheet bron = dossiers.getWorkbook().createSheet("Bron");
             Row bronrij = bron.createRow(0);
             bronrij.createCell(0).setCellValue("ZAAK-77");
@@ -401,7 +443,7 @@ class DossierImportIntegrationTest {
 
     @Test
     void ontbrekendeVerplichteKolom_isEenFoutInHetBestand() {
-        byte[] bestand = wijzig(dossierImportService.maakTemplate(),
+        byte[] bestand = wijzig(template(),
                 dossiers -> hernoemKop(dossiers, "Status", "Stand"));
 
         DossierImportResultaat resultaat = dossierImportService.controleer(bestand);
@@ -431,6 +473,11 @@ class DossierImportIntegrationTest {
                     .extracting(validatie -> validatie.getValidationConstraint().getFormula1())
                     .contains("lijst_Taal", "lijst_Huwelijkstype", "lijst_JaNee");
         }
+    }
+
+    /** De template met een eigen dossiernummer in rij 2, zodat de voorbeeldrij als echt dossier telt. */
+    private byte[] template() {
+        return wijzig(dossierImportService.maakTemplate(), dossiers -> zet(dossiers, "Dossiernummer", DOSSIERNUMMER));
     }
 
     private List<ListDossierDto> zoek(String zoekterm, AanmaakKanaal kanaal) {

@@ -151,6 +151,10 @@ class BetaalmutatieBeheerIntegrationTest {
         assertThatThrownBy(() -> dossierAdministrationService.createBetaalmutatie(dossierId,
                 new CreateBetaalmutatieDto("x".repeat(101), Bedrag.of("5.00"))))
                 .isInstanceOf(BetaalmutatieNietMogelijkException.class);
+        assertThatThrownBy(() -> dossierAdministrationService.createBetaalmutatie(dossierId,
+                new CreateBetaalmutatieDto("Te groot voor de kolom", Bedrag.of("100000000.00"))))
+                .isInstanceOf(BetaalmutatieNietMogelijkException.class)
+                .hasMessage("Het bedrag mag hoogstens € 99.999.999,99 zijn.");
     }
 
     private UUID ingediendDossier() {
