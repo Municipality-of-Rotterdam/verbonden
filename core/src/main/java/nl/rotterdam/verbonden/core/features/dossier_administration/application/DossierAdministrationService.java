@@ -1,19 +1,24 @@
 package nl.rotterdam.verbonden.core.features.dossier_administration.application;
 
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.AanmaakKanaal;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierOverzichtDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.BetaalmutatieNietMogelijkException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateBetaalmutatieDto;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.BaliebetalingNietMogelijkException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.BestandNietToegestaanException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ChangeCeremonieDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ChangeExtrasDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ChangePartnerDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateBalieDossierDto;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateBaliebetalingDto;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.IndienenZonderBetalingNietMogelijkException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateDossierBestandDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateDossierNotitieDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierBestandDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ChangeGetuigeDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierDetailDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierMailDto;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierMailVerzendingDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierNotitieDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierMailDto;
@@ -35,12 +40,15 @@ import java.util.UUID;
  */
 public interface DossierAdministrationService {
 
-    List<ListDossierDto> search(String zoekterm, Pageable pageable);
+    /**
+     * @param kanaal alleen dossiers van dit kanaal, of {@code null} voor alle kanalen
+     */
+    List<ListDossierDto> search(String zoekterm, AanmaakKanaal kanaal, Pageable pageable);
 
-    long count(String zoekterm);
+    long count(String zoekterm, AanmaakKanaal kanaal);
 
     /**
-     * Alle dossiers met alleen hun UUID, aanmaak- en indieningsmoment en status, oudste eerst. Bevat geen
+     * Alle dossiers met alleen hun UUID, aanmaak- en indieningsmoment en status, nieuwste eerst. Bevat geen
      * persoonsgegevens en raadpleegt de BRP niet.
      */
     List<DossierOverzichtDto> findOverzicht();
@@ -108,34 +116,22 @@ public interface DossierAdministrationService {
     void updateExtras(UUID dossierId, ChangeExtrasDto dto);
 
     /**
-     * Dient een (aan de balie aangemaakt) dossier in, zodat het beoordeeld kan worden.
+     * Dient een (aan de balie aangemaakt) dossier in dat niets kost, zodat het behandeld kan worden. Kost het
+     * dossier geld, dan dient het in via de betaling: online, of met {@link #createBaliebetaling(UUID, CreateBaliebetalingDto)}.
      *
      * @throws DossierNietWijzigbaarException wanneer het dossier niet de status {@link DossierStatus#CONCEPT} heeft
+     * @throws IndienenZonderBetalingNietMogelijkException wanneer het dossier geld kost
      * @throws nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierNietCompleetException
      *         wanneer nog niet alles is ingevuld
      */
     void dienIn(UUID dossierId);
 
     /**
-     * Accepteert een ingediend dossier.
-     *
-     * @throws DossierNietWijzigbaarException wanneer het dossier niet de status {@link DossierStatus#INGEDIEND} heeft
-     */
-    void accepteer(UUID dossierId);
-
-    /**
-     * Wijst een ingediend dossier af.
-     *
-     * @throws DossierNietWijzigbaarException wanneer het dossier niet de status {@link DossierStatus#INGEDIEND} heeft
-     */
-    void wijsAf(UUID dossierId);
-
-    /**
      * Annuleert een actief dossier, bijvoorbeeld omdat het paar afziet van het huwelijk. Alleen de backoffice kan
      * een dossier annuleren. Het dossier blijft bewaard, maar de partners kunnen daarna een nieuw dossier aanmaken
      * en het gereserveerde tijdslot komt vrij.
      *
-     * @throws DossierNietWijzigbaarException wanneer het dossier geen status uit {@link DossierStatus#ACTIEF} heeft
+     * @throws DossierNietWijzigbaarException wanneer het dossier geen status uit {@link DossierStatus#ACTIEVE_STATUSSEN} heeft
      */
     void annuleer(UUID dossierId);
 
@@ -157,6 +153,11 @@ public interface DossierAdministrationService {
      */
     DossierBestandDto findBestand(UUID dossierId, long bestandId);
 
+    /**
+     * Verwijdert een bestand van het dossier.
+     *
+     * @throws BestandNietToegestaanException wanneer het bestand een betaalbewijs is: dat blijft bewaard
+     */
     void deleteBestand(UUID dossierId, long bestandId);
 
     /**
@@ -189,11 +190,19 @@ public interface DossierAdministrationService {
     DossierMailDto findMail(UUID dossierId, long mailId);
 
     /**
+     * De verzendstatus en -pogingen van een e-mail, om een al geopende e-mail bij te werken. Legt geen inzage vast:
+     * die is al vastgelegd bij {@link #findMail}, en de inhoud van de e-mail zit er niet in.
+     *
+     * @throws IllegalArgumentException wanneer het dossier of de e-mail niet bestaat
+     */
+    DossierMailVerzendingDto findMailVerzending(UUID dossierId, long mailId);
+
+    /**
      * Voegt een bedrag toe dat het paar nog online moet betalen, na het indienen.
      *
      * @return het id van de nieuwe betaalmutatie
      * @throws BetaalmutatieNietMogelijkException wanneer het dossier geen betaalmutaties kent
-     *         (zie {@link DossierStatus#BETAALMUTATIES_MOGELIJK}), of de gegevens niet kloppen
+     *         (zie {@link DossierStatus#isBetaalmutatieMogelijk()}), of de gegevens niet kloppen
      */
     long createBetaalmutatie(UUID dossierId, CreateBetaalmutatieDto dto);
 
@@ -203,4 +212,26 @@ public interface DossierAdministrationService {
      * @throws BetaalmutatieNietMogelijkException wanneer er al een betaling voor is gestart
      */
     void deleteBetaalmutatie(UUID dossierId, long betaalmutatieId);
+
+    /**
+     * Legt vast dat het paar de aanvraag aan de balie heeft betaald, en dient het dossier in, net als na een
+     * gelukte online betaling. Het betaalbewijs komt bij de bestanden van het dossier.
+     *
+     * @return het id van de betaling
+     * @throws BaliebetalingNietMogelijkException wanneer het dossier geen concept is, niet compleet is, niets kost,
+     *                                            of er nog een online betaling loopt
+     * @throws BestandNietToegestaanException     wanneer het betaalbewijs geen pdf of afbeelding is, of te groot is
+     */
+    long createBaliebetaling(UUID dossierId, CreateBaliebetalingDto dto);
+
+    /**
+     * Legt vast dat het paar een betaalmutatie aan de balie heeft betaald. Het betaalbewijs komt bij de bestanden
+     * van het dossier.
+     *
+     * @return het id van de betaling
+     * @throws BaliebetalingNietMogelijkException wanneer het dossier geen betaalmutaties kent, de mutatie al
+     *                                            betaald is, of er nog een online betaling voor loopt
+     * @throws BestandNietToegestaanException     wanneer het betaalbewijs geen pdf of afbeelding is, of te groot is
+     */
+    long createBaliebetaling(UUID dossierId, long betaalmutatieId, CreateBaliebetalingDto dto);
 }

@@ -38,6 +38,8 @@ import org.apache.wicket.feedback.FeedbackMessage;
 import org.apache.wicket.util.file.File;
 import org.apache.wicket.util.tester.FormTester;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Element;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -55,6 +57,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -131,6 +134,38 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
                 .contains("class=\"ams-dialog\"")
                 .contains("rd-bijlage-upload")
                 .contains("Bijlage toevoegen");
+    }
+
+    @Test
+    void detailPagina_conceptDossier_toontWatErNogOntbreektMetLinksOmHetInTeVullen() {
+        UUID dossierId = testData.maakConceptDossier();
+
+        tester.startPage(DossierDetailPage.class, DossierBeheerBasePage.parametersVoor(dossierId));
+
+        assertThat(tester.getLastResponseAsString())
+                .contains("Dit ontbreekt nog:")
+                .contains("De datum en tijd zijn nog niet gekozen.")
+                .contains("Partner 2 is nog niet aan het dossier gekoppeld.")
+                .contains("Nog niet beide partners hebben hun achternaam gekozen.")
+                .contains("De gegevens van de getuigen zijn nog niet compleet.")
+                .doesNotContain("De taal van de ceremonie is nog niet gekozen.")
+                .doesNotContain("De trouwlocatie is nog niet gekozen.");
+
+        Element ontbrekend = Jsoup.parse(tester.getLastResponseAsString()).selectFirst("p:contains(Dit ontbreekt nog) + ul");
+        assertThat(ontbrekend).isNotNull();
+        assertThat(ontbrekend.select("a").eachAttr("href"))
+                .anySatisfy(href -> assertThat(href).endsWith(dossierId + "/datum"))
+                .anySatisfy(href -> assertThat(href).endsWith(dossierId + "/getuigen"))
+                .anySatisfy(href -> assertThat(href).contains("tab=partners"));
+    }
+
+    @Test
+    void detailPagina_compleetDossier_toontGeenOntbrekendeOnderdelen() {
+        UUID dossierId = testData.maakCompleetDossier();
+
+        tester.startPage(DossierDetailPage.class, DossierBeheerBasePage.parametersVoor(dossierId));
+
+        assertThat(tester.getLastResponseAsString()).doesNotContain("Dit ontbreekt nog:");
     }
 
     @Test
@@ -242,7 +277,7 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         assertThat(dossiers).extracting(DossierOverzichtDto::dossierId).contains(concept, ingediend);
         assertThat(dossiers).extracting(DossierOverzichtDto::aangemaaktOp)
                 .doesNotContainNull()
-                .isSorted();
+                .isSortedAccordingTo(Comparator.reverseOrder());
         assertThat(dossiers).filteredOn(d -> d.dossierId().equals(concept)).singleElement()
                 .satisfies(d -> {
                     assertThat(d.status()).isEqualTo(DossierStatus.CONCEPT);
@@ -435,6 +470,37 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
     }
 
     @Test
+    void getuigenPagina_naamMetCijfers_slaatNietOp() {
+        UUID dossierId = testData.maakCompleetDossier();
+        tester.startPage(DossierGetuigenUpdatePage.class, DossierBeheerBasePage.parametersVoor(dossierId));
+
+        FormTester form = formTester("getuigenForm");
+        form.setValue(veld("getuigenForm", "naam"), "Kwik 2");
+        tester.addRequestHeader("sec-fetch-site", "same-origin");
+        form.submit(veld("getuigenForm", "opslaan"));
+
+        tester.assertErrorMessages(
+                "Gebruik minstens één letter, en verder alleen spaties, punten, apostroffen of streepjes.");
+        assertThat(dossierAdministrationService.findDetail(dossierId).getuigen())
+                .first()
+                .extracting(DetailGetuigeDto::naam)
+                .isEqualTo("Kwik van Willegenburgh");
+    }
+
+    @Test
+    void getuigenPagina_teKorteNaam_slaatNietOp() {
+        UUID dossierId = testData.maakCompleetDossier();
+        tester.startPage(DossierGetuigenUpdatePage.class, DossierBeheerBasePage.parametersVoor(dossierId));
+
+        FormTester form = formTester("getuigenForm");
+        form.setValue(veld("getuigenForm", "naam"), "K");
+        tester.addRequestHeader("sec-fetch-site", "same-origin");
+        form.submit(veld("getuigenForm", "opslaan"));
+
+        tester.assertErrorMessages("Naam is korter dan 2 tekens");
+    }
+
+    @Test
     void getuigenPagina_inNederlandMetBuitenlandsePostcode_slaatNietOp() {
         UUID dossierId = testData.maakCompleetDossier();
         tester.startPage(DossierGetuigenUpdatePage.class, DossierBeheerBasePage.parametersVoor(dossierId));
@@ -545,6 +611,110 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
     }
 
     @Test
+    void aanmaakPagina_valideertBezoekersaantalBijVerlatenEnBijOpslaan() {
+        tester.startPage(DossierCreatePage.class);
+        int middelgroot = indexVanSoort(CeremonieSoort.MIDDELGROOT);
+        kiesHuwelijkstype("dossierForm", middelgroot);
+
+        verlaatAantalBezoekers("dossierForm", "");
+        assertThat(tester.getLastResponseAsString()).contains("verplicht");
+
+        verlaatAantalBezoekers("dossierForm", "3");
+        assertThat(tester.getLastResponseAsString()).contains("minimaal 4 en maximaal 16 bezoekers");
+
+        verlaatAantalBezoekers("dossierForm", "4");
+        assertThat(tester.getLastResponseAsString()).doesNotContain("minimaal 4 en maximaal 16 bezoekers");
+
+        FormTester form = formTester("dossierForm");
+        form.select(veld("dossierForm", "kanaal"), 0);
+        form.select(veld("dossierForm", "registratieType"), 0);
+        form.select(veld("dossierForm", "huwelijkstype"), middelgroot);
+        form.select(veld("dossierForm", "taal"), 0);
+        form.setValue(veld("dossierForm", "aantalBezoekers"), "17");
+        form.setValue(veld("dossierForm", "bsnPartner1"), "999990007");
+        form.setValue(veld("dossierForm", "bsnPartner2"), "999990019");
+        form.setValue(veld("dossierForm", "identiteitPartner1Gecontroleerd"), true);
+        form.setValue(veld("dossierForm", "identiteitPartner2Gecontroleerd"), true);
+        tester.addRequestHeader("sec-fetch-site", "same-origin");
+        form.submit(veld("dossierForm", "aanmaken"));
+        tester.assertRenderedPage(DossierCreatePage.class);
+        assertThat(tester.getLastResponseAsString()).contains("minimaal 4 en maximaal 16 bezoekers");
+        assertThat(marriageIntakeService.findDossierIdByBsn(BSN_PARTNER_1)).isEmpty();
+    }
+
+    @Test
+    void aanmaakPagina_meldtHetzelfdeBsnVoorBeidePartners() {
+        tester.startPage(DossierCreatePage.class);
+        int middelgroot = indexVanSoort(CeremonieSoort.MIDDELGROOT);
+        kiesHuwelijkstype("dossierForm", middelgroot);
+        FormTester form = formTester("dossierForm");
+        form.select(veld("dossierForm", "kanaal"), 0);
+        form.select(veld("dossierForm", "registratieType"), 0);
+        form.select(veld("dossierForm", "huwelijkstype"), middelgroot);
+        form.select(veld("dossierForm", "taal"), 0);
+        form.setValue(veld("dossierForm", "aantalBezoekers"), "10");
+        form.setValue(veld("dossierForm", "bsnPartner1"), "999990007");
+        form.setValue(veld("dossierForm", "bsnPartner2"), "999990007");
+        form.setValue(veld("dossierForm", "identiteitPartner1Gecontroleerd"), true);
+        form.setValue(veld("dossierForm", "identiteitPartner2Gecontroleerd"), true);
+        tester.addRequestHeader("sec-fetch-site", "same-origin");
+
+        form.submit(veld("dossierForm", "aanmaken"));
+
+        tester.assertRenderedPage(DossierCreatePage.class);
+        assertThat(tester.getMessages(FeedbackMessage.ERROR))
+                .extracting(Object::toString)
+                .containsExactly("Partner 1 en partner 2 hebben hetzelfde BSN.");
+        assertThat(marriageIntakeService.findDossierIdByBsn(BSN_PARTNER_1)).isEmpty();
+    }
+
+    @Test
+    void aanmaakPagina_valideertBsnBijVerlaten() {
+        tester.startPage(DossierCreatePage.class);
+        FormTester form = formTester("dossierForm");
+        form.setValue(veld("dossierForm", "bsnPartner1"), "ongeldig");
+        tester.addRequestHeader("sec-fetch-site", "same-origin");
+        RdFormFieldTextInput<?> bsn = (RdFormFieldTextInput<?>) tester.getComponentFromLastRenderedPage(pad("bsnPartner1"));
+        tester.executeAjaxEvent(bsn.getTextField(), "blur");
+        assertThat(tester.getMessages(FeedbackMessage.ERROR)).isNotEmpty();
+    }
+
+    @Test
+    void ceremonieWijzigen_valideertBezoekersaantalBijVerlaten() {
+        UUID dossierId = maakDossierMetPartnerZonderBsn();
+        tester.startPage(DossierCeremonieUpdatePage.class, DossierBeheerBasePage.parametersVoor(dossierId));
+        kiesHuwelijkstype("ceremonieForm", indexVanSoort(CeremonieSoort.MIDDELGROOT));
+
+        verlaatAantalBezoekers("ceremonieForm", "3");
+
+        assertThat(tester.getLastResponseAsString()).contains("minimaal 4 en maximaal 16 bezoekers");
+        assertThat(dossierAdministrationService.findDetail(dossierId).aantalBezoekers()).isEqualTo(4);
+    }
+
+    private int indexVanSoort(CeremonieSoort soort) {
+        List<ListMarriageTypeDto> typen = marriageTypeAdministrationService.findAll();
+        return typen.indexOf(typen.stream().filter(t -> t.soort() == soort).findFirst().orElseThrow());
+    }
+
+    private void kiesHuwelijkstype(String formulier, int index) {
+        formTester(formulier).select(veld(formulier, "huwelijkstype"), index);
+        tester.addRequestHeader("sec-fetch-site", "same-origin");
+        RdFormFieldSelect<?> type = (RdFormFieldSelect<?>) tester.getComponentFromLastRenderedPage(pad("huwelijkstype"));
+        tester.executeAjaxEvent(type.getInput(), "change");
+    }
+
+    private void verlaatAantalBezoekers(String formulier, String waarde) {
+        formTester(formulier).setValue(veld(formulier, "aantalBezoekers"), waarde);
+        tester.addRequestHeader("sec-fetch-site", "same-origin");
+        tester.executeAjaxEvent(aantalBezoekers(), "blur");
+    }
+
+    private Component aantalBezoekers() {
+        return ((RdFormFieldTextInput<?>) tester.getComponentFromLastRenderedPage(pad("aantalBezoekers")))
+                .getTextField();
+    }
+
+    @Test
     void aanmaakPagina_maaktDossierAanVoorPartnerZonderBsn() {
         ListMarriageTypeDto type = marriageTypeAdministrationService.findAll().getFirst();
         ChangeMarriageTypeDto typeDetails = marriageTypeAdministrationService.findById(type.id()).orElseThrow();
@@ -571,7 +741,6 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         form.select(veld("dossierForm", "registratieType"), 0);
         form.select(veld("dossierForm", "huwelijkstype"), 0);
         form.select(veld("dossierForm", "taal"), 0);
-        form.setValue(veld("dossierForm", "aantalBezoekers"), "6");
         form.setValue(veld("dossierForm", "bsnPartner1"), "999990007");
         form.setValue(veld("dossierForm", "identiteitPartner1Gecontroleerd"), true);
         form.setValue(veld("dossierForm", "persoonsnummer"), "123-45-6789");
@@ -591,7 +760,7 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         assertThat(detail.huwelijkstypeId()).isEqualTo(type.id());
         assertThat(detail.ceremonieSoort()).isEqualTo(type.soort());
         assertThat(detail.taal()).isEqualTo(CeremonieTaal.NEDERLANDS);
-        assertThat(detail.aantalBezoekers()).isEqualTo(6);
+        assertThat(detail.aantalBezoekers()).isEqualTo(4);
         assertThat(detail.partners()).hasSize(2);
         assertThat(detail.partners().get(1).gegevens().buitenlandsPersoonsnummer())
                 .isEqualTo(new BuitenlandsPersoonsnummer("123-45-6789"));
@@ -701,13 +870,13 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         form = formTester("dossierForm");
         form.setValue(veld("dossierForm", "vrijeLocatieTelefoonnummer"), "geen nummer");
         tester.addRequestHeader("sec-fetch-site", "same-origin");
-        tester.executeAjaxEvent(telefoonnummerVrijeLocatie(), "change");
+        tester.executeAjaxEvent(telefoonnummerVrijeLocatie(), "blur");
         assertThat(tester.getLastResponseAsString()).contains("Geef een geldig telefoonnummer op");
 
         form = formTester("dossierForm");
         form.setValue(veld("dossierForm", "vrijeLocatieTelefoonnummer"), "0101234567");
         tester.addRequestHeader("sec-fetch-site", "same-origin");
-        tester.executeAjaxEvent(telefoonnummerVrijeLocatie(), "change");
+        tester.executeAjaxEvent(telefoonnummerVrijeLocatie(), "blur");
         assertThat(tester.getLastResponseAsString()).doesNotContain("Geef een geldig telefoonnummer op");
     }
 
@@ -764,6 +933,45 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
     }
 
     @Test
+    void ceremonieWijzigenVerbergtBezoekersveldVoorKleinEnToontTekstVoorAndereSoorten() {
+        UUID dossierId = maakDossierMetPartnerZonderBsn();
+        tester.startPage(DossierCeremonieUpdatePage.class, DossierBeheerBasePage.parametersVoor(dossierId));
+
+        assertThat(Jsoup.parse(tester.getLastResponseAsString()).select("input[type=number]"))
+                .isEmpty();
+        tester.assertContainsNot("Aantal bezoekers");
+        tester.assertContains("Alleen u, uw partner en uw 2 getuigen kunnen naar de ceremonie komen.");
+
+        FormTester form = formTester("ceremonieForm");
+        form.select(veld("ceremonieForm", "taal"), CeremonieTaal.values().length - 1);
+        tester.addRequestHeader("sec-fetch-site", "same-origin");
+        RdFormFieldSelect<?> taal = (RdFormFieldSelect<?>) tester.getComponentFromLastRenderedPage(pad("taal"));
+        tester.executeAjaxEvent(taal.getInput(), "change");
+        tester.assertContains("Alleen u, uw partner, uw 2 getuigen en de tolk kunnen naar de ceremonie komen.");
+
+        form = formTester("ceremonieForm");
+        tester.addRequestHeader("sec-fetch-site", "same-origin");
+        form.submit(veld("ceremonieForm", "opslaan"));
+        tester.assertRenderedPage(DossierDetailPage.class);
+        assertThat(dossierAdministrationService.findDetail(dossierId).aantalBezoekers()).isEqualTo(5);
+
+        tester.startPage(DossierCeremonieUpdatePage.class, DossierBeheerBasePage.parametersVoor(dossierId));
+        ListMarriageTypeDto middelgroot = marriageTypeAdministrationService.findAll().stream()
+                .filter(type -> type.soort() == CeremonieSoort.MIDDELGROOT)
+                .findFirst().orElseThrow();
+        int index = marriageTypeAdministrationService.findAll().indexOf(middelgroot);
+        form = formTester("ceremonieForm");
+        form.select(veld("ceremonieForm", "huwelijkstype"), index);
+        tester.addRequestHeader("sec-fetch-site", "same-origin");
+        RdFormFieldSelect<?> huwelijkstype =
+                (RdFormFieldSelect<?>) tester.getComponentFromLastRenderedPage(pad("huwelijkstype"));
+        tester.executeAjaxEvent(huwelijkstype.getInput(), "change");
+
+        tester.assertVisible(pad("aantalBezoekers"));
+        tester.assertContains("minimaal 4 en maximaal 16. U, uw partner, de getuigen en eventueel de tolk tellen mee.");
+    }
+
+    @Test
     void aanmaakPagina_zonderIdentiteitscontrole_maaktGeenDossierAan() {
         tester.startPage(DossierCreatePage.class);
 
@@ -806,8 +1014,13 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         form.select(veld("dossierForm", "kanaal"), 0);
         form.select(veld("dossierForm", "registratieType"), 0);
         form.select(veld("dossierForm", "huwelijkstype"), index);
+        tester.addRequestHeader("sec-fetch-site", "same-origin");
+        RdFormFieldSelect<?> huwelijkstype =
+                (RdFormFieldSelect<?>) tester.getComponentFromLastRenderedPage(pad("huwelijkstype"));
+        tester.executeAjaxEvent(huwelijkstype.getInput(), "change");
+        form = formTester("dossierForm");
         form.select(veld("dossierForm", "taal"), 0);
-        form.setValue(veld("dossierForm", "aantalBezoekers"), "5");
+        form.setValue(veld("dossierForm", "aantalBezoekers"), "3");
         form.setValue(veld("dossierForm", "bsnPartner1"), "999990007");
         form.setValue(veld("dossierForm", "identiteitPartner1Gecontroleerd"), true);
         form.setValue(veld("dossierForm", "bsnPartner2"), "999990019");
@@ -816,7 +1029,7 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         form.submit(veld("dossierForm", "aanmaken"));
 
         tester.assertRenderedPage(DossierCreatePage.class);
-        tester.assertErrorMessages("Bij een middelgroot huwelijk komen minimaal 6 en maximaal 16 bezoekers.");
+        tester.assertErrorMessages("Bij een middelgroot huwelijk komen minimaal 4 en maximaal 16 bezoekers.");
         assertThat(marriageIntakeService.findDossierIdByBsn(BSN_PARTNER_1)).isEmpty();
     }
 
@@ -832,6 +1045,11 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         FormTester form = formTester("ceremonieForm");
         form.select(veld("ceremonieForm", "registratieType"), 0);
         form.select(veld("ceremonieForm", "huwelijkstype"), index);
+        tester.addRequestHeader("sec-fetch-site", "same-origin");
+        RdFormFieldSelect<?> huwelijkstype =
+                (RdFormFieldSelect<?>) tester.getComponentFromLastRenderedPage(pad("huwelijkstype"));
+        tester.executeAjaxEvent(huwelijkstype.getInput(), "change");
+        form = formTester("ceremonieForm");
         form.select(veld("ceremonieForm", "taal"), 0);
         form.setValue(veld("ceremonieForm", "aantalBezoekers"), "6");
         tester.addRequestHeader("sec-fetch-site", "same-origin");

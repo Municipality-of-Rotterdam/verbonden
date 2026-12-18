@@ -3,9 +3,11 @@ package nl.rotterdam.verbonden.core.features.dossier_administration.ui;
 import nl.rotterdam.nl_design_system.wicket.components.button.RdButton;
 import nl.rotterdam.nl_design_system.wicket.components.form_field_text_input.RdFormFieldTextInput;
 import nl.rotterdam.verbonden.core.administration_common.RdFormFieldSelect;
+import nl.rotterdam.verbonden.core.domain.PersonFullName;
 import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
 import nl.rotterdam.verbonden.core.domain.Postcode;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ChangeGetuigeDto;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
 import org.apache.wicket.markup.html.basic.Label;
 import org.apache.wicket.markup.html.form.Form;
 import org.apache.wicket.markup.html.form.LambdaChoiceRenderer;
@@ -41,7 +43,7 @@ public class DossierGetuigenUpdatePage extends DossierBeheerBasePage {
                 new Label("titel", "Getuigen wijzigen - dossier " + dossierId),
                 new BookmarkablePageLink<>("terugLink", DossierDetailPage.class, parametersVoor(dossierId, DossierTab.GETUIGEN)),
                 new Label("aantal", "Bij een " + dossier.ceremonieSoort().getLabel().toLowerCase()
-                        + " ceremonie horen " + dossier.ceremonieSoort().getAantalGetuigen() + " getuigen. "
+                        + " ceremonie horen " + aantalGetuigenTekst(dossier.ceremonieSoort()) + " getuigen. "
                         + "Een getuige moet op de dag van de ceremonie minstens "
                         + ChangeGetuigeDto.MINIMUM_LEEFTIJD + " jaar zijn."),
                 new FeedbackPanel("feedback"),
@@ -50,11 +52,21 @@ public class DossierGetuigenUpdatePage extends DossierBeheerBasePage {
     }
 
     /**
+     * Bijvoorbeeld "2" of "minimaal 2 en maximaal 4".
+     */
+    static String aantalGetuigenTekst(CeremonieSoort soort) {
+        if (soort.getMinAantalGetuigen() == soort.getMaxAantalGetuigen()) {
+            return String.valueOf(soort.getMaxAantalGetuigen());
+        }
+        return "minimaal " + soort.getMinAantalGetuigen() + " en maximaal " + soort.getMaxAantalGetuigen();
+    }
+
+    /**
      * Een formulierdeel per getuige die bij de ceremonie hoort, gevuld met de getuigen die er al zijn.
      */
     private List<GetuigeFormDto> getuigenVoorFormulier() {
         List<GetuigeFormDto> getuigen = new ArrayList<>();
-        for (int volgnummer = 1; volgnummer <= dossier.ceremonieSoort().getAantalGetuigen(); volgnummer++) {
+        for (int volgnummer = 1; volgnummer <= dossier.ceremonieSoort().getMaxAantalGetuigen(); volgnummer++) {
             int nummer = volgnummer;
             getuigen.add(dossier.getuigen().stream()
                     .filter(g -> g.volgnummer() == nummer)
@@ -83,7 +95,8 @@ public class DossierGetuigenUpdatePage extends DossierBeheerBasePage {
                             new RdFormFieldTextInput<>("naam",
                                     LambdaModel.of(model, GetuigeFormDto::getNaam, GetuigeFormDto::setNaam),
                                     Model.of("Naam"),
-                                    Model.of("Voornaam en achternaam")),
+                                    Model.of("Voornaam en achternaam"))
+                                    .setModelType(PersonFullName.class),
                             new RdFormFieldTextInput<>("voornamen",
                                     LambdaModel.of(model, GetuigeFormDto::getVoornamen, GetuigeFormDto::setVoornamen),
                                     Model.of("Voornamen")),

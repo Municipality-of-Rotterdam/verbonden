@@ -11,6 +11,7 @@ public record ListTrouwboekjeDto(
         String afbeelding,
         Bedrag prijs,
         LocalDate startdatum,
-        LocalDate einddatum
+        LocalDate einddatum,
+        boolean verwijderd
 ) implements Serializable {
 }

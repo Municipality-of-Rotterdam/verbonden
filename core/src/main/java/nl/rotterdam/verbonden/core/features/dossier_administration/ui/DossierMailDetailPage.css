@@ -1,0 +1,9 @@
+/* De inhoud van de e-mail. dossier-mail-inhoud.js maakt het iframe precies zo hoog als de inhoud; deze hoogte
+   geldt alleen als dat script niet draait. */
+.dossier-mail-inhoud {
+    display: block;
+    box-sizing: border-box;
+    inline-size: 100%;
+    block-size: 40rem;
+    border: 1px solid #ccc;
+}

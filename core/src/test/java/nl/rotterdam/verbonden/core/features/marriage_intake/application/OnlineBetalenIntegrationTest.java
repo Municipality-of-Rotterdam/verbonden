@@ -3,7 +3,9 @@ package nl.rotterdam.verbonden.core.features.marriage_intake.application;
 import nl.rotterdam.verbonden.core.domain.Bedrag;
 import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
 import nl.rotterdam.verbonden.core.features.dossier_administration.application.DossierAdministrationService;
+import nl.rotterdam.verbonden.core.features.dossier_administration.application.DossierWorkflowService;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateBetaalmutatieDto;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ToewijzingDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BetaalmutatieNietTeBetalenException;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BetalingLooptAlException;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BetalingStandDto;
@@ -27,10 +29,13 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -61,7 +66,13 @@ class OnlineBetalenIntegrationTest {
     private TestOnlineBetaalService betaalprovider;
 
     @Autowired
+    private AfspraakPlanningService afspraakPlanningService;
+
+    @Autowired
     private DossierAdministrationService dossierAdministrationService;
+
+    @Autowired
+    private DossierWorkflowService workflowService;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -134,6 +145,20 @@ class OnlineBetalenIntegrationTest {
     }
 
     @Test
+    @WithMockUser(username = "beheerder", roles = Roles.BEHEER)
+    void geluktBetalingNaAnnulering_blijftBetaaldZonderDossierInTeDienen() {
+        UUID dossierId = testData.maakCompleetBetaaldDossier();
+        onlineBetalenService.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
+        workflowService.wijzigStatus(dossierId, DossierStatus.GEANNULEERD);
+
+        verwerker.verwerkUitslag(new BetaalUitslagMelding(
+                betaalprovider.laatsteOpdracht().betalingskenmerk(), null, null, BetaalUitslag.GELUKT));
+
+        assertThat(laatsteStatus(dossierId)).contains(BetalingStatus.GELUKT);
+        assertThat(marriageIntakeService.findStatus(dossierId)).isEqualTo(DossierStatus.GEANNULEERD);
+    }
+
+    @Test
     void mislukteBetaling_dossierBlijftConceptEnKanOpnieuwBetalen() {
         UUID dossierId = testData.maakCompleetBetaaldDossier();
         onlineBetalenService.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
@@ -170,6 +195,35 @@ class OnlineBetalenIntegrationTest {
         assertThatThrownBy(() -> onlineBetalenService.startBetaling(dossierId, BSN_PARTNER_2, RETOUR_URL))
                 .isInstanceOf(BetalingLooptAlException.class);
         assertThat(betaalprovider.opdrachten()).hasSize(1);
+    }
+
+    @Test
+    void wijzigen_terwijlEenBetalingLoopt_wordtGeweigerdTotDeUitslagBinnenIs() {
+        UUID dossierId = testData.maakCompleetBetaaldDossier();
+        onlineBetalenService.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
+
+        // Bijvoorbeeld de andere partner, terwijl de eerste bij de betaalprovider is
+        assertThatThrownBy(() -> marriageIntakeService.verwijderAfspraak(dossierId))
+                .isInstanceOf(BetalingLooptAlException.class);
+
+        verwerker.verwerkUitslag(new BetaalUitslagMelding(
+                betaalprovider.laatsteOpdracht().betalingskenmerk(), null, null, BetaalUitslag.MISLUKT));
+        marriageIntakeService.verwijderAfspraak(dossierId);
+        assertThat(marriageIntakeService.findByDossierId(dossierId).compleet()).isFalse();
+    }
+
+    @Test
+    void geluktBetaling_dientHetDossierOokInAlsHetIntussenOnvolledigIs() {
+        UUID dossierId = testData.maakCompleetBetaaldDossier();
+        onlineBetalenService.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
+        // Langs de blokkade heen, zoals bij een wijziging die tegelijk met het starten van de betaling liep
+        afspraakPlanningService.verwijderAfspraak(dossierId);
+
+        verwerker.verwerkUitslag(new BetaalUitslagMelding(
+                betaalprovider.laatsteOpdracht().betalingskenmerk(), null, null, BetaalUitslag.GELUKT));
+
+        assertThat(laatsteStatus(dossierId)).contains(BetalingStatus.GELUKT);
+        assertThat(marriageIntakeService.findStatus(dossierId)).isEqualTo(DossierStatus.INGEDIEND);
     }
 
     @Test
@@ -309,6 +363,74 @@ class OnlineBetalenIntegrationTest {
                 .containsExactly(mutatieId);
         assertThat(onlineBetalenService.findLaatsteBetaling(dossierId))
                 .contains(new BetalingStandDto(BetaalSoort.MUTATIE, BetalingStatus.MISLUKT));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = DossierStatus.class, names = {"CONCEPT", "GEANNULEERD"}, mode = EnumSource.Mode.EXCLUDE)
+    @WithMockUser(username = "beheerder", roles = Roles.BEHEER)
+    void betaalmutatie_blijftTeBetalenBijAlleIngediendeStatussen(DossierStatus status) {
+        UUID dossierId = ingediendDossier();
+        long mutatieId = dossierAdministrationService.createBetaalmutatie(dossierId,
+                new CreateBetaalmutatieDto("Trouwboekje", Bedrag.of("25.00")));
+        if (status != DossierStatus.INGEDIEND) {
+            workflowService.wijsToe(List.of(new ToewijzingDto(dossierId, "123", null)));
+            if (status != DossierStatus.TOEGEWEZEN) {
+                workflowService.wijzigStatus(dossierId, status);
+            }
+        }
+
+        assertThat(onlineBetalenService.findTeBetalen(dossierId)).extracting(TeBetalenDto::betaalmutatieId)
+                .containsExactly(mutatieId);
+        assertThat(onlineBetalenService.findBetaaloverzicht(dossierId).open()).isEqualTo(Bedrag.of("25.00"));
+        onlineBetalenService.startMutatieBetaling(dossierId, mutatieId, BSN_PARTNER_1, RETOUR_URL);
+        verwerker.verwerkUitslag(new BetaalUitslagMelding(
+                betaalprovider.laatsteOpdracht().betalingskenmerk(), null, null, BetaalUitslag.MISLUKT));
+        assertThat(onlineBetalenService.findTeBetalen(dossierId)).extracting(TeBetalenDto::betaalmutatieId)
+                .containsExactly(mutatieId);
+        assertThat(marriageIntakeService.findStatus(dossierId)).isEqualTo(status);
+
+        onlineBetalenService.startMutatieBetaling(dossierId, mutatieId, BSN_PARTNER_1, RETOUR_URL);
+        verwerker.verwerkUitslag(new BetaalUitslagMelding(
+                betaalprovider.laatsteOpdracht().betalingskenmerk(), null, null, BetaalUitslag.GELUKT));
+        assertThat(onlineBetalenService.findTeBetalen(dossierId)).isEmpty();
+        assertThat(onlineBetalenService.findBetaaloverzicht(dossierId).open()).isEqualTo(Bedrag.ZERO);
+        assertThat(marriageIntakeService.findStatus(dossierId)).isEqualTo(status);
+    }
+
+    @Test
+    @WithMockUser(username = "beheerder", roles = Roles.BEHEER)
+    void geannuleerdDossier_heeftGeenTeBetalenMutaties() {
+        UUID dossierId = ingediendDossier();
+        long mutatieId = dossierAdministrationService.createBetaalmutatie(dossierId,
+                new CreateBetaalmutatieDto("Trouwboekje", Bedrag.of("25.00")));
+        dossierAdministrationService.annuleer(dossierId);
+
+        assertThat(onlineBetalenService.findTeBetalen(dossierId)).isEmpty();
+        assertThat(onlineBetalenService.findBetaaloverzicht(dossierId).open()).isEqualTo(Bedrag.ZERO);
+        assertThatThrownBy(() -> onlineBetalenService.startMutatieBetaling(dossierId, mutatieId, BSN_PARTNER_1, RETOUR_URL))
+                .isInstanceOf(BetaalmutatieNietTeBetalenException.class);
+    }
+
+    @ParameterizedTest
+    @EnumSource(BetaalUitslag.class)
+    @WithMockUser(username = "beheerder", roles = Roles.BEHEER)
+    void uitslagVanMutatie_naStatuswijzigingWordtVerwerkt(BetaalUitslag uitslag) {
+        UUID dossierId = ingediendDossier();
+        long mutatieId = dossierAdministrationService.createBetaalmutatie(dossierId,
+                new CreateBetaalmutatieDto("Trouwboekje", Bedrag.of("25.00")));
+        workflowService.wijsToe(List.of(new ToewijzingDto(dossierId, "123", null)));
+        workflowService.wijzigStatus(dossierId, DossierStatus.WACHT_OP_BETALING);
+        onlineBetalenService.startMutatieBetaling(dossierId, mutatieId, BSN_PARTNER_1, RETOUR_URL);
+        String kenmerk = betaalprovider.laatsteOpdracht().betalingskenmerk();
+        workflowService.wijzigStatus(dossierId, DossierStatus.WACHT_OP_CEREMONIE);
+
+        verwerker.verwerkUitslag(new BetaalUitslagMelding(kenmerk, null, null, uitslag));
+
+        assertThat(marriageIntakeService.findStatus(dossierId)).isEqualTo(DossierStatus.WACHT_OP_CEREMONIE);
+        assertThat(onlineBetalenService.findLaatsteBetaling(dossierId))
+                .contains(new BetalingStandDto(BetaalSoort.MUTATIE,
+                        uitslag == BetaalUitslag.GELUKT ? BetalingStatus.GELUKT : BetalingStatus.MISLUKT));
+        assertThat(onlineBetalenService.findTeBetalen(dossierId)).hasSize(uitslag == BetaalUitslag.GELUKT ? 0 : 1);
     }
 
     @Test

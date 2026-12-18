@@ -1,6 +1,9 @@
 package nl.rotterdam.verbonden.core.persistence;
 
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BetalingStatus;
+import nl.rotterdam.verbonden.core.online_betalen.BetaalSoort;
 import jakarta.persistence.*;
+import org.hibernate.annotations.DynamicUpdate;
 import nl.rotterdam.verbonden.core.domain.BuitenlandsPersoonsnummer;
 import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.AanmaakKanaal;
@@ -19,6 +22,7 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "huwelijksdossiers")
+@DynamicUpdate
 public class HuwelijksDossierEntity {
 
     @Id
@@ -27,6 +31,13 @@ public class HuwelijksDossierEntity {
 
     @Column(name = "uuid", nullable = false, unique = true, updatable = false)
     private UUID uuid;
+
+    /**
+     * Het leesbare nummer van het dossier, bijvoorbeeld {@code vb-2027-jan-12}. Een geïmporteerd dossier houdt het
+     * nummer uit het systeem waar het vandaan komt.
+     */
+    @Column(name = "dossiernummer", nullable = false, unique = true, updatable = false, length = 50)
+    private String dossiernummer;
 
     @PrePersist
     private void generateUuid() {
@@ -96,6 +107,33 @@ public class HuwelijksDossierEntity {
     @Column(name = "status", nullable = false)
     private DossierStatus status = DossierStatus.CONCEPT;
 
+    @Column(name = "behandelaar")
+    private String behandelaar;
+
+    @OneToMany(mappedBy = "dossier", cascade = CascadeType.ALL)
+    private List<DossierWorkflowHistorieEntity> workflowHistorie = new ArrayList<>();
+
+    public String getBehandelaar() {
+        return behandelaar;
+    }
+
+    public void legWorkflowVast(DossierStatus nieuweStatus, String nieuweBehandelaar, String actor,
+                                LocalDateTime tijdstip) {
+        // De historie noemt de behandelaar bij elke toewijzing en bij elke andere wissel, zoals bij een import
+        boolean behandelaarVastleggen = nieuweStatus == DossierStatus.TOEGEWEZEN
+                || !Objects.equals(behandelaar, nieuweBehandelaar);
+        status = nieuweStatus;
+        behandelaar = nieuweBehandelaar;
+        workflowHistorie.add(new DossierWorkflowHistorieEntity(this, nieuweStatus, actor, tijdstip,
+                behandelaarVastleggen ? nieuweBehandelaar : null));
+    }
+
+    public void annuleerWorkflow(String actor, LocalDateTime tijdstip) {
+        if (status != DossierStatus.GEANNULEERD) {
+            legWorkflowVast(DossierStatus.GEANNULEERD, behandelaar, actor, tijdstip);
+        }
+    }
+
     @Column(name = "ingediend_op")
     private LocalDateTime ingediendOp;
 
@@ -104,7 +142,7 @@ public class HuwelijksDossierEntity {
     private AanmaakKanaal kanaal;
 
     /**
-     * De medewerker die het dossier aan de balie of in een videogesprek aanmaakte; {@code null} bij
+     * De medewerker die het dossier aan de balie, in een videogesprek of met een import aanmaakte; {@code null} bij
      * {@link AanmaakKanaal#ONLINE}.
      */
     @Column(name = "aangemaakt_door", updatable = false)
@@ -113,7 +151,8 @@ public class HuwelijksDossierEntity {
     protected HuwelijksDossierEntity() {
     }
 
-    public HuwelijksDossierEntity(AanmaakKanaal kanaal, String aangemaaktDoor) {
+    public HuwelijksDossierEntity(String dossiernummer, AanmaakKanaal kanaal, String aangemaaktDoor) {
+        this.dossiernummer = Objects.requireNonNull(dossiernummer);
         this.kanaal = kanaal;
         this.aangemaaktDoor = aangemaaktDoor;
     }
@@ -124,6 +163,10 @@ public class HuwelijksDossierEntity {
 
     public UUID getUuid() {
         return uuid;
+    }
+
+    public String getDossiernummer() {
+        return dossiernummer;
     }
 
     public RegistratieType getRegistratieType() {
@@ -216,6 +259,20 @@ public class HuwelijksDossierEntity {
                 betalerBsn, gestartOp));
     }
 
+    /**
+     * Legt een betaling aan de balie vast, voor de aanvraag ({@code betaalmutatie} is {@code null}) of voor een
+     * betaalmutatie van dit dossier.
+     */
+    public BetalingEntity registreerBaliebetaling(BetaalmutatieEntity betaalmutatie, Bedrag bedrag,
+                                                  String vastgelegdDoor, DossierBestandEntity betaalbewijs,
+                                                  LocalDateTime vastgelegdOp) {
+        if (betaalmutatie != null && !betaalmutatie.getDossier().getId().equals(id)) {
+            throw new IllegalArgumentException("Betaalmutatie " + betaalmutatie.getId() + " hoort niet bij dossier " + uuid);
+        }
+        return voegBetalingToe(new BetalingEntity(this, betaalmutatie, bedrag, vastgelegdDoor, betaalbewijs,
+                vastgelegdOp));
+    }
+
     private BetalingEntity voegBetalingToe(BetalingEntity betaling) {
         betalingen.add(betaling);
         return betaling;
@@ -223,6 +280,12 @@ public class HuwelijksDossierEntity {
 
     public List<BetalingEntity> getBetalingen() {
         return betalingen;
+    }
+
+    /** Of er een online betaling van de registratie loopt waarvan de uitslag nog niet binnen is. */
+    public boolean heeftLopendeRegistratieBetaling() {
+        return betalingen.stream().anyMatch(betaling -> betaling.getSoort() == BetaalSoort.REGISTRATIE
+                && betaling.getStatus() == BetalingStatus.GESTART);
     }
 
     /**
@@ -259,8 +322,9 @@ public class HuwelijksDossierEntity {
     }
 
     /**
-     * Wijzigt het soort registratie en de ceremonie. Muziek kan alleen bij een grote ceremonie. Een eerder
-     * opgegeven aantal bezoekers vervalt wanneer het niet binnen de grenzen van de nieuwe ceremonie past.
+     * Wijzigt het soort registratie en de ceremonie. Muziek kan alleen bij een grote ceremonie, een internationale
+     * akte alleen bij een huwelijk. Een eerder opgegeven aantal bezoekers vervalt wanneer het niet binnen de grenzen
+     * van de nieuwe ceremonie past.
      */
     public void wijzigCeremonie(RegistratieType registratieType, MarriageTypeEntity huwelijkstype,
                                 TrouwlocatieEntity locatie) {
@@ -277,8 +341,32 @@ public class HuwelijksDossierEntity {
         if (ceremonieSoort != CeremonieSoort.GROOT) {
             this.muziek = false;
         }
-        if (aantalBezoekers != null && (aantalBezoekers < ceremonieSoort.getMinAantalBezoekers()
+        if (registratieType != RegistratieType.HUWELIJK) {
+            this.internationaleAkte = false;
+        }
+        if (ceremonieSoort == CeremonieSoort.KLEIN) {
+            stelAantalBezoekersKleinIn();
+        } else if (aantalBezoekers != null && (aantalBezoekers < ceremonieSoort.getMinAantalBezoekers()
                 || aantalBezoekers > ceremonieSoort.getMaxAantalBezoekers())) {
+            this.aantalBezoekers = null;
+        }
+    }
+
+    /**
+     * Wist de extra's en het aantal bezoekers, zodat de burger ze na het kiezen van een andere ceremonie opnieuw
+     * invult. De stap Extra's telt daarna weer als niet doorlopen. Bij een kleine ceremonie ligt het aantal bezoekers
+     * vast; dat wordt opnieuw ingesteld in plaats van gewist.
+     */
+    public void wisExtrasEnAantalBezoekers() {
+        this.ringenUitwisselen = false;
+        this.muziek = false;
+        this.trouwboekje = null;
+        this.internationaleAkte = false;
+        this.extrasDoorlopen = false;
+        // Een kleine ceremonie heeft altijd een vast aantal bezoekers.
+        if (getCeremonieSoort() == CeremonieSoort.KLEIN) {
+            stelAantalBezoekersKleinIn();
+        } else {
             this.aantalBezoekers = null;
         }
     }
@@ -289,6 +377,13 @@ public class HuwelijksDossierEntity {
 
     public void wijzigTaal(CeremonieTaal taal) {
         this.taal = taal;
+        if (getCeremonieSoort() == CeremonieSoort.KLEIN) {
+            stelAantalBezoekersKleinIn();
+        }
+    }
+
+    private void stelAantalBezoekersKleinIn() {
+        this.aantalBezoekers = taal == CeremonieTaal.ANDERS ? 5 : 4;
     }
 
     public Integer getAantalBezoekers() {
@@ -306,7 +401,11 @@ public class HuwelijksDossierEntity {
             throw new IllegalArgumentException("Aantal bezoekers " + aantalBezoekers
                     + " is niet toegestaan bij ceremonie " + ceremonieSoort);
         }
-        this.aantalBezoekers = aantalBezoekers;
+        if (ceremonieSoort == CeremonieSoort.KLEIN) {
+            stelAantalBezoekersKleinIn();
+        } else {
+            this.aantalBezoekers = aantalBezoekers;
+        }
     }
 
     /**
@@ -400,10 +499,6 @@ public class HuwelijksDossierEntity {
 
     public DossierStatus getStatus() {
         return status;
-    }
-
-    public void setStatus(DossierStatus status) {
-        this.status = status;
     }
 
     public LocalDateTime getIngediendOp() {

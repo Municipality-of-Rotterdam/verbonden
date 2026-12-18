@@ -11,6 +11,11 @@ public enum DossierBijlageType {
     VERKLARING_TROUWAMBTENAAR_1_DAG("Verklaring trouwambtenaar voor 1 dag"),
     CURATORVERKLARING("Curatorverklaring"),
     WIJZIGINGSVERZOEK("Wijzigingsverzoek"),
+    /**
+     * Het bewijs van een betaling aan de balie. Komt alleen bij het dossier via het vastleggen van die betaling, en
+     * kan niet worden verwijderd.
+     */
+    BETAALBEWIJS("Betaalbewijs"),
     OVERIGE("Overige");
 
     private final String label;

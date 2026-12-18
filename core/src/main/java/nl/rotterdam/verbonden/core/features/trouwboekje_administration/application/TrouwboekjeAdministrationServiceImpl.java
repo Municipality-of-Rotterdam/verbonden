@@ -24,7 +24,7 @@ class TrouwboekjeAdministrationServiceImpl implements TrouwboekjeAdministrationS
     @Transactional(readOnly = true)
     public List<ListTrouwboekjeDto> findAll() {
         return trouwboekjeRepository.findAll().stream()
-                .map(e -> new ListTrouwboekjeDto(e.getId(), e.getNaam(), e.getAfbeelding(), e.getPrijs(), e.getStartdatum(), e.getEinddatum()))
+                .map(e -> new ListTrouwboekjeDto(e.getId(), e.getNaam(), e.getAfbeelding(), e.getPrijs(), e.getStartdatum(), e.getEinddatum(), !e.isActive()))
                 .toList();
     }
 
@@ -67,6 +67,15 @@ class TrouwboekjeAdministrationServiceImpl implements TrouwboekjeAdministrationS
     public void delete(long id) {
         trouwboekjeRepository.findById(id).ifPresent(trouwboekje -> {
             trouwboekje.setActive(false);
+            trouwboekjeRepository.save(trouwboekje);
+        });
+    }
+
+    @Override
+    @Transactional
+    public void herstel(long id) {
+        trouwboekjeRepository.findById(id).ifPresent(trouwboekje -> {
+            trouwboekje.setActive(true);
             trouwboekjeRepository.save(trouwboekje);
         });
     }

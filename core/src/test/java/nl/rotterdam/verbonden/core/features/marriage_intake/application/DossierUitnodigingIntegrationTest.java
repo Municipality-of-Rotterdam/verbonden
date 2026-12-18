@@ -1,12 +1,16 @@
 package nl.rotterdam.verbonden.core.features.marriage_intake.application;
 
 import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
+import nl.rotterdam.verbonden.core.domain.Telefoonnummer;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CreateDossierDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierAccessOutcome;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieType;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SaveVrijeTrouwlocatieDto;
 import nl.rotterdam.verbonden.core.integration_test.VerbondenIntegrationTest;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,6 +40,9 @@ class DossierUitnodigingIntegrationTest {
 
     @Autowired
     private MarriageIntakeService marriageIntakeService;
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
     @Test
     void linkOpenenKoppeltNiet() {
@@ -92,6 +99,24 @@ class DossierUitnodigingIntegrationTest {
         assertThat(marriageIntakeService.findStatus(eigenDossier)).isEqualTo(DossierStatus.GEANNULEERD);
         assertThat(marriageIntakeService.resolveAccess(eigenDossier, DERDE))
                 .isEqualTo(new DossierAccessOutcome(SWITCHED_DOSSIER, dossierId));
+    }
+
+    /** Een eigen locatie hangt als één-op-één-relatie aan het concept; ook dan vervalt het concept. */
+    @Test
+    void eigenConceptMetEigenLocatieVervaltBijAccepteren() {
+        UUID dossierId = maakDossier(PARTNER_1);
+        UUID eigenDossier = marriageIntakeService.create(new CreateDossierDto(RegistratieType.HUWELIJK,
+                huwelijkstypeId(marriageIntakeService, CeremonieSoort.GROOT), null, DERDE));
+        marriageIntakeService.slaVrijeTrouwlocatieOp(eigenDossier,
+                new SaveVrijeTrouwlocatieDto("Restaurant", "Coolsingel 1", new Telefoonnummer("0101234567"), null));
+        // Zoals in een nieuw request: het concept komt vers uit de database
+        entityManager.flush();
+        entityManager.clear();
+
+        marriageIntakeService.acceptInvitation(dossierId, DERDE);
+
+        assertThat(marriageIntakeService.findDossierIdByBsn(DERDE)).contains(dossierId);
+        assertThat(marriageIntakeService.findStatus(eigenDossier)).isEqualTo(DossierStatus.GEANNULEERD);
     }
 
     @Test

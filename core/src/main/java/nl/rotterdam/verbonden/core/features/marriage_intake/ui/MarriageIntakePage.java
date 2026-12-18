@@ -9,6 +9,8 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierSamenv
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.IntakeMarriageTypeDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieType;
+import nl.rotterdam.nl_design_system.wicket.components.alert.RdAlert;
+import nl.rotterdam.nl_design_system.wicket.components.alert.RdAlertType;
 import nl.rotterdam.nl_design_system.wicket.components.button.RdButton;
 import nl.rotterdam.nl_design_system.wicket.components.radio_button.RdRadioButton;
 import nl.rotterdam.nl_design_system.wicket.components.radio_group.RdRadioGroup;
@@ -117,14 +119,20 @@ public class MarriageIntakePage extends IntakeBasePage {
     protected void onInitialize() {
         super.onInitialize();
 
+        boolean keuzesVervallenBijAndereCeremonie = false;
         if (dossierId != null) {
             DossierSamenvattingDto dossier = marriageIntakeService.findByDossierId(dossierId);
             registratieType = dossier.registratieType();
             taal = dossier.taal();
+            keuzesVervallenBijAndereCeremonie = dossier.heeftKeuzesDieBijDeCeremonieHoren();
         }
 
         Form<Void> form = new Form<>("form");
         pageBody.add(form);
+
+        form.add(new RdAlert("andereCeremonieAlert",
+                new ResourceModel("intake.soort.andere.ceremonie.waarschuwing"), RdAlertType.WARNING)
+                .setVisible(keuzesVervallenBijAndereCeremonie));
 
 
         form.add(registrationGroup);

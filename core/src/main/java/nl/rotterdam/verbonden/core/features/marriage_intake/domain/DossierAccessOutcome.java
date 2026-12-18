@@ -22,8 +22,8 @@ public record DossierAccessOutcome(Scenario scenario, UUID dossierId) {
          */
         INVITED,
         /**
-         * The BSN was invited to the requested dossier, but its own active dossier is already submitted or has a
-         * second partner. Only the backoffice can cancel that dossier, so the invitation cannot be accepted;
+         * The BSN was invited to the requested dossier, but its own active dossier is already submitted, has a
+         * second partner, or its administrative workflow does not allow cancellation. The invitation cannot be accepted;
          * {@code dossierId} refers to the own dossier.
          */
         INVITATION_BLOCKED,

@@ -24,6 +24,8 @@ import org.apache.wicket.markup.html.panel.Fragment;
 import org.apache.wicket.markup.repeater.Item;
 import org.apache.wicket.model.IModel;
 import org.apache.wicket.model.Model;
+import org.apache.wicket.model.ResourceModel;
+import org.apache.wicket.model.StringResourceModel;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
 import org.apache.wicket.spring.injection.annot.SpringBean;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -103,6 +105,16 @@ public class TrouwboekjeAdministrationPage extends AdministrationBasePage {
             }
         });
 
+        columns.add(new AbstractColumn<>(new ResourceModel("trouwboekje.beheer.kolom.verwijderd"), "verwijderd") {
+            @Override
+            public void populateItem(Item<ICellPopulator<ListTrouwboekjeDto>> cellItem,
+                                     String componentId,
+                                     IModel<ListTrouwboekjeDto> rowModel) {
+                cellItem.add(new Label(componentId, rowModel.map(dto -> dto.verwijderd()
+                        ? getString("trouwboekje.beheer.verwijderd.ja") : "")));
+            }
+        });
+
         columns.add(new AbstractColumn<>(Model.of("Acties")) {
             @Override
             public void populateItem(Item<ICellPopulator<ListTrouwboekjeDto>> cellItem,
@@ -153,6 +165,8 @@ public class TrouwboekjeAdministrationPage extends AdministrationBasePage {
             case "prijs" -> Comparator.comparing(ListTrouwboekjeDto::prijs, Comparator.nullsLast(Comparator.naturalOrder()));
             case "startdatum" -> Comparator.comparing(ListTrouwboekjeDto::startdatum, Comparator.nullsLast(Comparator.naturalOrder()));
             case "einddatum" -> Comparator.comparing(ListTrouwboekjeDto::einddatum, Comparator.nullsLast(Comparator.naturalOrder()));
+            case "verwijderd" -> Comparator.comparing(ListTrouwboekjeDto::verwijderd)
+                    .thenComparing(ListTrouwboekjeDto::naam, Comparator.nullsLast(Comparator.naturalOrder()));
             default -> Comparator.comparing(ListTrouwboekjeDto::naam, Comparator.nullsLast(Comparator.naturalOrder()));
         };
         return ascending ? comparator : comparator.reversed();
@@ -166,7 +180,7 @@ public class TrouwboekjeAdministrationPage extends AdministrationBasePage {
             ListTrouwboekjeDto dto = model.getObject();
             boolean heeftAfbeelding = dto.afbeelding() != null && !dto.afbeelding().isBlank();
             add(new WebMarkupContainer("afbeelding")
-                    .add(AttributeModifier.replace("src", heeftAfbeelding ? dto.afbeelding() : ""))
+                    .add(AttributeModifier.replace("src", heeftAfbeelding ? opgeslagenUrl(dto.afbeelding()) : ""))
                     .add(AttributeModifier.replace("alt", "Afbeelding van trouwboekje " + dto.naam()))
                     .setVisible(heeftAfbeelding));
         }
@@ -215,6 +229,27 @@ public class TrouwboekjeAdministrationPage extends AdministrationBasePage {
                         }
                     }.add(AttributeModifier.replace("title", Model.of(VERWIJDEREN_LABEL)))
                             .add(AttributeModifier.replace("aria-label", Model.of(VERWIJDEREN_LABEL)))
+                            .setVisible(!model.getObject().verwijderd()),
+
+                    new RdIconAjaxButtonBorder("herstelLink", new ResourceModel("trouwboekje.beheer.herstellen")) {
+                        @Override
+                        protected void onInitialize() {
+                            super.onInitialize();
+                            add(new WebMarkupContainer("icon")
+                                    .add(RotterdamIconBehavior.RENEW));
+                        }
+
+                        @Override
+                        protected void onSubmit(AjaxRequestTarget target) {
+                            ListTrouwboekjeDto trouwboekje = model.getObject();
+                            trouwboekjeAdministrationService.herstel(trouwboekje.id());
+                            getSession().info(new StringResourceModel("trouwboekje.beheer.hersteld")
+                                    .setParameters(trouwboekje.naam()).getString());
+                            setResponsePage(TrouwboekjeAdministrationPage.class);
+                        }
+                    }.add(AttributeModifier.replace("title", new ResourceModel("trouwboekje.beheer.herstellen")))
+                            .add(AttributeModifier.replace("aria-label", new ResourceModel("trouwboekje.beheer.herstellen")))
+                            .setVisible(model.getObject().verwijderd())
             );
         }
     }

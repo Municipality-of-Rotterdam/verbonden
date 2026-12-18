@@ -9,6 +9,8 @@ import java.util.Set;
  */
 public interface AuthenticatedUser {
 
+    String UNKNOWN_USER_ID = "onbekend";
+
     String getUserId();
 
     Set<String> getRoles();

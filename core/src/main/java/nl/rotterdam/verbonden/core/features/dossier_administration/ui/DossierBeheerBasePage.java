@@ -36,7 +36,8 @@ abstract class DossierBeheerBasePage extends AdministrationBasePage {
         }
     }
 
-    static PageParameters parametersVoor(UUID dossierId) {
+    /** De detailpagina van het dossier. */
+    public static PageParameters parametersVoor(UUID dossierId) {
         return new PageParameters().set(DOSSIER_ID, dossierId.toString());
     }
 

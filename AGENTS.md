@@ -20,7 +20,7 @@ Elke feature-package bevat de volgende sub-packages:
 - `feature.<naam>.repository` — Repository-interfaces.
 
 ## Codeconventies
-Lees vóór je code schrijft of reviewt het deel van [`CODING_STANDARDS.md`](CODING_STANDARDS.md) dat bij je wijziging hoort: service layer, bijwerkingen en externe systemen, configuratie, Wicket, entities, Flyway-migraties, integratietests, datum en tijd, value types of burgerteksten.
+Lees vóór je code schrijft of reviewt het deel van [`CODING_STANDARDS.md`](CODING_STANDARDS.md) dat bij je wijziging hoort: service layer, bijwerkingen en externe systemen, configuratie, Wicket, entities, Flyway-migraties, integratietests, datum en tijd, value types of teksten.
 
 ## Lokaal draaien
 Opstarten, inloggen als beheerder of burger en van gebruiker wisselen voor een browsercheck: zie [README § Lokaal opstarten](README.md#lokaal-opstarten).

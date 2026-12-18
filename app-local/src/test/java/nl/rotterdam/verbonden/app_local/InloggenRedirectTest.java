@@ -2,6 +2,7 @@ package nl.rotterdam.verbonden.app_local;
 
 import io.zonky.test.db.AutoConfigureEmbeddedDatabase;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.ActiveProfiles;
@@ -36,6 +37,9 @@ class InloggenRedirectTest {
     @LocalServerPort
     private int port;
 
+    @Value("${server.servlet.context-path:}")
+    private String contextPath;
+
     private final CookieManager cookies = new CookieManager(null, CookiePolicy.ACCEPT_ALL);
     private final HttpClient client = HttpClient.newBuilder()
             .followRedirects(HttpClient.Redirect.NEVER)
@@ -48,7 +52,7 @@ class InloggenRedirectTest {
         HttpResponse<String> zonderLogin = get(URI.create(base() + uitnodigingslink));
         assertThat(zonderLogin.statusCode()).isEqualTo(302);
         URI inloggen = volgRedirects(URI.create(base()).resolve(location(zonderLogin)));
-        assertThat(inloggen.getPath()).isEqualTo("/inloggen");
+        assertThat(inloggen.getPath()).isEqualTo(contextPath + "/inloggen");
 
         HttpResponse<String> inlogpagina = get(inloggen);
         Matcher link = INLOGLINK_VAN_PIETER.matcher(inlogpagina.body());
@@ -60,7 +64,7 @@ class InloggenRedirectTest {
     }
 
     private String base() {
-        return "http://localhost:" + port;
+        return "http://localhost:" + port + contextPath;
     }
 
     private URI volgRedirects(URI uri) throws IOException, InterruptedException {

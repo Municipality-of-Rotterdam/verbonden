@@ -5,6 +5,7 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.application.Marriage
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CreateDossierDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.GetuigeDto;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.OntbrekendOnderdeel;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieType;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SaveGetuigenDto;
 import nl.rotterdam.verbonden.core.integration_test.BaseWicketTest;
@@ -13,6 +14,8 @@ import org.apache.wicket.markup.html.form.FormComponent;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
 import org.apache.wicket.util.visit.IVisit;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,6 +47,19 @@ class DeGetuigenPageTest extends BaseWicketTest {
         tester.assertContains("Getuige 2");
         tester.assertContains("Getuige 3");
         tester.assertContains("Getuige 4");
+    }
+
+    @Test
+    @WithMockUser(username = "999990202")
+    void renderMiddelgrootHuwelijk_toontGetuigeDrieEnVierAlsOptioneel() {
+        UUID dossierId = marriageIntakeService.create(
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.MIDDELGROOT), null, new BurgerServiceNummer("999990202")));
+
+        tester.startPage(DeGetuigenPage.class, new PageParameters().add("dossierId", dossierId.toString()));
+
+        assertThat(tester.getLastResponseAsString())
+                .contains("Getuige 3 (optioneel)", "Getuige 4 (optioneel)")
+                .doesNotContain("Getuige 1 (optioneel)", "Getuige 2 (optioneel)");
     }
 
     @Test
@@ -89,6 +105,7 @@ class DeGetuigenPageTest extends BaseWicketTest {
         tester.assertContains("Getuige 2");
         assertThat(tester.getLastResponseAsString()).doesNotContain("Getuige 3");
         assertThat(tester.getLastResponseAsString()).doesNotContain("Getuige 4");
+        assertThat(tester.getLastResponseAsString()).doesNotContain("(optioneel)");
     }
 
     @Test
@@ -216,6 +233,24 @@ class DeGetuigenPageTest extends BaseWicketTest {
         var samenvatting = marriageIntakeService.findByDossierId(dossierId);
         assertThat(samenvatting.getuigenBevestigd()).isTrue();
         assertThat(samenvatting.getuigenGedeeltelijkIngevuld()).isFalse();
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = CeremonieSoort.class, names = {"MIDDELGROOT", "GROOT"})
+    @WithMockUser(username = "999990202")
+    void tweeGetuigenZijnGenoegBijMiddelgrootEnGroot(CeremonieSoort soort) {
+        UUID dossierId = marriageIntakeService.create(
+                new CreateDossierDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, soort), null, new BurgerServiceNummer("999990202")));
+
+        marriageIntakeService.slaGetuigenOp(dossierId, List.of(
+                new SaveGetuigenDto(1, "Getuige Een"),
+                new SaveGetuigenDto(2, "Getuige Twee")
+        ));
+
+        var samenvatting = marriageIntakeService.findByDossierId(dossierId);
+        assertThat(samenvatting.getuigenBevestigd()).isTrue();
+        assertThat(samenvatting.getuigenGedeeltelijkIngevuld()).isFalse();
+        assertThat(samenvatting.ontbrekendeOnderdelen()).doesNotContain(OntbrekendOnderdeel.GETUIGEN);
     }
 
     @Test

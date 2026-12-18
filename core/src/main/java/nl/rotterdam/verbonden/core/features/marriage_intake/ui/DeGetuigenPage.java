@@ -2,6 +2,7 @@ package nl.rotterdam.verbonden.core.features.marriage_intake.ui;
 
 import nl.rotterdam.verbonden.core.domain.PersonFullName;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierSamenvattingDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.GetuigeDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SaveGetuigenDto;
@@ -76,14 +77,15 @@ public class DeGetuigenPage extends IntakeBasePage {
         super.onInitialize();
 
         DossierSamenvattingDto dossier = marriageIntakeService.findByDossierId(dossierId);
-        int maxGetuigen = dossier.ceremonieSoort().getAantalGetuigen();
+        CeremonieSoort ceremonieSoort = dossier.ceremonieSoort();
         List<GetuigeDto> bestaande = marriageIntakeService.findGetuigen(dossierId);
-        List<GetuigenItemFormDto> items = GetuigenItemFormDto.vanGetuigen(maxGetuigen, bestaande);
+        List<GetuigenItemFormDto> items = GetuigenItemFormDto.vanGetuigen(ceremonieSoort.getMaxAantalGetuigen(), bestaande);
 
         pageBody.add(new ListView<>("getuigen", new ListModel<>(items)) {
             @Override
             protected void populateItem(ListItem<GetuigenItemFormDto> item) {
-                item.add(new GetuigeForm("getuigeForm", item.getModel()));
+                boolean optioneel = ceremonieSoort.isGetuigeOptioneel(item.getModelObject().getVolgnummer());
+                item.add(new GetuigeForm("getuigeForm", item.getModel(), optioneel));
             }
         }.setReuseItems(true));
     }
@@ -94,10 +96,12 @@ public class DeGetuigenPage extends IntakeBasePage {
      */
     private class GetuigeForm extends Form<GetuigenItemFormDto> {
 
+        private final boolean optioneel;
         private RdFormFieldTextInput<PersonFullName> naamVeld;
 
-        GetuigeForm(String id, IModel<GetuigenItemFormDto> model) {
+        GetuigeForm(String id, IModel<GetuigenItemFormDto> model, boolean optioneel) {
             super(id, model);
+            this.optioneel = optioneel;
         }
 
         @Override
@@ -128,7 +132,8 @@ public class DeGetuigenPage extends IntakeBasePage {
 
             RdFieldset<String> fieldset = new RdFieldset<>(
                     "getuigeFieldset", NULL_STRING_MODEL,
-                    Model.of(getString("de.getuigen.getuige") + " " + volgnummer));
+                    Model.of(getString("de.getuigen.getuige") + " " + volgnummer
+                            + (optioneel ? " " + getString("de.getuigen.optioneel") : "")));
             fieldset.add(naamVeld);
             add(fieldset);
 

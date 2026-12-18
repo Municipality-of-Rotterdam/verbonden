@@ -1,19 +1,77 @@
 package nl.rotterdam.verbonden.core.features.marriage_intake.ui;
 
+import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
+import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CreateDossierDto;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieType;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SaveGetuigenDto;
 import nl.rotterdam.verbonden.core.integration_test.BaseWicketTest;
 import org.apache.wicket.markup.html.form.RadioGroup;
+import org.apache.wicket.request.mapper.parameter.PageParameters;
 import org.apache.wicket.request.resource.PackageResourceReference;
 import org.apache.wicket.util.visit.IVisit;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.client.ExchangeResult;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.UUID;
 
+import static nl.rotterdam.verbonden.core.integration_test.HuwelijkstypeTestData.huwelijkstypeId;
 import static org.assertj.core.api.Assertions.assertThat;
 
+@Transactional
 class MarriageIntakePageTest extends BaseWicketTest {
+
+    private static final String WAARSCHUWING_ANDERE_CEREMONIE = "Kiest u een andere ceremonie?";
+
+    @Autowired
+    private MarriageIntakeService marriageIntakeService;
+
+    /**
+     * Bij een andere ceremonie vervallen datum, getuigen, aantal mensen en extra's: de pagina waarschuwt daarvoor
+     * zodra er iets van is ingevuld.
+     */
+    @Test
+    @WithMockUser(username = "999990007")
+    void waarschuwtDatKeuzesVervallenBijEenAndereCeremonie() {
+        UUID dossierId = maakDossier();
+        marriageIntakeService.slaGetuigenOp(dossierId, List.of(new SaveGetuigenDto(1, "Kwik van Willegenburgh")));
+
+        tester.startPage(MarriageIntakePage.class, new PageParameters().add("dossierId", dossierId.toString()));
+
+        assertThat(tester.getLastResponseAsString())
+                .contains(WAARSCHUWING_ANDERE_CEREMONIE)
+                .contains("Dan wissen wij uw trouwdatum, getuigen, aantal mensen en extra&#039;s.");
+    }
+
+    @Test
+    @WithMockUser(username = "999990007")
+    void waarschuwtNietZolangErNogNietsIsIngevuld() {
+        UUID dossierId = maakDossier();
+
+        tester.startPage(MarriageIntakePage.class, new PageParameters().add("dossierId", dossierId.toString()));
+
+        assertThat(tester.getLastResponseAsString()).doesNotContain(WAARSCHUWING_ANDERE_CEREMONIE);
+    }
+
+    @Test
+    @WithMockUser(username = "999990007")
+    void waarschuwtNietZonderDossier() {
+        tester.startPage(MarriageIntakePage.class);
+
+        assertThat(tester.getLastResponseAsString()).doesNotContain(WAARSCHUWING_ANDERE_CEREMONIE);
+    }
+
+    private UUID maakDossier() {
+        return marriageIntakeService.create(new CreateDossierDto(RegistratieType.HUWELIJK,
+                huwelijkstypeId(marriageIntakeService, CeremonieSoort.MIDDELGROOT), null,
+                new BurgerServiceNummer("999990007")));
+    }
 
     /**
      * WicketTester bypasses the Spring Security HTTP filter chain, so this test renders the
