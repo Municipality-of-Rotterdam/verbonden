@@ -134,9 +134,7 @@ class DeDagPageTest extends BaseWicketTest {
                 .doesNotContain("Mogelijkheden");
         String vrijeLocatieKaart = Jsoup.parse(html).select("section.rd-trouwlocatie:has(form)").text();
         assertThat(vrijeLocatieKaart)
-                .contains("U mag ook trouwen of een partnerschap registreren")
-                .contains("U betaalt tussen de 770,90 en 2.168,60 euro")
-                .contains("U heeft hiervoor een locatieverklaring nodig");
+                .contains("De ceremonie vindt plaats op een locatie die u zelf kiest.");
         assertThat(html)
                 .contains("€ 123,45")
                 .contains("€ 900")
