@@ -2,6 +2,7 @@ package nl.rotterdam.verbonden.core.features.marriage_intake.application;
 
 import nl.rotterdam.verbonden.core.domain.Bedrag;
 import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BetaalSaldo;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BetalingStartResultaat;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BetaalmutatieNietTeBetalenException;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BetaaloverzichtDto;
@@ -115,13 +116,18 @@ class OnlineBetalenServiceImpl implements OnlineBetalenService, BetaalUitslagVer
                 .findFirst()
                 .orElseThrow(() -> new BetaalmutatieNietTeBetalenException(
                         "Betaalmutatie " + betaalmutatieId + " hoort niet (meer) bij dossier " + dossierId));
-        if (isBetaald(dossier, mutatie)) {
+        if (dossier.isBetaald(mutatie)) {
             throw new BetaalmutatieNietTeBetalenException("Betaalmutatie " + betaalmutatieId + " is al betaald");
         }
         if (isInBehandeling(dossier, mutatie)) {
             throw new BetalingLooptAlException("Voor betaalmutatie " + betaalmutatieId + " loopt al een betaling");
         }
-        BetalingEntity betaling = dossier.startMutatieBetaling(mutatie, nieuwKenmerk(), betaler,
+        Bedrag teBetalen = saldo(dossier).teBetalen(betaalmutatieId);
+        if (!teBetalen.isPositive()) {
+            throw new BetaalmutatieNietTeBetalenException("Betaalmutatie " + betaalmutatieId
+                    + " is verrekend met wat te veel is betaald");
+        }
+        BetalingEntity betaling = dossier.startMutatieBetaling(mutatie, teBetalen, nieuwKenmerk(), betaler,
                 LocalDateTime.now(clock));
         return start(betaling, retourUrl);
     }
@@ -177,25 +183,24 @@ class OnlineBetalenServiceImpl implements OnlineBetalenService, BetaalUitslagVer
         Bedrag inBehandeling = Bedrag.ZERO;
         Bedrag nietGelukt = Bedrag.ZERO;
         if (dossier.getStatus().isBetaalmutatieMogelijk()) {
+            BetaalSaldo saldo = saldo(dossier);
             for (BetaalmutatieEntity mutatie : dossier.getBetaalmutaties()) {
-                if (isBetaald(dossier, mutatie)) {
-                    continue;
-                }
-                open = open.plus(mutatie.getBedrag());
+                Bedrag teBetalen = saldo.teBetalen(mutatie.getId());
+                open = open.plus(teBetalen);
                 BetalingStatus laatste = laatstePoging(dossier, mutatie);
                 if (laatste == BetalingStatus.GESTART) {
-                    inBehandeling = inBehandeling.plus(mutatie.getBedrag());
+                    inBehandeling = inBehandeling.plus(teBetalen);
                 } else if (laatste == BetalingStatus.MISLUKT) {
-                    nietGelukt = nietGelukt.plus(mutatie.getBedrag());
+                    nietGelukt = nietGelukt.plus(teBetalen);
                 }
             }
         }
         return new BetaaloverzichtDto(betaald, open, inBehandeling, nietGelukt);
     }
 
-    private static boolean isBetaald(HuwelijksDossierEntity dossier, BetaalmutatieEntity mutatie) {
-        return dossier.getBetalingen().stream()
-                .anyMatch(b -> hoortBij(b, mutatie) && b.getStatus() == BetalingStatus.GELUKT);
+    /** Wat het dossier kost tegenover wat er betaald is; zie {@link BetaalSaldo}. */
+    private BetaalSaldo saldo(HuwelijksDossierEntity dossier) {
+        return dossier.saldo(marriageIntakeService.findByDossierId(dossier.getUuid()));
     }
 
     /** Op id, niet op objectidentiteit: {@code getBetaalmutatie()} kan een Hibernate-proxy zijn. */
@@ -210,9 +215,11 @@ class OnlineBetalenServiceImpl implements OnlineBetalenService, BetaalUitslagVer
         if (!dossier.getStatus().isBetaalmutatieMogelijk()) {
             return List.of();
         }
+        BetaalSaldo saldo = saldo(dossier);
         return dossier.getBetaalmutaties().stream()
-                .filter(mutatie -> !isBetaald(dossier, mutatie))
-                .map(mutatie -> new TeBetalenDto(mutatie.getId(), mutatie.getOmschrijving(), mutatie.getBedrag(),
+                .filter(mutatie -> saldo.teBetalen(mutatie.getId()).isPositive())
+                .map(mutatie -> new TeBetalenDto(mutatie.getId(), mutatie.getOmschrijving(),
+                        saldo.teBetalen(mutatie.getId()), saldo.verrekend(mutatie.getId()),
                         isInBehandeling(dossier, mutatie)))
                 .toList();
     }

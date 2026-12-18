@@ -311,10 +311,14 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                             prijs(dossier.handmatigeBetaalmutaties())))
                             .setVisible(dossier.handmatigeBetaalmutaties().isPositive()),
 
-                    new RdAlert("teVeelBetaald", Model.of(dossier.teVeelBetaald() != null
-                            ? "Er is " + prijs(dossier.teVeelBetaald()) + " meer betaald of te betalen dan het dossier "
-                              + "nu kost. Terugbetalen gaat buiten Verbonden om."
-                            : ""), RdAlertType.WARNING).setVisible(dossier.teVeelBetaald() != null),
+                    new RdAlert("teVeelBetaald", new StringResourceModel("dossier.kosten.te.veel.betaald",
+                            DossierDetailPage.this).setParameters(prijs(dossier.teVeelBetaald())),
+                            RdAlertType.WARNING).setVisible(dossier.teVeelBetaald() != null),
+                    // Zonder afspraak telt het tarief van het tijdslot niet mee: of er te veel betaald is, staat dan
+                    // nog niet vast
+                    new RdAlert("prijsNietVast", new ResourceModel("dossier.kosten.zonder.afspraak"),
+                            RdAlertType.INFO).setVisible(dossier.status().isBetaalmutatieMogelijk()
+                            && dossier.datumTijdHuwelijk() == null),
                     new BookmarkablePageLink<>("baliebetalingVastleggen", BaliebetalingCreatePage.class,
                             parametersVoor(dossierId))
                             .setVisible(dossier.status() == DossierStatus.CONCEPT && dossier.compleet() && kostGeld()),
@@ -723,15 +727,30 @@ public class DossierDetailPage extends DossierBeheerBasePage {
             item.add(
                     new Label("omschrijving", mutatie.omschrijving()),
                     new Label("bedrag", prijs(mutatie.bedrag())),
-                    new Label("status", mutatie.betaald() ? "Betaald" : "Te betalen"),
+                    new Label("status", status(mutatie)),
                     new Label("aangemaakt", mutatie.aangemaaktDoor() + ", " + datumTijd(mutatie.aangemaaktOp())
                             + (mutatie.prijswijziging() ? " (prijswijziging)" : "")),
                     new BookmarkablePageLink<>("aanDeBalieBetaald", BaliebetalingCreatePage.class,
                             BaliebetalingCreatePage.parametersVoorMutatie(dossierId, mutatie.id()))
-                            .setVisible(!mutatie.betaald()
+                            .setVisible(mutatie.teBetalen().isPositive()
                                     && dossier.status().isBetaalmutatieMogelijk()),
                     verwijderForm
             );
+        }
+
+        /** Betaald, te betalen, of (deels) verrekend met wat het paar te veel heeft betaald. */
+        private IModel<String> status(ListBetaalmutatieDto mutatie) {
+            if (mutatie.betaald()) {
+                return new ResourceModel("dossier.betaalmutatie.status.betaald");
+            }
+            if (!mutatie.verrekend().isPositive()) {
+                return new ResourceModel("dossier.betaalmutatie.status.te.betalen");
+            }
+            if (!mutatie.teBetalen().isPositive()) {
+                return new ResourceModel("dossier.betaalmutatie.status.verrekend");
+            }
+            return new StringResourceModel("dossier.betaalmutatie.status.deels.verrekend", DossierDetailPage.this)
+                    .setParameters(prijs(mutatie.teBetalen()), prijs(mutatie.verrekend()));
         }
     }
 

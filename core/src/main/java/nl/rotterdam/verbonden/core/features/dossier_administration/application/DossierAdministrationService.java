@@ -18,6 +18,7 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.domain.Create
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierBestandDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ChangeGetuigeDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierDetailDto;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListBetaalmutatieDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierMailDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierMailVerzendingDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierNotitieDto;
@@ -65,11 +66,12 @@ public interface DossierAdministrationService {
     DossierDetailDto findDetail(UUID dossierId);
 
     /**
-     * Hoeveel er meer betaald of te betalen is dan het dossier nu kost; hetzelfde bedrag als
-     * {@link DossierDetailDto#teVeelBetaald()}, maar zonder de inzage vast te leggen. Zo kan een beheerpagina na
-     * een wijziging zien of het paar daardoor te veel heeft betaald.
+     * Hoeveel het paar meer heeft betaald dan het dossier nu kost, na verrekening met de open betaalmutaties;
+     * hetzelfde bedrag als {@link DossierDetailDto#teVeelBetaald()}, maar zonder de inzage vast te leggen. Zo kan een
+     * beheerpagina na een wijziging zien of het paar daardoor te veel heeft betaald.
      *
-     * @return leeg als er niet te veel betaald is
+     * @return leeg als er niet te veel betaald is, of als het dossier geen afspraak heeft: dan staat de prijs nog
+     *         niet vast
      * @throws IllegalArgumentException wanneer het dossier niet bestaat
      */
     Optional<Bedrag> findTeVeelBetaald(UUID dossierId);
@@ -240,12 +242,14 @@ public interface DossierAdministrationService {
     long createBaliebetaling(UUID dossierId, CreateBaliebetalingDto dto);
 
     /**
-     * Legt vast dat het paar een betaalmutatie aan de balie heeft betaald. Het betaalbewijs komt bij de bestanden
-     * van het dossier.
+     * Legt vast dat het paar een betaalmutatie aan de balie heeft betaald: wat er na verrekening met te veel betaald
+     * nog van over was (zie {@link ListBetaalmutatieDto#teBetalen()}). Het betaalbewijs komt bij de bestanden van het
+     * dossier.
      *
      * @return het id van de betaling
      * @throws BaliebetalingNietMogelijkException wanneer het dossier geen betaalmutaties kent, de mutatie al
-     *                                            betaald is, of er nog een online betaling voor loopt
+     *                                            betaald of helemaal verrekend is, of er nog een online betaling
+     *                                            voor loopt
      * @throws BestandNietToegestaanException     wanneer het betaalbewijs geen pdf of afbeelding is, of te groot is
      */
     long createBaliebetaling(UUID dossierId, long betaalmutatieId, CreateBaliebetalingDto dto);

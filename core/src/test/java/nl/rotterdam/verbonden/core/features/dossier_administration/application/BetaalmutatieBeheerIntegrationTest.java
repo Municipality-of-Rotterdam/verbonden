@@ -79,7 +79,8 @@ class BetaalmutatieBeheerIntegrationTest {
             assertThat(betaling.afgerondOp()).isNotNull();
         });
         assertThat(detail.betaalmutaties()).containsExactly(new ListBetaalmutatieDto(mutatieId,
-                "Trouwboekje Luxe (bijbesteld)", Bedrag.of("25.00"), false, true, false, "medewerker",
+                "Trouwboekje Luxe (bijbesteld)", Bedrag.of("25.00"), false, Bedrag.ZERO, Bedrag.of("25.00"), true,
+                false, "medewerker",
                 LocalDateTime.of(2026, 11, 2, 12, 0)));
     }
 

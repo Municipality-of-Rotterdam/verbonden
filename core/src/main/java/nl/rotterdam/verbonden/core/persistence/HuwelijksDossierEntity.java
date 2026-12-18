@@ -1,6 +1,8 @@
 package nl.rotterdam.verbonden.core.persistence;
 
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BetaalSaldo;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BetalingStatus;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierSamenvattingDto;
 import nl.rotterdam.verbonden.core.online_betalen.BetaalSoort;
 import jakarta.persistence.*;
 import org.hibernate.annotations.DynamicUpdate;
@@ -249,14 +251,18 @@ public class HuwelijksDossierEntity {
 
     /**
      * Start een betaalpoging voor een betaalmutatie van dit dossier.
+     *
+     * @param bedrag wat er voor de mutatie nog te betalen is: minder dan het bedrag van de mutatie als een deel
+     *               verrekend is (zie {@link BetaalSaldo#teBetalen(long)})
      */
-    public BetalingEntity startMutatieBetaling(BetaalmutatieEntity betaalmutatie, String betalingskenmerk,
-                                               BurgerServiceNummer betalerBsn, LocalDateTime gestartOp) {
+    public BetalingEntity startMutatieBetaling(BetaalmutatieEntity betaalmutatie, Bedrag bedrag,
+                                               String betalingskenmerk, BurgerServiceNummer betalerBsn,
+                                               LocalDateTime gestartOp) {
         if (!betaalmutatie.getDossier().getId().equals(id)) {
             throw new IllegalArgumentException("Betaalmutatie " + betaalmutatie.getId() + " hoort niet bij dossier " + uuid);
         }
-        return voegBetalingToe(new BetalingEntity(this, betaalmutatie, betalingskenmerk, betaalmutatie.getBedrag(),
-                betalerBsn, gestartOp));
+        return voegBetalingToe(new BetalingEntity(this, betaalmutatie, betalingskenmerk, bedrag, betalerBsn,
+                gestartOp));
     }
 
     /**
@@ -304,6 +310,35 @@ public class HuwelijksDossierEntity {
 
     public List<BetaalmutatieEntity> getBetaalmutaties() {
         return betaalmutaties;
+    }
+
+    /** Of er een gelukte betaling voor de mutatie is. */
+    public boolean isBetaald(BetaalmutatieEntity mutatie) {
+        return betalingen.stream().anyMatch(betaling -> hoortBij(betaling, mutatie)
+                && betaling.getStatus() == BetalingStatus.GELUKT);
+    }
+
+    /** Op id, niet op objectidentiteit: {@code getBetaalmutatie()} kan een Hibernate-proxy zijn. */
+    private static boolean hoortBij(BetalingEntity betaling, BetaalmutatieEntity mutatie) {
+        return betaling.getBetaalmutatie() != null && betaling.getBetaalmutatie().getId().equals(mutatie.getId());
+    }
+
+    /**
+     * Wat het dossier kost tegenover wat er betaald is, met wat er per betaalmutatie nog te betalen is.
+     *
+     * @param samenvatting de samenvatting van dit dossier, voor de totaalprijs en of er een afspraak is
+     */
+    public BetaalSaldo saldo(DossierSamenvattingDto samenvatting) {
+        Bedrag betaald = betalingen.stream()
+                .filter(betaling -> betaling.getStatus() == BetalingStatus.GELUKT)
+                .map(BetalingEntity::getBedrag)
+                .reduce(Bedrag.ZERO, Bedrag::plus);
+        Bedrag totaalPrijs = samenvatting.totalPrijs() != null ? samenvatting.totalPrijs() : Bedrag.ZERO;
+        return BetaalSaldo.bereken(totaalPrijs, samenvatting.datumTijdHuwelijk() != null, betaald,
+                betaalmutaties.stream()
+                        .map(mutatie -> new BetaalSaldo.Mutatie(mutatie.getId(), mutatie.getBedrag(),
+                                mutatie.isPrijswijziging(), isBetaald(mutatie)))
+                        .toList());
     }
 
     /**

@@ -2,6 +2,7 @@ package nl.rotterdam.verbonden.core.features.dossier_administration.ui;
 
 import nl.rotterdam.verbonden.core.domain.Bedrag;
 import nl.rotterdam.verbonden.core.features.dossier_administration.application.DossierAdministrationService;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ChangeExtrasDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateBaliebetalingDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateBetaalmutatieDto;
 import nl.rotterdam.verbonden.core.identity.Roles;
@@ -64,6 +65,51 @@ class DossierKostenPaginaTest extends BaseWicketTest {
         tester.assertLabel(pad("totaalPrijs"), prijs(totaalPrijs));
         tester.assertInvisible(pad("totaalVerdeling"));
         assertThat(tester.getLastResponseAsString()).doesNotContain("voor handmatige betaalmutaties");
+    }
+
+    @Test
+    void mutatieGedektDoorTeVeelBetaald_staatAlsVerrekendZonderBaliebetaling() throws IOException {
+        UUID dossierId = ingediendDossier();
+        Bedrag akte = dossierAdministrationService.findDetail(dossierId).totaalPrijs();
+        dossierAdministrationService.updateExtras(dossierId, new ChangeExtrasDto(false, false, null, false));
+        dossierAdministrationService.createBetaalmutatie(dossierId,
+                new CreateBetaalmutatieDto("Extra kopie akte", Bedrag.of("10.00")));
+
+        tester.startPage(DossierDetailPage.class, DossierBeheerBasePage.parametersVoor(dossierId, DossierTab.KOSTEN));
+
+        assertThat(tester.getLastResponseAsString())
+                .contains("Verrekend met te veel betaald")
+                .contains("Er is " + prijs(akte.minus(Bedrag.of("10.00"))) + " meer betaald dan het dossier nu kost.")
+                .doesNotContain("Aan de balie betaald");
+        assertPaginaSerialiseerbaar();
+    }
+
+    @Test
+    void uitlegBijBetaalmutaties_noemtVerrekenen() throws IOException {
+        UUID dossierId = ingediendDossier();
+
+        tester.startPage(DossierDetailPage.class, DossierBeheerBasePage.parametersVoor(dossierId, DossierTab.KOSTEN));
+
+        assertThat(tester.getLastResponseAsString())
+                .contains("Heeft het paar te veel betaald, dan wordt dat eerst afgetrokken van de open "
+                        + "betaalmutaties. Het paar betaalt alleen wat overblijft.");
+    }
+
+    @Test
+    void mutatieDeelsGedektDoorTeVeelBetaald_toontHetRestant() throws IOException {
+        UUID dossierId = ingediendDossier();
+        Bedrag akte = dossierAdministrationService.findDetail(dossierId).totaalPrijs();
+        dossierAdministrationService.updateExtras(dossierId, new ChangeExtrasDto(false, false, null, false));
+        dossierAdministrationService.createBetaalmutatie(dossierId,
+                new CreateBetaalmutatieDto("Trouwboekje bijbesteld", Bedrag.of("25.60")));
+
+        tester.startPage(DossierDetailPage.class, DossierBeheerBasePage.parametersVoor(dossierId, DossierTab.KOSTEN));
+
+        assertThat(tester.getLastResponseAsString())
+                .contains("Nog " + prijs(Bedrag.of("25.60").minus(akte)) + " te betalen ("
+                        + prijs(akte) + " verrekend met te veel betaald)")
+                .contains("Aan de balie betaald")
+                .doesNotContain("meer betaald dan het dossier nu kost");
     }
 
     private UUID ingediendDossier() throws IOException {

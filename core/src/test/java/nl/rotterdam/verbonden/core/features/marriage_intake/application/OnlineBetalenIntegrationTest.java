@@ -295,7 +295,7 @@ class OnlineBetalenIntegrationTest {
                 new CreateBetaalmutatieDto("Trouwboekje Luxe (bijbesteld)", Bedrag.of("25.00")));
 
         assertThat(onlineBetalenService.findTeBetalen(dossierId))
-                .containsExactly(new TeBetalenDto(mutatieId, "Trouwboekje Luxe (bijbesteld)", Bedrag.of("25.00"), false));
+                .containsExactly(new TeBetalenDto(mutatieId, "Trouwboekje Luxe (bijbesteld)", Bedrag.of("25.00"), Bedrag.ZERO, false));
 
         String redirectUrl = onlineBetalenService.startMutatieBetaling(dossierId, mutatieId, BSN_PARTNER_2, RETOUR_URL);
 
