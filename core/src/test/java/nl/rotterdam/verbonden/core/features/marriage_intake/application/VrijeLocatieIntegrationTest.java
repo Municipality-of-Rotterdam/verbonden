@@ -5,6 +5,9 @@ import jakarta.persistence.PersistenceContext;
 import nl.rotterdam.verbonden.core.domain.Bedrag;
 import nl.rotterdam.verbonden.core.domain.Telefoonnummer;
 import nl.rotterdam.verbonden.core.features.dossier_administration.application.DossierAdministrationService;
+import nl.rotterdam.verbonden.core.features.dossier_administration.application.DossierWorkflowService;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ToewijzingDto;
+import nl.rotterdam.verbonden.core.identity.Roles;
 import nl.rotterdam.verbonden.core.features.location_administration.application.LocationAdministrationService;
 import nl.rotterdam.verbonden.core.features.location_administration.domain.CreateBeschikbaarheidDto;
 import nl.rotterdam.verbonden.core.features.location_administration.domain.CreateLocatieDto;
@@ -13,6 +16,7 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BeschikbareLo
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CreateDossierDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierSamenvattingDto;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieType;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SaveVrijeTrouwlocatieDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.VrijeTrouwlocatieDto;
@@ -24,11 +28,13 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -61,6 +67,9 @@ class VrijeLocatieIntegrationTest {
 
     @Autowired
     private DossierAdministrationService dossierAdministrationService;
+
+    @Autowired
+    private DossierWorkflowService dossierWorkflowService;
 
     @Autowired
     private MarriageTypeAdministrationService marriageTypeAdministrationService;
@@ -200,6 +209,26 @@ class VrijeLocatieIntegrationTest {
         entityManager.flush();
         assertThat(vrijeLocatie(dossierId).adres()).isEqualTo("Straat 2");
         assertThat(vrijeLocatie(dossierId).goedgekeurd()).isFalse();
+    }
+
+    /**
+     * Indienen na betaling en een workflowactie in beheer laden het dossier opnieuw met een lock. Een eigen locatie
+     * hangt als één-op-één-relatie aan het dossier en mag dat niet laten mislukken.
+     */
+    @Test
+    @WithMockUser(username = "beheerder", roles = Roles.BEHEER)
+    void dossierMetEigenLocatieIsInTeDienenEnToeTeWijzen() {
+        UUID dossierId = maakDossier();
+        marriageIntakeService.slaVrijeTrouwlocatieOp(dossierId, gegevens("Eigen zaal", "Rotterdam"));
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(marriageIntakeService.dienInNaBetaling(dossierId)).isTrue();
+        entityManager.flush();
+        entityManager.clear();
+        dossierWorkflowService.wijsToe(List.of(new ToewijzingDto(dossierId, "behandelaar", null)));
+
+        assertThat(marriageIntakeService.findStatus(dossierId)).isEqualTo(DossierStatus.TOEGEWEZEN);
     }
 
     private UUID maakDossier() {

@@ -1,6 +1,7 @@
 package nl.rotterdam.verbonden.core.features.dossier_mail.application;
 
 import jakarta.mail.Message;
+import jakarta.mail.Multipart;
 import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
 import nl.rotterdam.verbonden.core.domain.Emailadres;
@@ -12,6 +13,9 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDo
 import nl.rotterdam.verbonden.core.features.dossier_administration.repository.DossierInzageRepository;
 import nl.rotterdam.verbonden.core.features.dossier_mail.domain.DossierMailPogingStatus;
 import nl.rotterdam.verbonden.core.features.dossier_mail.domain.DossierMailStatus;
+import nl.rotterdam.verbonden.core.features.dossier_mail.domain.CreateHandmatigeDossierMailDto;
+import nl.rotterdam.verbonden.core.features.dossier_mail.domain.HandmatigeMailBijlageDto;
+import nl.rotterdam.verbonden.core.features.dossier_mail.domain.DossierMailType;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.IntakeMarriageTypeDto;
@@ -25,14 +29,20 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mail.MailSendException;
 import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
+import java.nio.charset.StandardCharsets;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -68,6 +78,9 @@ class DossierMailIntegrationTest {
     @Autowired
     private OpvangendeMailSender mailSender;
 
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
     @BeforeEach
     void zetKlokVast() {
         klok.zetOp(DAG);
@@ -100,18 +113,18 @@ class DossierMailIntegrationTest {
                 .filter(type -> type.soort() == soort)
                 .map(IntakeMarriageTypeDto::titel)
                 .findFirst().orElseThrow();
-        String locatiePrijs = marriageIntakeService.findByDossierId(dossierId).locatiePrijs().format();
         assertThat(detail.afzender()).isEqualTo("Gemeente Rotterdam <noreply@rotterdam.nl>");
         assertThat(detail.inhoud())
                 .contains("Kwik van Willegenburgh", "Kwek van Willegenburgh", "Wat gebeurt er nu?")
-                .contains("Ceremonie</td>")
+                .contains("Soort ceremonie</td>")
                 .contains("<td>" + huwelijkstype + "</td>")
-                .contains("Kosten trouwlocatie</td>", locatiePrijs)
+                // het dossier is gratis: dan noemt de mail geen bedragen
+                .doesNotContain("Kosten trouwlocatie", "Totaal:", "€")
                 .doesNotContain("Kosten ceremonie")
                 .contains("Beste " + eigenNaam(partners.get(0)) + " en " + eigenNaam(partners.get(1)) + ",")
-                .contains("<li>" + eigenNaam(partners.get(0)) + "<br>Gekozen naam: "
+                .contains("<li>" + eigenNaam(partners.get(0)) + "<br>Naam na de ceremonie: "
                                 + naamMetKeuze(dossierId, 1) + "</li>",
-                        "<li>" + eigenNaam(partners.get(1)) + "<br>Gekozen naam: "
+                        "<li>" + eigenNaam(partners.get(1)) + "<br>Naam na de ceremonie: "
                                 + naamMetKeuze(dossierId, 2) + "</li>")
                 .doesNotContain("Beste " + naamMetKeuze(dossierId, 2))
                 .doesNotContain("{{");
@@ -259,6 +272,144 @@ class DossierMailIntegrationTest {
                 .hasSize(1);
         assertThatThrownBy(() -> dossierAdministrationService.findMail(UUID.randomUUID(), mailId))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void handmatig_plaatstEenSnapshotPerOntvangerInDeWachtrij_enVerstuurtVeiligeBijlagen() throws Exception {
+        UUID dossierId = testData.maakCompleetDossier();
+        zetEmailadres(dossierId, 1, PARTNER_1);
+        zetEmailadres(dossierId, 2, PARTNER_2);
+        byte[] inhoud = "%PDF-test".getBytes(StandardCharsets.UTF_8);
+        var bijlage = new HandmatigeMailBijlageDto("C:\\map\\document.pdf", "text/html", inhoud);
+        dossierMailService.verstuurHandmatig(dossierId, new CreateHandmatigeDossierMailDto(
+                "Vraag", "<script>alert(1)</script>\nTweede regel", List.of(bijlage), List.of(PARTNER_1, PARTNER_2)));
+
+        var mails = dossierAdministrationService.findMails(dossierId);
+        assertThat(mails).extracting(ListDossierMailDto::ontvanger).containsExactlyInAnyOrder(PARTNER_1, PARTNER_2);
+        assertThat(mails).allSatisfy(mail -> {
+            assertThat(mail.type()).isEqualTo(DossierMailType.HANDMATIG);
+            DossierMailDto detail = dossierAdministrationService.findMail(dossierId, mail.id());
+            assertThat(detail.medewerker()).isEqualTo("medewerker");
+            assertThat(detail.inhoud()).contains("&lt;script&gt;", "&lt;/script&gt;<br>\nTweede regel")
+                    .doesNotContain("<script>", "pre-wrap");
+        });
+        assertThat(jdbcTemplate.queryForObject("select count(*) from dossier_mail_bijlagen b "
+                + "join huwelijksdossiers d on d.id = b.dossier_id where d.uuid = ?", Long.class, dossierId))
+                .isEqualTo(1);
+        assertThat(dossierInzageRepository.findByDossierUuidAndActie(dossierId, InzageActie.EMAIL_AANGEBODEN))
+                .singleElement().satisfies(audit -> assertThat(audit.getMedewerker()).isEqualTo("medewerker"));
+        assertThat(dossierInzageRepository.findByDossierUuidAndActie(dossierId, InzageActie.EMAIL_VERSTUURD)).isEmpty();
+
+        mailSender.faalEenKeerMet(new MailSendException("tijdelijke storing"));
+        assertThat(dossierMailService.verwerkOpenstaandeMails()).isEqualTo(2);
+        assertThat(dossierInzageRepository.findByDossierUuidAndActie(dossierId, InzageActie.EMAIL_VERSTUURD)).hasSize(1);
+        klok.zetOp(DAG.plusDays(1));
+        assertThat(dossierMailService.verwerkOpenstaandeMails()).isEqualTo(1);
+        assertThat(dossierInzageRepository.findByDossierUuidAndActie(dossierId, InzageActie.EMAIL_VERSTUURD))
+                .hasSize(2).allSatisfy(audit -> assertThat(audit.getMedewerker()).isEqualTo("medewerker"));
+        assertThat(mailSender.berichten()).hasSize(2);
+        for (MimeMessage bericht : mailSender.berichten()) {
+            bericht.saveChanges();
+            Multipart delen = (Multipart) bericht.getContent();
+            var bestand = delen.getBodyPart(1);
+            assertThat(bestand.getFileName()).isEqualTo("document.pdf");
+            assertThat(bestand.getContentType()).startsWith("application/pdf");
+            assertThat(bestand.getInputStream().readAllBytes()).isEqualTo("%PDF-test".getBytes(StandardCharsets.UTF_8));
+            assertThat(bericht.getRecipients(Message.RecipientType.TO)).hasSize(1);
+        }
+    }
+
+    @Test
+    void handmatig_weigertOntbrekendeOfGewijzigdeOntvangersZonderMailOfAudit() {
+        UUID dossierId = testData.maakCompleetDossier();
+        var leeg = new CreateHandmatigeDossierMailDto("Onderwerp", "Bericht", List.of(), List.of());
+        assertThatThrownBy(() -> dossierMailService.verstuurHandmatig(dossierId, leeg))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("e-mailadres");
+        zetEmailadres(dossierId, 1, PARTNER_1);
+        var verouderd = new CreateHandmatigeDossierMailDto("Onderwerp", "Bericht", List.of(), List.of(PARTNER_2));
+        assertThatThrownBy(() -> dossierMailService.verstuurHandmatig(dossierId, verouderd))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("gewijzigd");
+        assertThat(dossierAdministrationService.findMails(dossierId)).isEmpty();
+        assertThat(dossierInzageRepository.findByDossierUuidAndActie(dossierId, InzageActie.EMAIL_AANGEBODEN)).isEmpty();
+    }
+
+    @Test
+    void handmatig_weigertAdressenDieNietVanDePartnersZijn() {
+        UUID dossierId = testData.maakCompleetDossier();
+        zetEmailadres(dossierId, 1, PARTNER_1);
+        var extern = new CreateHandmatigeDossierMailDto("Onderwerp", "Bericht", List.of(),
+                List.of(PARTNER_1, "extern@example.com"));
+        assertThatThrownBy(() -> dossierMailService.verstuurHandmatig(dossierId, extern))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("gewijzigd");
+        assertThat(dossierAdministrationService.findMails(dossierId)).isEmpty();
+    }
+
+    @Test
+    void handmatig_dedupliceertEnBewaartOntvangerBijLatereContactwijziging() throws Exception {
+        UUID dossierId = testData.maakCompleetDossier();
+        zetEmailadres(dossierId, 1, PARTNER_1);
+        zetEmailadres(dossierId, 2, PARTNER_1);
+        dossierMailService.verstuurHandmatig(dossierId,
+                new CreateHandmatigeDossierMailDto("Onderwerp", "Bericht", List.of(), List.of(PARTNER_1)));
+        zetEmailadres(dossierId, 1, PARTNER_2);
+        assertThat(dossierMailService.verwerkOpenstaandeMails()).isEqualTo(1);
+        assertThat(mailSender.berichten()).hasSize(1);
+        assertThat(((InternetAddress) mailSender.berichten().getFirst()
+                .getRecipients(Message.RecipientType.TO)[0]).getAddress()).isEqualTo(PARTNER_1);
+    }
+
+    @Test
+    void handmatig_valideertBerichtEnBijlagenOpDeServer() {
+        UUID dossierId = testData.maakCompleetDossier();
+        zetEmailadres(dossierId, 1, PARTNER_1);
+        List<CreateHandmatigeDossierMailDto> ongeldigeBerichten = List.of(
+                new CreateHandmatigeDossierMailDto("x\r\nBcc: x", "tekst", List.of(), List.of(PARTNER_1)),
+                new CreateHandmatigeDossierMailDto(" ", "tekst", List.of(), List.of(PARTNER_1)),
+                new CreateHandmatigeDossierMailDto("x", " ", List.of(), List.of(PARTNER_1)),
+                new CreateHandmatigeDossierMailDto("x", "tekst", List.of(
+                        new HandmatigeMailBijlageDto("x\r\n.pdf", "application/pdf", "%PDF-".getBytes())), List.of(PARTNER_1)),
+                new CreateHandmatigeDossierMailDto("x", "tekst", List.of(
+                        new HandmatigeMailBijlageDto("x.pdf", "application/pdf", "niet pdf".getBytes())), List.of(PARTNER_1)),
+                new CreateHandmatigeDossierMailDto("x", "tekst", List.of(
+                        new HandmatigeMailBijlageDto("x.exe", "application/pdf", "%PDF-".getBytes())), List.of(PARTNER_1)),
+                new CreateHandmatigeDossierMailDto("x", "tekst",
+                        java.util.Collections.nCopies(11, new HandmatigeMailBijlageDto("x.pdf", "", "%PDF-".getBytes())),
+                        List.of(PARTNER_1)),
+                new CreateHandmatigeDossierMailDto("x", "tekst", List.of(
+                        new HandmatigeMailBijlageDto("x.txt", "", new byte[15 * 1024 * 1024 + 1])), List.of(PARTNER_1)));
+        for (var bericht : ongeldigeBerichten) {
+            assertThatThrownBy(() -> dossierMailService.verstuurHandmatig(dossierId, bericht))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+        assertThat(dossierAdministrationService.findMails(dossierId)).isEmpty();
+    }
+
+    @Test
+    void handmatig_controleertMedewerkersrolOokBuitenDeUi() {
+        UUID dossierId = testData.maakCompleetDossier();
+        zetEmailadres(dossierId, 1, PARTNER_1);
+        var dto = new CreateHandmatigeDossierMailDto("Onderwerp", "Bericht", List.of(), List.of(PARTNER_1));
+        var context = SecurityContextHolder.getContext();
+        var oorspronkelijk = context.getAuthentication();
+        try {
+            for (String rol : List.of(Roles.BABS, Roles.PLANNER, Roles.WERKVERDELER, "BURGER")) {
+                context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
+                        "niet-bevoegd", "nvt", List.of(new SimpleGrantedAuthority("ROLE_" + rol))));
+                assertThatThrownBy(() -> dossierMailService.verstuurHandmatig(dossierId, dto))
+                        .isInstanceOf(AccessDeniedException.class);
+            }
+            context.setAuthentication(null);
+            assertThatThrownBy(() -> dossierMailService.verstuurHandmatig(dossierId, dto))
+                    .isInstanceOf(AccessDeniedException.class);
+            for (String rol : List.of(Roles.MEDEWERKER, Roles.BEHEER, Roles.SUPERUSER, Roles.KEYUSER)) {
+                context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
+                        rol, "nvt", List.of(new SimpleGrantedAuthority("ROLE_" + rol))));
+                dossierMailService.verstuurHandmatig(dossierId, dto);
+            }
+        } finally {
+            context.setAuthentication(oorspronkelijk);
+        }
+        assertThat(dossierAdministrationService.findMails(dossierId)).hasSize(4);
     }
 
     private String naamMetKeuze(UUID dossierId, int volgorde) {

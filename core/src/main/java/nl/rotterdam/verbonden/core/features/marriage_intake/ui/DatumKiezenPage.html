@@ -2,9 +2,8 @@
 
     <div class="container py-4">
 
-        <!-- Breadcrumb + "Terug" link -->
+        <!-- "Terug" link -->
         <div class="datum-kiezen__kop">
-            <div wicket:id="breadcrumb"></div>
             <a wicket:id="terugLink" class="datum-kiezen__terug-link">
                 <wicket:message key="datum.kiezen.terug">Terug naar Ceremonie</wicket:message>
             </a>
@@ -13,11 +12,7 @@
         <!-- Page heading -->
         <h1 wicket:id="heading" class="datum-kiezen__heading">Kies een datum</h1>
 
-        <!-- Date picker form -->
-        <form wicket:id="datumKiezenForm" class="datum-kiezen__form">
-            <rods-date-picker wicket:id="datePicker"></rods-date-picker>
-            <button wicket:id="bevestigButton" type="submit"></button>
-        </form>
+        <div wicket:id="datumKiezenPanel"></div>
 
 
     </div>

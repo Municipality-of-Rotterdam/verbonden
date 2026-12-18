@@ -34,7 +34,7 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
-/** Startpagina van beheer ({@code /beheer}), daarom ook toegankelijk voor een BABS. */
+/** Overzicht van de BABS. Een BABS komt hier na het inloggen terecht, daarom ook voor die rol toegankelijk. */
 @AuthorizeInstantiation({Roles.BEHEER, Roles.SUPERUSER, Roles.KEYUSER, Roles.WERKVERDELER, Roles.PLANNER,
         Roles.MEDEWERKER, Roles.BABS})
 public class BabsAdministrationPage extends AdministrationBasePage {

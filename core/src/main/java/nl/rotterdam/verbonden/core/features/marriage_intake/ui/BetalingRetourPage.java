@@ -82,13 +82,17 @@ public class BetalingRetourPage extends IntakeBasePage {
         if (stand.isEmpty()) {
             throw naarVervolgpagina();
         }
-        BetaalSoort soort = stand.get().soort();
         switch (stand.get().status()) {
             case GELUKT -> throw new RestartResponseException(AanvraagStatusPage.class,
                     makeDossierPageParameters(dossierId));
-            case MISLUKT -> throw new RestartResponseException(soort == BetaalSoort.REGISTRATIE
-                    ? ControlerenPage.naMislukteBetaling(dossierId)
-                    : AanvraagStatusPage.naMislukteBetaling(dossierId));
+            case MISLUKT -> {
+                if (marriageIntakeService.findStatus(dossierId) == DossierStatus.CONCEPT) {
+                    throw new RestartResponseException(ControlerenPage.naMislukteBetaling(dossierId));
+                }
+                throw new RestartResponseException(stand.get().soort() == BetaalSoort.REGISTRATIE
+                        ? AanvraagStatusPage.naMislukteRegistratieBetaling(dossierId)
+                        : AanvraagStatusPage.naMislukteBetaling(dossierId));
+            }
             case GESTART -> {
                 // Wachten op de uitslag
             }

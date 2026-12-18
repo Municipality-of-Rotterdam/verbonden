@@ -17,7 +17,16 @@ public interface TrouwboekjeAdministrationService {
 
     void update(ChangeTrouwboekjeDto dto);
 
+    /**
+     * Verwijdert een trouwboekje door het inactief te maken: burgers kunnen het daarna niet meer kiezen. Het blijft in
+     * het beheer staan, gemarkeerd als verwijderd, zodat het met {@link #herstel(long)} terug te zetten is.
+     */
     void delete(long id);
+
+    /**
+     * Maakt een verwijderd trouwboekje weer actief, zodat burgers het binnen de start- en einddatum weer kunnen kiezen.
+     */
+    void herstel(long id);
 
     long count();
 }

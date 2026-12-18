@@ -38,6 +38,10 @@ public interface MarriageIntakeService {
 
     UUID create(CreateDossierDto dto);
 
+    /**
+     * Wijzigt het soort registratie en de ceremonie. Bij een andere ceremonie vervallen de datum, de getuigen, het
+     * aantal bezoekers en de extra's: die vult de burger opnieuw in.
+     */
     void updateIntake(UUID dossierId, ChangeIntakeDto dto);
 
     List<BeschikbareLocatieDto> findBeschikbareLocaties(UUID dossierId);
@@ -61,7 +65,7 @@ public interface MarriageIntakeService {
     void slaAantalBezoekersOp(UUID dossierId, int aantalBezoekers);
 
     /**
-     * Returns the UUID of the active dossier (see {@link DossierStatus#ACTIEF}) in which the given BSN appears
+     * Returns the UUID of the active dossier (see {@link DossierStatus#ACTIEVE_STATUSSEN}) in which the given BSN appears
      * as partner, or {@link Optional#empty()} when no such dossier exists. Rejected and cancelled dossiers are
      * kept for the retention period, but are not returned.
      */
@@ -71,7 +75,7 @@ public interface MarriageIntakeService {
      * Determines access to a requested dossier for the given BSN. Never changes a dossier: joining
      * as second partner requires an explicit {@link #acceptInvitation}, so that merely opening a
      * dossier link (a GET) does not link anyone to a dossier.
-     * Only active dossiers (see {@link DossierStatus#ACTIEF}) count.
+     * Only active dossiers (see {@link DossierStatus#ACTIEVE_STATUSSEN}) count.
      * <ul>
      *   <li>If the requested dossier is the active dossier of bsn:
      *       returns {@link DossierAccessOutcome.Scenario#GRANTED} with the requested dossier ID.</li>
@@ -116,6 +120,12 @@ public interface MarriageIntakeService {
      *         wanneer nog niet alle keuzes en gegevens zijn ingevuld
      */
     void dienIn(UUID dossierId);
+
+    /**
+     * Dient een dossier in na een gelukte betaling, ook als het intussen niet meer compleet is. Geeft {@code false}
+     * terug als het dossier geen concept meer is, bijvoorbeeld omdat het intussen is ingediend of geannuleerd.
+     */
+    boolean dienInNaBetaling(UUID dossierId);
 
     /**
      * Geeft de prijs van de internationale huwelijksakte: de bij het indienen vastgelegde prijs, of — zolang

@@ -8,6 +8,8 @@ import nl.rotterdam.verbonden.core.features.babs_administration.ui.BabsAdministr
 import nl.rotterdam.verbonden.core.features.babs_administration.ui.BabsCreatePage;
 import nl.rotterdam.verbonden.core.features.betaling_administration.ui.BetalingAdministrationPage;
 import nl.rotterdam.verbonden.core.features.dossier_administration.ui.DossierAdministrationPage;
+import nl.rotterdam.verbonden.core.features.dossier_administration.ui.DossierMailCreatePage;
+import nl.rotterdam.verbonden.core.features.dossier_import.ui.DossierImportPage;
 import nl.rotterdam.verbonden.core.features.location_administration.ui.LocationAdministrationPage;
 import nl.rotterdam.verbonden.core.features.marriage_type_administration.ui.MarriageTypeAdministrationPage;
 import nl.rotterdam.verbonden.core.features.trouwboekje_administration.ui.TrouwboekjeAdministrationPage;
@@ -89,8 +91,8 @@ class AdministrationAutorisatieTest extends BaseWicketTest {
     }
 
     /**
-     * De startpagina is voor iedere rol; het beheer van stamgegevens alleen voor BEHEER en SUPERUSER; alle andere
-     * beheerpagina's voor iedere rol behalve BABS.
+     * Het BABS-overzicht is voor iedere rol; het beheer van stamgegevens en het importeren van dossiers alleen voor BEHEER
+     * en SUPERUSER; e-mail opstellen alleen voor medewerkers, keyusers en functioneel beheer.
      */
     @ParameterizedTest(name = "{0} met rol {1}")
     @MethodSource("paginaEnRol")
@@ -127,7 +129,36 @@ class AdministrationAutorisatieTest extends BaseWicketTest {
     }
 
     @Test
-    void babsZietDeStartpagina() {
+    void babsKomtOpDeStartpaginaBijDeBabs() {
+        alsGebruikerMetRol(Roles.BABS);
+
+        tester.executeUrl("beheer");
+
+        tester.assertRenderedPage(BabsAdministrationPage.class);
+    }
+
+    /** Wie dossiers mag openen, begint na het inloggen bij de dossiers. */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("medewerkersrollen")
+    void medewerkerKomtOpDeStartpaginaBijDeDossiers(String rol) {
+        alsGebruikerMetRol(rol);
+
+        tester.executeUrl("beheer");
+
+        tester.assertRenderedPage(DossierAdministrationPage.class);
+    }
+
+    @Test
+    void zonderMedewerkersrolGeenToegangTotDeStartpagina() {
+        assertThat(magOpenen(AdministrationStartPage.class)).isFalse();
+
+        alsGebruikerMetRol("BURGER");
+
+        assertThat(magOpenen(AdministrationStartPage.class)).isFalse();
+    }
+
+    @Test
+    void babsZietHetBabsOverzicht() {
         alsGebruikerMetRol(Roles.BABS);
 
         tester.startPage(BabsAdministrationPage.class);
@@ -266,11 +297,15 @@ class AdministrationAutorisatieTest extends BaseWicketTest {
         if (pagina == BabsAdministrationPage.class) {
             return true;
         }
-        if (STAMGEGEVENS_PACKAGES.contains(pagina.getPackageName())) {
+        // Dossiers importeren maakt in één keer veel dossiers aan: alleen voor functioneel beheer.
+        if (STAMGEGEVENS_PACKAGES.contains(pagina.getPackageName()) || pagina == DossierImportPage.class) {
             return rol.equals(Roles.BEHEER) || rol.equals(Roles.SUPERUSER);
         }
         if (pagina == TrouwlijstAdministrationPage.class) {
             return rol.equals(Roles.BEHEER) || rol.equals(Roles.SUPERUSER) || rol.equals(Roles.PLANNER);
+        }
+        if (pagina == DossierMailCreatePage.class) {
+            return Set.of(Roles.MEDEWERKER, Roles.KEYUSER, Roles.BEHEER, Roles.SUPERUSER).contains(rol);
         }
         return !rol.equals(Roles.BABS);
     }

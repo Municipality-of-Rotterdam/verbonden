@@ -57,7 +57,10 @@ public abstract class BurgerBasePage extends VerbondenBasePage {
         pageLayout.add(pageHeader);
 
         RdLogoBorder logo = new RdLogoBorder("logo");
-        logo.add(new RotterdamLogoImage("rotterdamLogoImage"));
+        // Het logo gaat altijd naar de context root van de applicatie (bijv. /verbonden/), niet naar / van de host.
+        ExternalLink homeLink = new ExternalLink("homeLink", contextUrl("/"));
+        homeLink.add(new RotterdamLogoImage("rotterdamLogoImage"));
+        logo.add(homeLink);
         pageHeader.add(logo);
 
         WebMarkupContainer userBar = new WebMarkupContainer("userBar") {

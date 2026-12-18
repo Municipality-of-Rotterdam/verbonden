@@ -16,12 +16,12 @@ import java.util.stream.Collectors;
 class SecurityContextCurrentUserProvider implements CurrentUserProvider {
 
     private static final String ROLE_PREFIX = "ROLE_";
-    private static final String ONBEKEND = "onbekend";
 
     @Override
     public AuthenticatedUser getCurrentUser() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        String userId = auth != null && auth.getName() != null ? auth.getName() : ONBEKEND;
+        String userId = auth != null && auth.getName() != null
+                ? auth.getName() : AuthenticatedUser.UNKNOWN_USER_ID;
         Set<String> roles = auth == null
                 ? Set.of()
                 : auth.getAuthorities().stream()

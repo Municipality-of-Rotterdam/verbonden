@@ -67,6 +67,13 @@ public class CeremonieFormDto implements Serializable {
         return isGroot() && locatie != null ? locatie.id() : null;
     }
 
+    int getAantalBezoekersVoorOpslaan() {
+        if (huwelijkstype != null && huwelijkstype.soort() == CeremonieSoort.KLEIN) {
+            return huwelijkstype.soort().getMinAantalBezoekers() + (taal == CeremonieTaal.ANDERS ? 1 : 0);
+        }
+        return aantalBezoekers;
+    }
+
     public RegistratieType getRegistratieType() {
         return registratieType;
     }

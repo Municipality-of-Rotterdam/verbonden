@@ -82,7 +82,7 @@ public class TrouwboekjeUpdatePage extends AdministrationBasePage {
                             setVisible(afbeelding != null && !afbeelding.isBlank());
                         }
                     }
-                            .add(AttributeModifier.replace("src", model.map(TrouwboekjeFormDto::getAfbeelding)))
+                            .add(AttributeModifier.replace("src", model.map(f -> opgeslagenUrl(f.getAfbeelding()))))
                             .add(AttributeModifier.replace("alt", model.map(f -> "Afbeelding van trouwboekje " + f.getNaam()))),
                     new RdFormFieldTextInput<>("prijs",
                             LambdaModel.of(model, TrouwboekjeFormDto::getPrijs, TrouwboekjeFormDto::setPrijs),

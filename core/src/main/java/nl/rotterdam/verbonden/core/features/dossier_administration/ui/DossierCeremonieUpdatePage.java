@@ -50,9 +50,10 @@ public class DossierCeremonieUpdatePage extends DossierBeheerBasePage {
         @Override
         protected void onSubmit() {
             CeremonieFormDto f = getModelObject();
-            boolean afspraakBehouden = dossierAdministrationService.updateCeremonie(dossierId,
-                    new ChangeCeremonieDto(f.getRegistratieType(), f.getHuwelijkstype().id(), f.getTaal(),
-                            f.getAantalBezoekers(), f.getLocatieId(), f.naarVrijeTrouwlocatieDto()));
+            boolean afspraakBehouden = wijzigMetMeldingBijTeVeelBetaald(() ->
+                    dossierAdministrationService.updateCeremonie(dossierId, new ChangeCeremonieDto(
+                            f.getRegistratieType(), f.getHuwelijkstype().id(), f.getTaal(),
+                            f.getAantalBezoekersVoorOpslaan(), f.getLocatieId(), f.naarVrijeTrouwlocatieDto())));
             if (!afspraakBehouden) {
                 getSession().warn("Op de gekozen datum en tijd is geen tijdslot vrij voor deze ceremonie. "
                         + "De afspraak is vervallen: kies een nieuwe datum en tijd.");

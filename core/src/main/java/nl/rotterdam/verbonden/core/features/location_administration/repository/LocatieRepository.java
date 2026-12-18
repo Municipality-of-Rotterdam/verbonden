@@ -30,4 +30,8 @@ public interface LocatieRepository extends JpaRepository<TrouwlocatieEntity, Lon
     List<ListLocatieDto> findAllProjectedUnpaged();
 
     Optional<TrouwlocatieEntity> findFirstByVrijeLocatieTrue();
+
+    boolean existsByVrijeLocatieTrue();
+
+    boolean existsByVrijeLocatieTrueAndIdNot(long id);
 }

@@ -45,7 +45,24 @@ public class MockDigiDLoginPage extends BurgerBasePage {
             new TestBurger("999990019", "De Vries, Sanne Maria", "Woont in Den Haag, vrijgezel, vrouw"),
             new TestBurger("999990020", "Jansen, Pieter", "Woont in Groningen, getrouwd"),
             new TestBurger("999990202", "Bakker, Willem Adriaan", "Woont in Assen, gescheiden"),
-            new TestBurger("999990032", "Dëhlano, Chavéliën", "Woont in Suriname, vrijgezel. Bijzondere naam: Chavéliën Dëhlano")
+            new TestBurger("999990032", "Dëhlano, Chavéliën",
+                    "Woont in Suriname, vrijgezel. Bijzondere naam: Chavéliën Dëhlano"),
+            new TestBurger("999990123", "Hofstede, Jan-Diederik, deIII",
+                    "Woont in Rotterdam, vrijgezel. Bijzondere naam met komma en romeins cijfer"),
+            new TestBurger("999990135", "El Amrani, Yasmina", "Woont in Rotterdam, vrijgezel, vrouw"),
+            new TestBurger("999990147", "Öztürk, Mehmet Can", "Geboren in Turkije, Turkse nationaliteit, vrijgezel"),
+            new TestBurger("999990159", "Van den Berg, Lotte",
+                    "Woont in Schiedam, vrijgezel. Achternaam met tussenvoegsel"),
+            new TestBurger("999990160", "Nguyen, Thi Minh Anh",
+                    "Geboren in Vietnam, Vietnamese nationaliteit, vrijgezel"),
+            new TestBurger("999990172", "Kowalski, Piotr", "Geboren in Polen, Poolse nationaliteit, gescheiden"),
+            new TestBurger("999990184", "De Graaf-Smit, Ingrid Johanna", "Weduwe, geboren 1958. Dubbele achternaam"),
+            new TestBurger("999990196", "Achterberg, Kees", "Minderjarig (geboren 2010)"),
+            new TestBurger("999990214", "Santos Pereira, Ana Beatriz",
+                    "Geboren in Brazilië, Braziliaanse nationaliteit. Twee achternamen"),
+            new TestBurger("999990226", "Visser, Thomas", "Woont in Rotterdam, geregistreerd partner"),
+            new TestBurger("999990238", "Mohamud, Abdirahman Ali",
+                    "Geboren in Somalië, Somalische nationaliteit, vrijgezel")
     );
 
     @Override
