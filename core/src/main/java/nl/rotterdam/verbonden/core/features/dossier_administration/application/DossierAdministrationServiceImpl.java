@@ -289,6 +289,10 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
         if (dto.bedrag() == null || !dto.bedrag().isPositive()) {
             throw new BetaalmutatieNietMogelijkException("Het bedrag moet groter zijn dan nul.");
         }
+        if (dto.bedrag().compareTo(CreateBetaalmutatieDto.MAX_BEDRAG) > 0) {
+            throw new BetaalmutatieNietMogelijkException(
+                    "Het bedrag mag hoogstens € " + CreateBetaalmutatieDto.MAX_BEDRAG.format() + " zijn.");
+        }
         BetaalmutatieEntity mutatie = dossier.voegBetaalmutatieToe(omschrijving, dto.bedrag(), false, medewerker(),
                 LocalDateTime.now(clock));
         dossierAdministrationRepository.flush();

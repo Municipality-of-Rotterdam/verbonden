@@ -76,6 +76,16 @@ class DossierWorkflowIntegrationTest {
         assertThat(workflow.search(b.toString(), null, BehandelaarFilter.SPECIFIEK, "100", PageRequest.of(0, 20))).isEmpty();
     }
 
+    /** Een concept heeft nog geen gekozen achternaam; het is toch te vinden op de achternaam uit de BRP. */
+    @Test
+    void zoekenOpAchternaamVindtOokEenConceptZonderGekozenAchternaam() {
+        UUID concept = maakDossier("999990032");
+
+        assertThat(workflow.search("dëhlano", null, BehandelaarFilter.ALLE_DOSSIERS, null, PageRequest.of(0, 20)))
+                .extracting(ListDossierDto::dossierId).contains(concept);
+        assertThat(workflow.count("dëhlano", null, BehandelaarFilter.ALLE_DOSSIERS, null)).isPositive();
+    }
+
     @Test
     void behandelaarFilterModesAreExactAndKeepPaginationCountsConsistent() {
         String zoekterm = "9999";
