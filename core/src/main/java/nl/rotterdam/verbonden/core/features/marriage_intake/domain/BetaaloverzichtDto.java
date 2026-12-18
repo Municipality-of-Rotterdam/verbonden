@@ -8,7 +8,7 @@ import java.io.Serializable;
  * Wat het paar heeft betaald en nog moet betalen, voor de statuspagina.
  *
  * @param betaald       som van alle gelukte betalingen: de aanvraag en betaalde betaalmutaties
- * @param open          som van de betaalmutaties die nog niet betaald zijn
+ * @param open          wat er van de betaalmutaties nog te betalen is, na verrekening met te veel betaald
  * @param inBehandeling het deel van {@code open} waarvan de bank de uitslag nog moet melden
  * @param nietGelukt    het deel van {@code open} waarvan de laatste betaalpoging niet is gelukt
  */

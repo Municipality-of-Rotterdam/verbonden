@@ -30,8 +30,9 @@ import java.util.UUID;
  * @param betaalmutaties bedragen die na het indienen nog betaald moeten worden of zijn
  * @param handmatigeBetaalmutaties de som van de handmatige betaalmutaties, betaald of niet; die komen bovenop de
  *                       totaalprijs. {@link Bedrag#ZERO} als er geen zijn.
- * @param teVeelBetaald  hoeveel er meer betaald of te betalen is dan het dossier nu kost, bijvoorbeeld na het
- *                       schrappen van een extra; {@code null} als dat niet zo is. Terugbetalen gaat buiten Verbonden om.
+ * @param teVeelBetaald  hoeveel er meer betaald is dan het dossier nu kost, bijvoorbeeld na het schrappen van een
+ *                       extra, na verrekening met de open betaalmutaties; {@code null} als dat niet zo is, of als er
+ *                       geen afspraak is (dan staat de prijs nog niet vast). Terugbetalen gaat buiten Verbonden om.
  */
 public record DossierDetailDto(
         UUID dossierId,
@@ -66,7 +67,7 @@ public record DossierDetailDto(
 
     /**
      * Wat het dossier in totaal kost: de totaalprijs plus de handmatige betaalmutaties. Dit is het bedrag waartegen
-     * {@link #teVeelBetaald()} betaald en openstaand afzet; {@code null} zolang er geen totaalprijs is.
+     * {@link #teVeelBetaald()} wat er betaald is afzet; {@code null} zolang er geen totaalprijs is.
      */
     public Bedrag totaalMetBetaalmutaties() {
         if (!handmatigeBetaalmutaties.isPositive()) {

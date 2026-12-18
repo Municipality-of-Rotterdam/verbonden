@@ -100,7 +100,7 @@ class TeVeelBetaaldMeldingPaginaTest extends BaseWicketTest {
         tester.startPage(DossierDetailPage.class, DossierBeheerBasePage.parametersVoor(dossierId, DossierTab.KOSTEN));
         assertThat(tester.getLastResponseAsString())
                 .doesNotContain(MELDING)
-                .contains("Er is " + DossierDetailPage.prijs(AKTE_2026) + " meer betaald of te betalen");
+                .contains("Er is " + DossierDetailPage.prijs(AKTE_2026) + " meer betaald dan het dossier nu kost");
     }
 
     @Test
@@ -177,6 +177,36 @@ class TeVeelBetaaldMeldingPaginaTest extends BaseWicketTest {
         assertThat(tester.getLastResponseAsString()).contains(melding(AKTE_2026.plus(Bedrag.of("42.50"))));
     }
 
+    @Test
+    void ceremonieWaardoorDeAfspraakVervalt_geenMeldingTotEenNieuweTijdIsGekozen() {
+        UUID dossierId = betaaldDossierMetAkte();
+        LocalDateTime kleinTijdslot = dossierAdministrationService.findDetail(dossierId).datumTijdHuwelijk();
+        Bedrag middelgroot = betaaldMiddelgrootOm(dossierId, kleinTijdslot.toLocalDate(), LocalTime.of(14, 0));
+
+        // Om 14:00 is er geen tijdslot voor een klein huwelijk: de afspraak vervalt
+        tester.startPage(DossierCeremonieUpdatePage.class, DossierBeheerBasePage.parametersVoor(dossierId));
+        FormTester form = formTester("ceremonieForm");
+        form.select(veld("ceremonieForm", "huwelijkstype"), indexVanSoort(CeremonieSoort.KLEIN));
+        tester.addRequestHeader("sec-fetch-site", "same-origin");
+        form.submit(veld("ceremonieForm", "opslaan"));
+
+        tester.assertRenderedPage(DossierDetailPage.class);
+        assertThat(tester.getLastResponseAsString())
+                .contains("De afspraak is vervallen")
+                .doesNotContain(MELDING);
+        tester.getSession().getFeedbackMessages().clear(new DefaultCleanupFeedbackMessageFilter());
+        tester.startPage(DossierDetailPage.class, DossierBeheerBasePage.parametersVoor(dossierId, DossierTab.KOSTEN));
+        assertThat(tester.getLastResponseAsString())
+                .contains("Er is geen datum en tijd gekozen")
+                .doesNotContain("meer betaald dan het dossier nu kost");
+
+        // Het bedrag zonder afspraak (216,60) is toevallig gelijk aan het bedrag met de nieuwe tijd: toch een melding
+        kiesAfspraak(dossierId, kleinTijdslot);
+
+        tester.assertRenderedPage(DossierDetailPage.class);
+        assertThat(tester.getLastResponseAsString()).contains(melding(middelgroot));
+    }
+
     private static String melding(Bedrag bedrag) {
         return "Het paar heeft nu " + DossierDetailPage.prijs(bedrag) + " " + MELDING;
     }
@@ -196,6 +226,37 @@ class TeVeelBetaaldMeldingPaginaTest extends BaseWicketTest {
         UUID dossierId = testData.maakCompleetBetaaldDossier();
         dossierAdministrationService.createBaliebetaling(dossierId, BETAALBEWIJS);
         return dossierId;
+    }
+
+    /**
+     * Maakt het dossier een middelgroot huwelijk op het gegeven tijdstip en betaalt de meerprijs aan de balie.
+     *
+     * @return de meerprijs
+     */
+    private Bedrag betaaldMiddelgrootOm(UUID dossierId, LocalDate datum, LocalTime tijd) {
+        maakBeschikbaarheid(locatieVan(CeremonieSoort.MIDDELGROOT), CeremonieSoort.MIDDELGROOT, tijd,
+                Bedrag.of("216.60"));
+        // Om de tijd van het kleine huwelijk is er geen tijdslot voor middelgroot: de afspraak vervalt
+        dossierAdministrationService.updateCeremonie(dossierId, new ChangeCeremonieDto(RegistratieType.HUWELIJK,
+                huwelijkstypeId(marriageIntakeService, CeremonieSoort.MIDDELGROOT), CeremonieTaal.NEDERLANDS, 6,
+                null, null));
+        dossierAdministrationService.updateAfspraak(dossierId, datum, tijd);
+        return betaalBetaalmutatieAanDeBalie(dossierId);
+    }
+
+    /** Kiest via de pagina een datum en tijd; zonder afspraak verschijnen de tijden pas na het kiezen van de datum. */
+    private void kiesAfspraak(UUID dossierId, LocalDateTime tijdstip) {
+        tester.startPage(DossierAfspraakUpdatePage.class, DossierBeheerBasePage.parametersVoor(dossierId));
+        String datum = veld("afspraakForm", "datum");
+        formTester("afspraakForm").setValue(datum, tijdstip.toLocalDate().toString());
+        tester.addRequestHeader("sec-fetch-site", "same-origin");
+        tester.executeAjaxEvent(pad("afspraakForm") + ":" + datum, "change");
+
+        FormTester form = formTester("afspraakForm");
+        form.setValue(datum, tijdstip.toLocalDate().toString());
+        form.setValue(veld("afspraakForm", "startTijd"), tijdstip.toLocalTime().toString());
+        tester.addRequestHeader("sec-fetch-site", "same-origin");
+        form.submit(veld("afspraakForm", "opslaan"));
     }
 
     /** Betaalt de enige betaalmutatie aan de balie. */
