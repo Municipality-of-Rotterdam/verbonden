@@ -28,11 +28,13 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.domain.Partne
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierNietWijzigbaarException;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.TrouwboekjeKeuzeDto;
+import nl.rotterdam.verbonden.core.domain.Bedrag;
 import org.springframework.data.domain.Pageable;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -61,6 +63,16 @@ public interface DossierAdministrationService {
      * @throws IllegalArgumentException wanneer het dossier niet bestaat
      */
     DossierDetailDto findDetail(UUID dossierId);
+
+    /**
+     * Hoeveel er meer betaald of te betalen is dan het dossier nu kost; hetzelfde bedrag als
+     * {@link DossierDetailDto#teVeelBetaald()}, maar zonder de inzage vast te leggen. Zo kan een beheerpagina na
+     * een wijziging zien of het paar daardoor te veel heeft betaald.
+     *
+     * @return leeg als er niet te veel betaald is
+     * @throws IllegalArgumentException wanneer het dossier niet bestaat
+     */
+    Optional<Bedrag> findTeVeelBetaald(UUID dossierId);
 
     /**
      * Maakt een dossier aan voor twee partners die aan de balie of in een videogesprek aanwezig zijn. Beide
