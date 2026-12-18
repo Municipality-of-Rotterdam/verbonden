@@ -196,6 +196,26 @@ class DatumKiezenPageTest extends BaseWicketTest {
         assertThat(tester.getLastResponseAsString()).contains("visible-date=\"" + eersteDag + "\"");
     }
 
+    /**
+     * Zonder gekozen tijd toonde de kalender onder de tijden "woensdag 20 januari 2027 om 01:00": de tijd van
+     * {@code visible-date} (middernacht UTC). Het script verbergt die samenvatting tot er een tijd is gekozen.
+     * WicketTester voert geen JavaScript uit; deze test bewaakt dat het script op de pagina staat.
+     */
+    @Test
+    @WithMockUser(username = "999990007", roles = "BURGER")
+    void kalenderToontDeSamenvattingPasAlsEenTijdIsGekozen() {
+        long locatieId = vindGekoppeldeLocatieId(CeremonieSoort.KLEIN);
+        maakBeschikbaarheid(locatieId, CeremonieSoort.KLEIN, DayOfWeek.MONDAY,
+                LocalTime.of(9, 0), LocalTime.of(10, 0), 10);
+        UUID dossierId = maakDossier(CeremonieSoort.KLEIN);
+
+        tester.startPage(DatumKiezenPage.class, dossierParams(dossierId));
+
+        assertThat(tester.getLastResponseAsString())
+                .contains(":host(:not([data-tijd-gekozen])) .rods-date-panels__footer > p:first-child")
+                .contains("datePicker.toggleAttribute(\"data-tijd-gekozen\", datePicker.value !== \"\")");
+    }
+
     @Test
     @WithMockUser(username = "999990007", roles = "BURGER")
     void kalenderMetGeboektTijdslot_krijgtGeenVisibleDate() {
