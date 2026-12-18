@@ -643,6 +643,32 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
     }
 
     @Test
+    void aanmaakPagina_meldtHetzelfdeBsnVoorBeidePartners() {
+        tester.startPage(DossierCreatePage.class);
+        int middelgroot = indexVanSoort(CeremonieSoort.MIDDELGROOT);
+        kiesHuwelijkstype("dossierForm", middelgroot);
+        FormTester form = formTester("dossierForm");
+        form.select(veld("dossierForm", "kanaal"), 0);
+        form.select(veld("dossierForm", "registratieType"), 0);
+        form.select(veld("dossierForm", "huwelijkstype"), middelgroot);
+        form.select(veld("dossierForm", "taal"), 0);
+        form.setValue(veld("dossierForm", "aantalBezoekers"), "10");
+        form.setValue(veld("dossierForm", "bsnPartner1"), "999990007");
+        form.setValue(veld("dossierForm", "bsnPartner2"), "999990007");
+        form.setValue(veld("dossierForm", "identiteitPartner1Gecontroleerd"), true);
+        form.setValue(veld("dossierForm", "identiteitPartner2Gecontroleerd"), true);
+        tester.addRequestHeader("sec-fetch-site", "same-origin");
+
+        form.submit(veld("dossierForm", "aanmaken"));
+
+        tester.assertRenderedPage(DossierCreatePage.class);
+        assertThat(tester.getMessages(FeedbackMessage.ERROR))
+                .extracting(Object::toString)
+                .containsExactly("Partner 1 en partner 2 hebben hetzelfde BSN.");
+        assertThat(marriageIntakeService.findDossierIdByBsn(BSN_PARTNER_1)).isEmpty();
+    }
+
+    @Test
     void aanmaakPagina_valideertBsnBijVerlaten() {
         tester.startPage(DossierCreatePage.class);
         FormTester form = formTester("dossierForm");
