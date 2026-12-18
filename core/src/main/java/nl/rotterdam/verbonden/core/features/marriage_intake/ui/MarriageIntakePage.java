@@ -14,6 +14,7 @@ import nl.rotterdam.nl_design_system.wicket.components.alert.RdAlertType;
 import nl.rotterdam.nl_design_system.wicket.components.button.RdButton;
 import nl.rotterdam.nl_design_system.wicket.components.radio_button.RdRadioButton;
 import nl.rotterdam.nl_design_system.wicket.components.radio_group.RdRadioGroup;
+import org.apache.wicket.RestartResponseException;
 import org.apache.wicket.ajax.AjaxRequestTarget;
 import org.apache.wicket.ajax.form.AjaxFormChoiceComponentUpdatingBehavior;
 import org.apache.wicket.markup.head.IHeaderResponse;
@@ -31,6 +32,9 @@ import org.apache.wicket.spring.injection.annot.SpringBean;
 
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+
+import static nl.rotterdam.verbonden.core.features.marriage_intake.ui.DossierPageParameterUtil.extractDossierId;
+import static nl.rotterdam.verbonden.core.features.marriage_intake.ui.DossierPageParameterUtil.makeDossierPageParameters;
 
 public class MarriageIntakePage extends IntakeBasePage {
 
@@ -118,6 +122,15 @@ public class MarriageIntakePage extends IntakeBasePage {
     @Override
     protected void onInitialize() {
         super.onInitialize();
+
+        // Zonder dossier in de URL is dit de startpagina, waar de burger ook na het inloggen komt. Heeft de burger al
+        // een aanvraag, dan gaat hij verder bij de eerste open stap. Een ingediende aanvraag stuurt IntakeBasePage al
+        // door naar de statuspagina. Met het dossier in de URL (via de voortgangslijst of 'Vorige stap')
+        // kiest de burger deze pagina bewust en blijft hij hier.
+        if (dossierId != null && extractDossierId(getPageParameters()) == null) {
+            IntakeStep eersteOpenStap = IntakeStep.eersteOpenStap(marriageIntakeService.findByDossierId(dossierId));
+            throw new RestartResponseException(eersteOpenStap.pageClass(), makeDossierPageParameters(dossierId));
+        }
 
         boolean keuzesVervallenBijAndereCeremonie = false;
         if (dossierId != null) {
