@@ -94,7 +94,7 @@ class OnlineBetalenServiceImpl implements OnlineBetalenService, BetaalUitslagVer
         }
 
         if (dossier.heeftLopendeRegistratieBetaling()) {
-            throw new BetalingLooptAlException("Voor dossier " + dossierId + " loopt al een betaling");
+            throw new BetalingLooptAlException(dossierId, "Voor dossier " + dossierId + " loopt al een betaling");
         }
         BetalingEntity betaling = dossier.startRegistratieBetaling(nieuwKenmerk(), bedrag, betaler,
                 LocalDateTime.now(clock));
@@ -120,7 +120,7 @@ class OnlineBetalenServiceImpl implements OnlineBetalenService, BetaalUitslagVer
             throw new BetaalmutatieNietTeBetalenException("Betaalmutatie " + betaalmutatieId + " is al betaald");
         }
         if (isInBehandeling(dossier, mutatie)) {
-            throw new BetalingLooptAlException("Voor betaalmutatie " + betaalmutatieId + " loopt al een betaling");
+            throw new BetalingLooptAlException(dossierId, "Voor betaalmutatie " + betaalmutatieId + " loopt al een betaling");
         }
         Bedrag teBetalen = saldo(dossier).teBetalen(betaalmutatieId);
         if (!teBetalen.isPositive()) {
