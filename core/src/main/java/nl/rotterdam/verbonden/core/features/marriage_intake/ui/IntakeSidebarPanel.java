@@ -3,7 +3,6 @@ package nl.rotterdam.verbonden.core.features.marriage_intake.ui;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierSamenvattingDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.GetuigeDto;
-import nl.rotterdam.verbonden.core.features.marriage_intake.domain.OntbrekendOnderdeel;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.PartnerGegevensDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieType;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SidebarExtraItemDto;
@@ -370,18 +369,7 @@ public class IntakeSidebarPanel extends GenericPanel<DossierSamenvattingDto> {
         if (d == null || d.id() == null) {
             return false;
         }
-        return switch (step) {
-            case MIJN_DAG -> d.registratieType() != null && d.ceremonieSoort() != null
-                    && !d.ontbrekendeOnderdelen().contains(OntbrekendOnderdeel.TAAL);
-            case DE_DAG -> !d.ontbrekendeOnderdelen().contains(OntbrekendOnderdeel.DATUM)
-                    && !d.ontbrekendeOnderdelen().contains(OntbrekendOnderdeel.LOCATIE);
-            case JULLIE_GEGEVENS -> !d.ontbrekendeOnderdelen().contains(OntbrekendOnderdeel.PARTNER_GEKOPPELD)
-                    && !d.ontbrekendeOnderdelen().contains(OntbrekendOnderdeel.ACHTERNAMEN);
-            case DE_GETUIGEN -> !d.ontbrekendeOnderdelen().contains(OntbrekendOnderdeel.GETUIGEN);
-            case EXTRAS -> d.status() != DossierStatus.CONCEPT
-                    || d.extrasDoorlopen() && !d.ontbrekendeOnderdelen().contains(OntbrekendOnderdeel.AANTAL_BEZOEKERS);
-            case CONTROLEREN -> d.compleet();
-        };
+        return step.isAfgerond(d);
     }
 
     private <I, O> String dossierValue(Function<DossierSamenvattingDto, I> extractor, Function<I, O> mapper) {
