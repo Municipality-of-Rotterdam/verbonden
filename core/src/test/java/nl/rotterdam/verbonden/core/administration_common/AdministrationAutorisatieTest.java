@@ -91,7 +91,7 @@ class AdministrationAutorisatieTest extends BaseWicketTest {
     }
 
     /**
-     * De startpagina is voor iedere rol; het beheer van stamgegevens en het importeren van dossiers alleen voor BEHEER
+     * Het BABS-overzicht is voor iedere rol; het beheer van stamgegevens en het importeren van dossiers alleen voor BEHEER
      * en SUPERUSER; e-mail opstellen alleen voor medewerkers, keyusers en functioneel beheer.
      */
     @ParameterizedTest(name = "{0} met rol {1}")
@@ -129,7 +129,36 @@ class AdministrationAutorisatieTest extends BaseWicketTest {
     }
 
     @Test
-    void babsZietDeStartpagina() {
+    void babsKomtOpDeStartpaginaBijDeBabs() {
+        alsGebruikerMetRol(Roles.BABS);
+
+        tester.executeUrl("beheer");
+
+        tester.assertRenderedPage(BabsAdministrationPage.class);
+    }
+
+    /** Wie dossiers mag openen, begint na het inloggen bij de dossiers. */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("medewerkersrollen")
+    void medewerkerKomtOpDeStartpaginaBijDeDossiers(String rol) {
+        alsGebruikerMetRol(rol);
+
+        tester.executeUrl("beheer");
+
+        tester.assertRenderedPage(DossierAdministrationPage.class);
+    }
+
+    @Test
+    void zonderMedewerkersrolGeenToegangTotDeStartpagina() {
+        assertThat(magOpenen(AdministrationStartPage.class)).isFalse();
+
+        alsGebruikerMetRol("BURGER");
+
+        assertThat(magOpenen(AdministrationStartPage.class)).isFalse();
+    }
+
+    @Test
+    void babsZietHetBabsOverzicht() {
         alsGebruikerMetRol(Roles.BABS);
 
         tester.startPage(BabsAdministrationPage.class);
