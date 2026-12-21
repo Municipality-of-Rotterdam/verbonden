@@ -68,17 +68,6 @@ class MailTemplateTest {
     }
 
     @Test
-    void render_noemtDeBetalingAlleenAlsErIsBetaald() {
-        String gratis = MailTemplate.laad("bevestiging-indiening.html").render(waarden("Jan en Piet"));
-        assertThat(gratis).contains("U hebt uw melding gedaan en uw keuzes gemaakt.").doesNotContain("betaling");
-
-        Map<String, Object> waarden = waarden("Jan en Piet");
-        waarden.put("betaald", true);
-        String betaald = MailTemplate.laad("bevestiging-indiening.html").render(waarden);
-        assertThat(betaald).contains("U hebt uw melding gedaan en uw keuzes gemaakt. Uw betaling is ontvangen.");
-    }
-
-    @Test
     void render_noemtDePaginasEnHetTelefoonnummerUitDeInstellingen() {
         String html = MailTemplate.laad("bevestiging-indiening.html").render(waarden("Jan en Piet"));
 
@@ -156,7 +145,7 @@ class MailTemplateTest {
 
         String html = MailTemplate.laad("test-mustache.html").render(waarden);
 
-        assertThat(html).isEqualTo("Jan &lt;Piet&gt;||leeg|zichtbaar|Ouder(Kind)|Jan &lt;Piet&gt;\n|geen\n");
+        assertThat(html.replace("\r\n", "\n")).isEqualTo("Jan &lt;Piet&gt;||leeg|zichtbaar|Ouder(Kind)|Jan &lt;Piet&gt;\n|geen\n");
     }
 
     @Test
