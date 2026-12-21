@@ -45,7 +45,10 @@ class MailTemplateTest {
     @Test
     void render_toontVideogesprekAlleenBijGroteCeremonie() {
         String klein = MailTemplate.laad("bevestiging-indiening.html").render(waarden("Jan en Piet"));
-        assertThat(klein).doesNotContain("uitnodiging voor een videobelgesprek");
+        assertThat(klein)
+                .doesNotContain("uitnodiging voor een videobelgesprek")
+                .doesNotContain("locatieverklaring")
+                .contains("Gegevens van uw getuigen");
 
         Map<String, Object> waarden = waarden("Jan en Piet");
         waarden.put("isGroot", true);
