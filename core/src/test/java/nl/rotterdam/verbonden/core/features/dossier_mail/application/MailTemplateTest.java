@@ -127,6 +127,35 @@ class MailTemplateTest {
     }
 
     @Test
+    void render_onbekendeSectienaam_geeftEenFout() {
+        Map<String, Object> waarden = waarden("Jan en Piet");
+        waarden.remove("isGroot");
+
+        assertThatThrownBy(() -> MailTemplate.laad("bevestiging-indiening.html").render(waarden))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("isGroot");
+    }
+
+    @Test
+    void render_ondersteuntMustacheSyntaxEnNullwaarden() {
+        Map<String, Object> waarden = mustacheWaarden();
+
+        String html = MailTemplate.laad("test-mustache.html").render(waarden);
+
+        assertThat(html).isEqualTo("Jan &lt;Piet&gt;||leeg|zichtbaar|Ouder(Kind)|Jan &lt;Piet&gt;\n|geen\n");
+    }
+
+    @Test
+    void render_onbekendeInverseSectienaam_geeftEenFout() {
+        Map<String, Object> waarden = mustacheWaarden();
+        waarden.remove("optioneel");
+
+        assertThatThrownBy(() -> MailTemplate.laad("test-mustache.html").render(waarden))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("optioneel");
+    }
+
+    @Test
     void render_toontTaalEnAantalBezoekers() {
         String html = MailTemplate.laad("bevestiging-indiening.html").render(waarden("Jan en Piet"));
 
@@ -140,6 +169,18 @@ class MailTemplateTest {
     void laad_onbekendeTemplate_geeftEenFout() {
         assertThatThrownBy(() -> MailTemplate.laad("bestaat-niet.html"))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    private static Map<String, Object> mustacheWaarden() {
+        Map<String, Object> waarden = new HashMap<>();
+        waarden.put("partner", Map.of("naam", "Jan <Piet>"));
+        waarden.put("leeg", "");
+        waarden.put("spaties", " ");
+        waarden.put("kinderen", List.of(Map.of("naam", "Ouder",
+                "kinderen", List.of(Map.of("naam", "Kind")))));
+        waarden.put("optioneleTekst", null);
+        waarden.put("optioneel", null);
+        return waarden;
     }
 
     private static Map<String, Object> partner(String naam, String gekozenNaam) {
