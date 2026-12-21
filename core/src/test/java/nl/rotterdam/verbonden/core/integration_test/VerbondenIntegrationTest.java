@@ -15,8 +15,7 @@ import static io.zonky.test.db.AutoConfigureEmbeddedDatabase.DatabaseProvider.EM
         "verbonden.mail.wijzigen-url=https://concern.ir.rotterdam.nl/verbonden",
         "verbonden.mail.wijzigen-voorwaarden=U kunt uw keuzes nog 3 dagen gratis aanpassen.",
         "verbonden.mail.getuigen-url=https://concern.ir.rotterdam.nl/verbonden",
-        "verbonden.mail.telefoonnummer=14 010",
-        "verbonden.mail.antwoord-adres=kcc2@rotterdam.nl"
+        "verbonden.mail.telefoonnummer=14 010"
 })
 @AutoConfigureEmbeddedDatabase(provider = EMBEDDED)
 @Import({InstelbareKlok.Config.class, OpvangendeMailSender.Config.class})

@@ -4,6 +4,7 @@ import jakarta.mail.Message;
 import jakarta.mail.Multipart;
 import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
+import nl.rotterdam.verbonden.core.config.MailConfig;
 import nl.rotterdam.verbonden.core.domain.Emailadres;
 import nl.rotterdam.verbonden.core.features.dossier_administration.application.DossierAdministrationService;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierMailDto;
@@ -81,17 +82,22 @@ class DossierMailIntegrationTest {
     private OpvangendeMailSender mailSender;
 
     @Autowired
+    private MailConfig mailConfig;
+
+    @Autowired
     private JdbcTemplate jdbcTemplate;
 
     @BeforeEach
     void zetKlokVast() {
         klok.zetOp(DAG);
         mailSender.reset();
+        mailConfig.setAntwoordAdres("kcc2@rotterdam.nl");
     }
 
     @AfterEach
     void zetKlokTerug() {
         klok.zetTerug();
+        mailConfig.setAntwoordAdres(null);
     }
 
     @Test
