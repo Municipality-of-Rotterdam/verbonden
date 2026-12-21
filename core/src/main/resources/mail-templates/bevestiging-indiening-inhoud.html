@@ -1,0 +1,125 @@
+<h1 style="margin:0 0 16px 0;font-size:24px;line-height:32px;">Gefeliciteerd!</h1>
+<p style="margin:0 0 16px 0;">Beste {{aanhef}},</p>
+<p style="margin:0 0 16px 0;">U gaat {{registratieTypeTekst}}. Bedankt voor uw melding.</p>
+<p style="margin:0 0 16px 0;">U hebt uw melding gedaan en uw keuzes gemaakt.{{#betaald}} Uw betaling is ontvangen.{{/betaald}}</p>
+<p style="margin:0 0 16px 0;">Hieronder ziet u nog een keer wat u hebt gekozen. Daarna leest u hoe het verder gaat.</p>
+
+<h2 style="margin:24px 0 8px 0;font-size:18px;">Uw keuzes</h2>
+<table role="presentation" width="100%" cellpadding="4" cellspacing="0">
+    <tr>
+        <td style="width:40%;color:#555555;">Wat u wilt regelen</td>
+        <td>{{registratieType}}</td>
+    </tr>
+    <tr>
+        <td style="color:#555555;">Soort ceremonie</td>
+        <td>{{huwelijkstype}}</td>
+    </tr>
+    {{#taal}}
+    <tr>
+        <td style="color:#555555;">Taal van de ceremonie</td>
+        <td>{{taal}}</td>
+    </tr>
+    {{/taal}}
+    {{#aantalBezoekers}}
+    <tr>
+        <td style="color:#555555;">{{#isGroot}}Aantal bezoekers{{/isGroot}}{{^isGroot}}Aantal aanwezigen{{/isGroot}}</td>
+        <td>{{aantalBezoekers}}</td>
+    </tr>
+    {{/aantalBezoekers}}
+    {{#ceremoniePrijs}}
+    <tr>
+        <td style="color:#555555;">Kosten ceremonie</td>
+        <td>{{ceremoniePrijs}}</td>
+    </tr>
+    {{/ceremoniePrijs}}
+    {{#datum}}
+    <tr>
+        <td style="color:#555555;">Datum en tijd</td>
+        <td>{{datum}} om {{tijd}} uur</td>
+    </tr>
+    {{/datum}}
+    {{#locatie}}
+    <tr>
+        <td style="color:#555555;">Locatie</td>
+        <td>{{locatie}}</td>
+    </tr>
+    {{/locatie}}
+    {{#locatiePrijs}}
+    <tr>
+        <td style="color:#555555;">Kosten trouwlocatie</td>
+        <td>{{locatiePrijs}}</td>
+    </tr>
+    {{/locatiePrijs}}
+</table>
+
+<h2 style="margin:24px 0 8px 0;font-size:18px;">Uw namen</h2>
+<ul style="margin:0;padding-left:20px;">
+    {{#partners}}
+    <li>{{naam}}{{#gekozenNaam}}<br>Gekozen naam: {{gekozenNaam}}{{/gekozenNaam}}</li>
+    {{/partners}}
+</ul>
+
+<h2 style="margin:24px 0 8px 0;font-size:18px;">Getuigen</h2>
+<ul style="margin:0;padding-left:20px;">
+    {{#getuigen}}
+    <li>{{naam}}</li>
+    {{/getuigen}}
+</ul>
+<p style="margin:16px 0;">Vul de extra informatie aan om uw aanvraag compleet te maken.</p>
+
+<h2 style="margin:24px 0 8px 0;font-size:18px;">Extra's</h2>
+{{^extras}}
+<p style="margin:0;">U hebt geen extra's gekozen.</p>
+{{/extras}}
+<ul style="margin:0;padding-left:20px;">
+    {{#extras}}
+    <li>{{naam}}{{#prijs}} ({{prijs}}){{/prijs}}</li>
+    {{/extras}}
+</ul>
+
+{{#totaalPrijs}}
+<p style="margin:24px 0 0 0;font-weight:bold;">Totaalbedrag: {{totaalPrijs}}</p>
+{{/totaalPrijs}}
+
+<h2 style="margin:32px 0 8px 0;font-size:18px;">Wat gebeurt er nu?</h2>
+{{^isGroot}}
+<ol style="margin:0;padding-left:20px;">
+    <li style="margin-bottom:8px;"><strong>Wilt u nog iets veranderen?</strong>
+        Aanpassen of annuleren kan via {{wijzigenUrl}}. {{wijzigenVoorwaarden}}</li>
+    <li style="margin-bottom:8px;"><strong>De gemeente controleert uw melding.</strong>
+        U hoort van ons als uw aanvraag is beoordeeld.</li>
+    <li style="margin-bottom:8px;"><strong>Gegevens van uw getuigen.</strong>
+        Geef uiterlijk vier weken voor de ceremonie de extra gegevens van uw getuigen door via {{getuigenUrl}}.</li>
+    <li style="margin-bottom:8px;"><strong>Gebruikt u een tolk?</strong>
+        Stuur de tolkenpas uiterlijk vier weken voor de ceremonie naar de gemeente.</li>
+    <li style="margin-bottom:8px;"><strong>Uw dag.</strong>
+        Wij zien u graag op de dag van uw ceremonie.</li>
+</ol>
+{{/isGroot}}
+{{#isGroot}}
+<ol style="margin:0;padding-left:20px;">
+    <li style="margin-bottom:8px;"><strong>Wilt u nog iets veranderen?</strong>
+        Aanpassen of annuleren kan via {{wijzigenUrl}}. Wijzigingen kunt u tot een maand voor de ceremonie doorgeven.</li>
+    <li style="margin-bottom:8px;"><strong>De gemeente controleert uw melding.</strong>
+        U hoort van ons als uw aanvraag is beoordeeld.</li>
+    <li style="margin-bottom:8px;"><strong>De kosten.</strong>
+        Het totaalbedrag van uw keuzes staat hierboven.</li>
+    <li style="margin-bottom:8px;"><strong>U krijgt een uitnodiging voor een videobelgesprek.</strong>
+        Tijdens het gesprek bespreken we de details van uw ceremonie, zoals de trouwambtenaar en de locatie.</li>
+    <li style="margin-bottom:8px;"><strong>Gegevens van uw getuigen.</strong>
+        Geef uiterlijk vier weken voor de ceremonie de extra gegevens van uw getuigen door via {{getuigenUrl}}.</li>
+    <li style="margin-bottom:8px;"><strong>Gebruikt u een tolk?</strong>
+        Stuur de tolkenpas uiterlijk vier weken voor de ceremonie naar de gemeente.</li>
+    <li style="margin-bottom:8px;"><strong>Is de ceremonie op een locatie van uzelf?</strong>
+        Vul samen met de beheerder van de locatie een locatieverklaring in. Stuur deze uiterlijk vier weken voor de ceremonie naar de gemeente.</li>
+    <li style="margin-bottom:8px;"><strong>Kiest u een eigen trouwambtenaar?</strong>
+        Vraag deze aan via https://concern.ir.rotterdam.nl/verbonden.</li>
+    <li style="margin-bottom:8px;"><strong>Praktische zaken.</strong>
+        U krijgt nog een e-mail met praktische informatie, bijvoorbeeld over parkeren.</li>
+    <li style="margin-bottom:8px;"><strong>Uw dag.</strong>
+        Wij zien u graag op de dag van uw ceremonie.</li>
+</ol>
+{{/isGroot}}
+
+<p style="margin:24px 0 0 0;">Hebt u vragen? Bel {{telefoonnummer}}.{{#antwoordAdres}} Of stuur een e-mail naar {{antwoordAdres}}.{{/antwoordAdres}}</p>
+<p style="margin:16px 0 0 0;">Met vriendelijke groet,{{#ondertekening}}<br>{{regel}}{{/ondertekening}}</p>

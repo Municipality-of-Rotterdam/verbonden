@@ -17,9 +17,11 @@ import nl.rotterdam.verbonden.core.features.dossier_mail.domain.CreateHandmatige
 import nl.rotterdam.verbonden.core.features.dossier_mail.domain.HandmatigeMailBijlageDto;
 import nl.rotterdam.verbonden.core.features.dossier_mail.domain.DossierMailType;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.ChangeIntakeDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.IntakeMarriageTypeDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.PartnerGegevensDto;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.RegistratieType;
 import nl.rotterdam.verbonden.core.identity.Roles;
 import nl.rotterdam.verbonden.core.integration_test.CompleetDossierTestData;
 import nl.rotterdam.verbonden.core.integration_test.InstelbareKlok;
@@ -100,7 +102,7 @@ class DossierMailIntegrationTest {
 
         assertThat(mails).extracting(ListDossierMailDto::ontvanger).containsExactlyInAnyOrder(PARTNER_1, PARTNER_2);
         assertThat(mails).allSatisfy(mail -> {
-            assertThat(mail.onderwerp()).isEqualTo("Wij hebben uw aanvraag ontvangen");
+            assertThat(mail.onderwerp()).isEqualTo("Bevestiging melding huwelijk");
             assertThat(mail.status()).isEqualTo(DossierMailStatus.IN_WACHT);
             assertThat(mail.aantalPogingen()).isZero();
             assertThat(mail.aangemaaktOp()).isEqualTo(NU);
@@ -118,17 +120,32 @@ class DossierMailIntegrationTest {
                 .contains("Kwik van Willegenburgh", "Kwek van Willegenburgh", "Wat gebeurt er nu?")
                 .contains("Soort ceremonie</td>")
                 .contains("<td>" + huwelijkstype + "</td>")
-                // het dossier is gratis: dan noemt de mail geen bedragen
-                .doesNotContain("Kosten trouwlocatie", "Totaal:", "€")
-                .doesNotContain("Kosten ceremonie")
+                // De gratis ceremonie toont wel de prijs 0; er is geen totaalbedrag.
+                .doesNotContain("Kosten trouwlocatie", "Totaalbedrag", "€")
+                .contains("Kosten ceremonie</td>", "Aantal aanwezigen")
                 .contains("Beste " + eigenNaam(partners.get(0)) + " en " + eigenNaam(partners.get(1)) + ",")
-                .contains("<li>" + eigenNaam(partners.get(0)) + "<br>Naam na de ceremonie: "
+                .contains("<li>" + eigenNaam(partners.get(0)) + "<br>Gekozen naam: "
                                 + naamMetKeuze(dossierId, 1) + "</li>",
-                        "<li>" + eigenNaam(partners.get(1)) + "<br>Naam na de ceremonie: "
+                        "<li>" + eigenNaam(partners.get(1)) + "<br>Gekozen naam: "
                                 + naamMetKeuze(dossierId, 2) + "</li>")
                 .doesNotContain("Beste " + naamMetKeuze(dossierId, 2))
+                .contains("https://concern.ir.rotterdam.nl/verbonden", "Aantal aanwezigen", "Kosten ceremonie",
+                        "14 010", "kcc2@rotterdam.nl")
                 .doesNotContain("{{");
         assertThat(mailSender.berichten()).isEmpty();
+    }
+
+    @Test
+    void dienIn_geregistreerdPartnerschap_gebruiktPassendOnderwerp() {
+        UUID dossierId = maakIngediendDossier(RegistratieType.GEREGISTREERD_PARTNERSCHAP, PARTNER_1);
+
+        ListDossierMailDto mail = dossierAdministrationService.findMails(dossierId).getFirst();
+        DossierMailDto detail = dossierAdministrationService.findMail(dossierId, mail.id());
+
+        assertThat(mail.onderwerp()).isEqualTo("Bevestiging melding geregistreerd partnerschap");
+        assertThat(detail.inhoud())
+                .contains("U gaat een geregistreerd partnerschap aan.")
+                .contains("Aantal aanwezigen", "https://concern.ir.rotterdam.nl/verbonden");
     }
 
     @Test
@@ -144,7 +161,7 @@ class DossierMailIntegrationTest {
         for (MimeMessage bericht : mailSender.berichten()) {
             assertThat(bericht.getRecipients(Message.RecipientType.TO)).hasSize(1);
             assertThat(bericht.getFrom()[0].toString()).isEqualTo("Gemeente Rotterdam <noreply@rotterdam.nl>");
-            assertThat(bericht.getSubject()).isEqualTo("Wij hebben uw aanvraag ontvangen");
+            assertThat(bericht.getSubject()).isEqualTo("Bevestiging melding huwelijk");
             bericht.saveChanges();
             assertThat(bericht.getContentType()).contains("text/html");
         }
@@ -434,7 +451,19 @@ class DossierMailIntegrationTest {
 
     /** Een ingediend dossier; partner 1, 2, ... krijgen de opgegeven e-mailadressen, op volgorde. */
     private UUID maakIngediendDossier(String... emailadressen) {
+        return maakIngediendDossier(RegistratieType.HUWELIJK, emailadressen);
+    }
+
+    private UUID maakIngediendDossier(RegistratieType registratieType, String... emailadressen) {
         UUID dossierId = testData.maakCompleetDossier();
+        if (registratieType != RegistratieType.HUWELIJK) {
+            IntakeMarriageTypeDto huwelijkstype = marriageIntakeService.findAllMarriageTypes().stream()
+                    .filter(type -> type.soort() == CeremonieSoort.KLEIN)
+                    .findFirst()
+                    .orElseThrow();
+            marriageIntakeService.updateIntake(dossierId, new ChangeIntakeDto(registratieType,
+                    huwelijkstype.id(), huwelijkstype.locatieId()));
+        }
         for (int i = 0; i < emailadressen.length; i++) {
             zetEmailadres(dossierId, i + 1, emailadressen[i]);
         }

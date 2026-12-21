@@ -79,9 +79,10 @@ class DossierMailServiceImpl implements DossierMailService {
 
     private static final DateTimeFormatter DATUM_FORMAT =
             DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.forLanguageTag("nl-NL"));
-    private static final DateTimeFormatter TIJD_FORMAT = DateTimeFormatter.ofPattern("HH:mm");
+    private static final DateTimeFormatter TIJD_FORMAT = DateTimeFormatter.ofPattern("HH.mm");
 
     private static final String BEVESTIGING_TEMPLATE = "bevestiging-indiening.html";
+    private static final String BEVESTIGING_GROOT_TEMPLATE = "bevestiging-indiening-groot.html";
     private static final int MAX_FOUTMELDING_LENGTE = 1000;
     private static final int MAX_BIJLAGEN = 10;
     private static final int MAX_INHOUD_LENGTE = 100_000;
@@ -100,6 +101,7 @@ class DossierMailServiceImpl implements DossierMailService {
     private final Clock clock;
     private final TransactionTemplate transactionTemplate;
     private final MailTemplate bevestigingTemplate = MailTemplate.laad(BEVESTIGING_TEMPLATE);
+    private final MailTemplate bevestigingGrootTemplate = MailTemplate.laad(BEVESTIGING_GROOT_TEMPLATE);
 
     DossierMailServiceImpl(DossierMailRepository dossierMailRepository,
                            DossierRepository dossierRepository,
@@ -235,7 +237,9 @@ class DossierMailServiceImpl implements DossierMailService {
         String html = "";
         String fout = null;
         try {
-            html = bevestigingTemplate.render(bevestigingWaarden(samenvatting, partners, getuigen));
+            MailTemplate template = dossier.getCeremonieSoort() == CeremonieSoort.GROOT
+                    ? bevestigingGrootTemplate : bevestigingTemplate;
+            html = template.render(bevestigingWaarden(samenvatting, partners, getuigen));
             onderwerp = titel(html);
         } catch (RuntimeException e) {
             LOG.error("Opstellen van de bevestigingsmail voor dossier {} is mislukt", dossierId, e);
@@ -473,10 +477,13 @@ class DossierMailServiceImpl implements DossierMailService {
                         aanhef -> aanhef.isBlank() ? "aanvrager" : aanhef)));
         waarden.put("registratieType", dossier.registratieType().getLabel());
         waarden.put("registratieTypeTekst", dossier.registratieType() == RegistratieType.HUWELIJK
-                ? "trouwen" : "een partnerschapsregistratie aan");
+                ? "trouwen" : "een geregistreerd partnerschap aan");
+        waarden.put("registratieTypeOnderwerp", dossier.registratieType() == RegistratieType.HUWELIJK
+                ? "huwelijk" : "geregistreerd partnerschap");
         waarden.put("huwelijkstype", dossier.huwelijkstypeTitel());
         waarden.put("taal", dossier.taal() != null ? dossier.taal().getLabel() : null);
         waarden.put("aantalBezoekers", dossier.aantalBezoekers() != null ? String.valueOf(dossier.aantalBezoekers()) : null);
+        waarden.put("ceremoniePrijs", dossier.prijs() != null ? bedragMetNul(dossier.prijs()) : null);
         waarden.put("locatiePrijs", euro(dossier.locatiePrijs()));
         waarden.put("datum", dossier.datumTijdHuwelijk() != null ? dossier.datumTijdHuwelijk().format(DATUM_FORMAT) : null);
         waarden.put("tijd", dossier.datumTijdHuwelijk() != null ? dossier.datumTijdHuwelijk().format(TIJD_FORMAT) : null);
@@ -505,6 +512,10 @@ class DossierMailServiceImpl implements DossierMailService {
      */
     private static String euro(Bedrag bedrag) {
         return bedrag != null && bedrag.isPositive() ? "€ " + bedrag.format() : null;
+    }
+
+    private static String bedragMetNul(Bedrag bedrag) {
+        return bedrag.isPositive() ? "€ " + bedrag.format() : bedrag.format();
     }
 
     /** De niet-lege delen van een naam, gescheiden door een spatie. */
