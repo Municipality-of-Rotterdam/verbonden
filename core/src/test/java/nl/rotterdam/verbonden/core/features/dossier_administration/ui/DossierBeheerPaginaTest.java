@@ -113,7 +113,7 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
                 // Het slottarief is wat het paar betaalt; de prijs van het huwelijkstype is alleen een vanaf-prijs
                 .contains("Kosten trouwlocatie")
                 .doesNotContain("Prijs ceremonie");
-        assertThat(dossierInzageRepository.findByDossierUuidAndActie(dossierId, InzageActie.DOSSIER_BEKEKEN))
+        assertThat(dossierInzageRepository.findMedewerkers(dossierId, InzageActie.DOSSIER_BEKEKEN))
                 .isNotEmpty();
 
         tester.startPage(DossierDetailPage.class,
@@ -214,7 +214,7 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         UUID dossierId = maakDossierMetPartnerZonderBsn();
         tester.startPage(DossierDetailPage.class, DossierBeheerBasePage.parametersVoor(dossierId));
         tester.assertContains("href=\"./" + dossierId + "/json\"");
-        int inzagesVoor = dossierInzageRepository.findByDossierUuidAndActie(dossierId, InzageActie.DOSSIER_BEKEKEN).size();
+        int inzagesVoor = dossierInzageRepository.findMedewerkers(dossierId, InzageActie.DOSSIER_BEKEKEN).size();
 
         tester.executeUrl("beheer/dossiers/" + dossierId + "/json");
 
@@ -226,7 +226,7 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
                 .contains("\"buitenlandsPersoonsnummer\" : \"123-45-6789\"")
                 .contains("\"achternaam\" : \"Smith\"")
                 .contains("\"ceremonieSoort\" : \"KLEIN\"");
-        assertThat(dossierInzageRepository.findByDossierUuidAndActie(dossierId, InzageActie.DOSSIER_BEKEKEN))
+        assertThat(dossierInzageRepository.findMedewerkers(dossierId, InzageActie.DOSSIER_BEKEKEN))
                 .hasSize(inzagesVoor + 1);
     }
 
@@ -265,7 +265,7 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         UUID concept = maakDossierMetPartnerZonderBsn();
         UUID ingediend = testData.maakCompleetDossier();
         marriageIntakeService.dienIn(ingediend);
-        int inzagesVoor = dossierInzageRepository.findByDossierUuidAndActie(concept, InzageActie.DOSSIER_BEKEKEN).size();
+        int inzagesVoor = dossierInzageRepository.findMedewerkers(concept, InzageActie.DOSSIER_BEKEKEN).size();
 
         tester.executeUrl("beheer/dossiers/json");
 
@@ -291,7 +291,7 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
         assertThat(tester.getLastResponseAsString())
                 .contains("\"aangemaaktOp\" : \"", "\"ingediendOp\" : null", "\"status\" : \"INGEDIEND\"")
                 .doesNotContain("Smith", "999990007");
-        assertThat(dossierInzageRepository.findByDossierUuidAndActie(concept, InzageActie.DOSSIER_BEKEKEN))
+        assertThat(dossierInzageRepository.findMedewerkers(concept, InzageActie.DOSSIER_BEKEKEN))
                 .hasSize(inzagesVoor);
     }
 

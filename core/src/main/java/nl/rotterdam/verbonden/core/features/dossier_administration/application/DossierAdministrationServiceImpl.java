@@ -673,10 +673,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
     }
 
     private List<DetailGetuigeDto> getuigen(HuwelijksDossierEntity dossier) {
-        return getuigenRepository.findByDossier_IdOrderByVolgnummer(dossier.getId()).stream()
-                .map(g -> new DetailGetuigeDto(g.getVolgnummer(), g.getNaam(), g.getVoornamen(), g.getAchternaam(),
-                        g.getGeboortedatum(), g.getPostcode(), g.getWoonplaats(), g.getLand(), g.getBsn()))
-                .toList();
+        return dossierAdministrationRepository.findGetuigen(dossier.getId());
     }
 
     @Override
@@ -831,18 +828,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
     @Transactional(readOnly = true)
     public List<ListDossierMailDto> findMails(UUID dossierId) {
         getDossier(dossierId);
-        return dossierMailRepository.findByDossier_UuidOrderByAangemaaktOpDescIdDesc(dossierId).stream()
-                .map(mail -> new ListDossierMailDto(
-                        mail.getId(),
-                        mail.getType(),
-                        mail.getOnderwerp(),
-                        mail.getOntvanger(),
-                        mail.getStatus(),
-                        mail.getAangemaaktOp(),
-                        mail.getPogingen().size(),
-                        mail.getPogingen().isEmpty() ? null : mail.getPogingen().getLast().getTijdstip(),
-                        mail.getVolgendePogingOp()))
-                .toList();
+        return dossierAdministrationRepository.findMails(dossierId);
     }
 
     @Override

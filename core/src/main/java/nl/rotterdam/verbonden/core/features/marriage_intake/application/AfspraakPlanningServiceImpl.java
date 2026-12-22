@@ -2,19 +2,20 @@ package nl.rotterdam.verbonden.core.features.marriage_intake.application;
 
 import nl.rotterdam.verbonden.core.config.PlanningConfig;
 import nl.rotterdam.verbonden.core.domain.Bedrag;
-import nl.rotterdam.verbonden.core.features.location_administration.repository.BeschikbaarheidRepository;
 import nl.rotterdam.verbonden.core.features.location_administration.repository.LocatieRepository;
-import nl.rotterdam.verbonden.core.features.location_administration.repository.NietBeschikbareDagRepository;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BezetTijdslot;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BeschikbareLocatiePlanningDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.LocatieDatum;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.PlanningBeschikbaarheid;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.PlanningLocatie;
 import nl.rotterdam.verbonden.core.features.marriage_intake.repository.AfspraakRepository;
 import nl.rotterdam.verbonden.core.features.marriage_intake.repository.DossierRepository;
+import nl.rotterdam.verbonden.core.features.marriage_intake.repository.PlanningRepository;
 import nl.rotterdam.verbonden.core.features.marriage_type_administration.repository.MarriageTypeRepository;
 import nl.rotterdam.verbonden.core.persistence.AfspraakEntity;
 import nl.rotterdam.verbonden.core.persistence.HuwelijksDossierEntity;
-import nl.rotterdam.verbonden.core.persistence.LocatieBeschikbaarheidEntity;
 import nl.rotterdam.verbonden.core.persistence.MarriageTypeEntity;
 import nl.rotterdam.verbonden.core.persistence.TrouwlocatieEntity;
 import org.springframework.stereotype.Service;
@@ -48,8 +49,7 @@ class AfspraakPlanningServiceImpl implements AfspraakPlanningService {
     private static final LocalTime TOT_MIDDERNACHT = LocalTime.of(23, 59);
 
     private final DossierRepository dossierRepository;
-    private final BeschikbaarheidRepository beschikbaarheidRepository;
-    private final NietBeschikbareDagRepository nietBeschikbareDagRepository;
+    private final PlanningRepository planningRepository;
     private final LocatieRepository locatieRepository;
     private final MarriageTypeRepository marriageTypeRepository;
     private final AfspraakRepository afspraakRepository;
@@ -57,16 +57,14 @@ class AfspraakPlanningServiceImpl implements AfspraakPlanningService {
     private final Clock clock;
 
     AfspraakPlanningServiceImpl(DossierRepository dossierRepository,
-                                BeschikbaarheidRepository beschikbaarheidRepository,
-                                NietBeschikbareDagRepository nietBeschikbareDagRepository,
+                                PlanningRepository planningRepository,
                                 LocatieRepository locatieRepository,
                                 MarriageTypeRepository marriageTypeRepository,
                                 AfspraakRepository afspraakRepository,
                                 PlanningConfig planningConfig,
                                 Clock clock) {
         this.dossierRepository = dossierRepository;
-        this.beschikbaarheidRepository = beschikbaarheidRepository;
-        this.nietBeschikbareDagRepository = nietBeschikbareDagRepository;
+        this.planningRepository = planningRepository;
         this.locatieRepository = locatieRepository;
         this.marriageTypeRepository = marriageTypeRepository;
         this.afspraakRepository = afspraakRepository;
@@ -128,16 +126,16 @@ class AfspraakPlanningServiceImpl implements AfspraakPlanningService {
         Set<Long> locatieIds = new HashSet<>();
         Map<Long, Bedrag> prijzen = new HashMap<>();
 
-        for (TrouwlocatieEntity locatie : planning.locaties()) {
+        for (PlanningLocatie locatie : planning.locaties()) {
             if (afspraak == null) {
                 // Zonder gekozen tijdslot is de vrije locatie altijd te kiezen; een zaal alleen als die tijden heeft
-                if (locatie.isVrijeLocatie() || planning.beschikbaarhedenPerLocatie().containsKey(locatie.getId())) {
-                    locatieIds.add(locatie.getId());
+                if (locatie.vrijeLocatie() || planning.beschikbaarhedenPerLocatie().containsKey(locatie.id())) {
+                    locatieIds.add(locatie.id());
                 }
             } else if (planning.isVrij(locatie, afspraak.getDatum(), afspraak.getStartTijd())) {
-                locatieIds.add(locatie.getId());
+                locatieIds.add(locatie.id());
                 planning.beschikbaarheidOp(locatie, afspraak.getDatum(), afspraak.getStartTijd())
-                        .ifPresent(beschikbaarheid -> prijzen.put(locatie.getId(),
+                        .ifPresent(beschikbaarheid -> prijzen.put(locatie.id(),
                                 berekenLocatiePrijs(planning, locatie, afspraak.getDatum(), beschikbaarheid)));
             }
         }
@@ -157,16 +155,18 @@ class AfspraakPlanningServiceImpl implements AfspraakPlanningService {
 
             LocalDate datum = afspraak.getDatum();
             LocalTime tijd = afspraak.getStartTijd();
-            Planning planning = laadPlanning(List.of(locatie), dossier.getCeremonieSoort(), datum, datum, dossier);
-            if (!planning.isVrij(locatie, datum, tijd)) {
+            PlanningLocatie planningLocatie = alsPlanningLocatie(locatie);
+            Planning planning = laadPlanning(List.of(planningLocatie), dossier.getCeremonieSoort(), datum, datum,
+                    dossier);
+            if (!planning.isVrij(planningLocatie, datum, tijd)) {
                 throw new IllegalStateException("De gekozen locatie is niet beschikbaar op het gekozen tijdstip");
             }
 
-            LocatieBeschikbaarheidEntity beschikbaarheid = planning.beschikbaarheidOp(locatie, datum, tijd)
+            PlanningBeschikbaarheid beschikbaarheid = planning.beschikbaarheidOp(planningLocatie, datum, tijd)
                     .orElseThrow();
             afspraak.setLocatie(locatie);
-            afspraak.setEindTijd(tijd.plusMinutes(beschikbaarheid.getDuurInMinuten()));
-            afspraak.setLocatiePrijs(berekenLocatiePrijs(planning, locatie, datum, beschikbaarheid));
+            afspraak.setEindTijd(tijd.plusMinutes(beschikbaarheid.duurInMinuten()));
+            afspraak.setLocatiePrijs(berekenLocatiePrijs(planning, planningLocatie, datum, beschikbaarheid));
         });
     }
 
@@ -208,22 +208,22 @@ class AfspraakPlanningServiceImpl implements AfspraakPlanningService {
         Planning planning = laadPlanning(teKiezenLocaties(dossier), dossier.getCeremonieSoort(), datum, datum, dossier);
 
         // Een zaal gaat voor: de vrije locatie alleen als het paar die koos of als geen zaal vrij is
-        List<TrouwlocatieEntity> zalenEerst = planning.locaties().stream()
-                .sorted(Comparator.comparing(TrouwlocatieEntity::isVrijeLocatie))
+        List<PlanningLocatie> zalenEerst = planning.locaties().stream()
+                .sorted(Comparator.comparing(PlanningLocatie::vrijeLocatie))
                 .toList();
-        for (TrouwlocatieEntity locatie : zalenEerst) {
+        for (PlanningLocatie locatie : zalenEerst) {
             if (!planning.isVrij(locatie, datum, startTijd)) {
                 continue;
             }
-            LocatieBeschikbaarheidEntity beschikbaarheid = planning.beschikbaarheidOp(locatie, datum, startTijd)
+            PlanningBeschikbaarheid beschikbaarheid = planning.beschikbaarheidOp(locatie, datum, startTijd)
                     .orElseThrow();
             afspraakRepository.deleteByDossier_Id(dossier.getId());
 
             AfspraakEntity afspraak = new AfspraakEntity(dossier);
-            afspraak.setLocatie(locatie);
+            afspraak.setLocatie(locatieRepository.getReferenceById(locatie.id()));
             afspraak.setDatum(datum);
             afspraak.setStartTijd(startTijd);
-            afspraak.setEindTijd(startTijd.plusMinutes(beschikbaarheid.getDuurInMinuten()));
+            afspraak.setEindTijd(startTijd.plusMinutes(beschikbaarheid.duurInMinuten()));
             afspraak.setLocatiePrijs(berekenLocatiePrijs(planning, locatie, datum, beschikbaarheid));
             afspraakRepository.save(afspraak);
             return;
@@ -264,25 +264,31 @@ class AfspraakPlanningServiceImpl implements AfspraakPlanningService {
      * De locaties waar een ceremonie van dit huwelijkstype kan plaatsvinden. Bij een grote ceremonie hoort de vrije
      * locatie daar altijd bij, ook als het huwelijkstype aan één vaste locatie is gekoppeld.
      */
-    private List<TrouwlocatieEntity> alleLocaties(MarriageTypeEntity type) {
-        List<TrouwlocatieEntity> locaties = type.getLocation() != null
-                ? List.of(type.getLocation().getLocatie())
-                : locatieRepository.findAll();
-        if (type.getSoort() != CeremonieSoort.GROOT || locaties.stream().anyMatch(TrouwlocatieEntity::isVrijeLocatie)) {
+    private List<PlanningLocatie> alleLocaties(MarriageTypeEntity type) {
+        List<PlanningLocatie> locaties = type.getLocation() != null
+                ? List.of(alsPlanningLocatie(type.getLocation().getLocatie()))
+                : planningRepository.findLocaties();
+        if (type.getSoort() != CeremonieSoort.GROOT || locaties.stream().anyMatch(PlanningLocatie::vrijeLocatie)) {
             return locaties;
         }
-        List<TrouwlocatieEntity> metVrijeLocatie = new ArrayList<>(locaties);
-        locatieRepository.findFirstByVrijeLocatieTrue().ifPresent(metVrijeLocatie::add);
+        List<PlanningLocatie> metVrijeLocatie = new ArrayList<>(locaties);
+        locatieRepository.findFirstByVrijeLocatieTrue()
+                .map(AfspraakPlanningServiceImpl::alsPlanningLocatie)
+                .ifPresent(metVrijeLocatie::add);
         return metVrijeLocatie;
+    }
+
+    private static PlanningLocatie alsPlanningLocatie(TrouwlocatieEntity locatie) {
+        return new PlanningLocatie(locatie.getId(), locatie.isVrijeLocatie());
     }
 
     /**
      * De locaties waaruit het tijdslot van dit dossier komt: de gekozen locatie bij een grote ceremonie, anders alle
      * locaties van de ceremoniesoort.
      */
-    private List<TrouwlocatieEntity> teKiezenLocaties(HuwelijksDossierEntity dossier) {
+    private List<PlanningLocatie> teKiezenLocaties(HuwelijksDossierEntity dossier) {
         if (dossier.getCeremonieSoort() == CeremonieSoort.GROOT && dossier.getLocatie() != null) {
-            return List.of(dossier.getLocatie());
+            return List.of(alsPlanningLocatie(dossier.getLocatie()));
         }
         return alleLocaties(dossier.getHuwelijkstype());
     }
@@ -292,20 +298,18 @@ class AfspraakPlanningServiceImpl implements AfspraakPlanningService {
      * met {@code tot} te bepalen, in plaats van een paar queries per dag. De afspraak van {@code eigenDossier}
      * (indien niet {@code null}) telt niet als bezet: dat dossier mag zijn eigen tijdslot opnieuw kiezen.
      */
-    private Planning laadPlanning(List<TrouwlocatieEntity> locaties, CeremonieSoort ceremonieSoort,
+    private Planning laadPlanning(List<PlanningLocatie> locaties, CeremonieSoort ceremonieSoort,
                                   LocalDate van, LocalDate tot, HuwelijksDossierEntity eigenDossier) {
         if (locaties.isEmpty()) {
             return new Planning(locaties, Map.of(), Set.of(), Map.of());
         }
-        List<Long> locatieIds = locaties.stream().map(TrouwlocatieEntity::getId).toList();
+        List<Long> locatieIds = locaties.stream().map(PlanningLocatie::id).toList();
 
-        Map<Long, List<LocatieBeschikbaarheidEntity>> beschikbaarhedenPerLocatie = beschikbaarheidRepository
-                .findGeldigTussen(locatieIds, ceremonieSoort, van, tot).stream()
-                .collect(groupingBy(b -> b.getLocatie().getId(), toUnmodifiableList()));
-        Set<LocatieDatum> nietBeschikbaar = nietBeschikbareDagRepository
-                .findByLocatie_IdInAndDatumBetween(locatieIds, van, tot).stream()
-                .map(d -> new LocatieDatum(d.getLocatie().getId(), d.getDatum()))
-                .collect(toUnmodifiableSet());
+        Map<Long, List<PlanningBeschikbaarheid>> beschikbaarhedenPerLocatie = planningRepository
+                .findBeschikbaarheden(locatieIds, ceremonieSoort, van, tot).stream()
+                .collect(groupingBy(PlanningBeschikbaarheid::locatieId, toUnmodifiableList()));
+        Set<LocatieDatum> nietBeschikbaar = Set.copyOf(
+                planningRepository.findNietBeschikbareDagen(locatieIds, van, tot));
         // De afspraak van een geannuleerd dossier blijft bewaard, maar houdt het tijdslot niet bezet
         Map<LocatieDatum, Set<LocalTime>> bezet = afspraakRepository
                 .findBezetteTijdsloten(locatieIds, van, tot, DossierStatus.ACTIEVE_STATUSSEN).stream()
@@ -320,42 +324,39 @@ class AfspraakPlanningServiceImpl implements AfspraakPlanningService {
      * De locatieprijs van het tijdslot. Een vrije locatie kost op zondag en op een feestdag het hoogste tarief van die
      * dag.
      */
-    private static Bedrag berekenLocatiePrijs(Planning planning, TrouwlocatieEntity locatie, LocalDate datum,
-                                               LocatieBeschikbaarheidEntity beschikbaarheid) {
-        if (!locatie.isVrijeLocatie()) {
-            return beschikbaarheid.getPrijs();
+    private static Bedrag berekenLocatiePrijs(Planning planning, PlanningLocatie locatie, LocalDate datum,
+                                               PlanningBeschikbaarheid beschikbaarheid) {
+        if (!locatie.vrijeLocatie()) {
+            return beschikbaarheid.prijs();
         }
-        List<Bedrag> dagTarieven = planning.beschikbaarheden(locatie.getId(), datum).stream()
-                .map(LocatieBeschikbaarheidEntity::getPrijs)
+        List<Bedrag> dagTarieven = planning.beschikbaarheden(locatie.id(), datum).stream()
+                .map(PlanningBeschikbaarheid::prijs)
                 .toList();
-        return VrijeLocatieTarief.bepaal(datum, beschikbaarheid.getPrijs(), dagTarieven);
+        return VrijeLocatieTarief.bepaal(datum, beschikbaarheid.prijs(), dagTarieven);
     }
 
-    private static List<LocalTime> genereerSlots(LocatieBeschikbaarheidEntity beschikbaarheid) {
+    private static List<LocalTime> genereerSlots(PlanningBeschikbaarheid beschikbaarheid) {
         List<LocalTime> slots = new ArrayList<>();
-        int startMinuten = beschikbaarheid.getStartTijd().getHour() * 60
-                + beschikbaarheid.getStartTijd().getMinute();
-        int eindMinuten = beschikbaarheid.getEindTijd().getHour() * 60
-                + beschikbaarheid.getEindTijd().getMinute();
-        int duur = beschikbaarheid.getDuurInMinuten();
+        int startMinuten = beschikbaarheid.startTijd().getHour() * 60
+                + beschikbaarheid.startTijd().getMinute();
+        int eindMinuten = beschikbaarheid.eindTijd().getHour() * 60
+                + beschikbaarheid.eindTijd().getMinute();
+        int duur = beschikbaarheid.duurInMinuten();
         for (int current = startMinuten;
              current + duur <= eindMinuten
-                     || (beschikbaarheid.getEindTijd().equals(TOT_MIDDERNACHT) && current + duur == 24 * 60);
+                     || (beschikbaarheid.eindTijd().equals(TOT_MIDDERNACHT) && current + duur == 24 * 60);
              current += duur) {
             slots.add(LocalTime.of((current / 60) % 24, current % 60));
         }
         return slots;
     }
 
-    private record LocatieDatum(long locatieId, LocalDate datum) {
-    }
-
     /**
      * Beschikbaarheden, niet-beschikbare dagen en bezette tijden van een aantal locaties in een periode, zoals
      * geladen door {@link #laadPlanning}.
      */
-    private record Planning(List<TrouwlocatieEntity> locaties,
-                            Map<Long, List<LocatieBeschikbaarheidEntity>> beschikbaarhedenPerLocatie,
+    private record Planning(List<PlanningLocatie> locaties,
+                            Map<Long, List<PlanningBeschikbaarheid>> beschikbaarhedenPerLocatie,
                             Set<LocatieDatum> nietBeschikbaar,
                             Map<LocatieDatum, Set<LocalTime>> bezet) {
 
@@ -367,14 +368,14 @@ class AfspraakPlanningServiceImpl implements AfspraakPlanningService {
         }
 
         /** De beschikbaarheden die op {@code datum} voor de locatie gelden, leeg op een niet-beschikbare dag. */
-        List<LocatieBeschikbaarheidEntity> beschikbaarheden(long locatieId, LocalDate datum) {
+        List<PlanningBeschikbaarheid> beschikbaarheden(long locatieId, LocalDate datum) {
             if (nietBeschikbaar.contains(new LocatieDatum(locatieId, datum))) {
                 return List.of();
             }
             return beschikbaarhedenPerLocatie.getOrDefault(locatieId, List.of()).stream()
-                    .filter(b -> b.getDagVanDeWeek() == datum.getDayOfWeek()
-                            && !b.getIngangsdatum().isAfter(datum)
-                            && !b.getEinddatum().isBefore(datum))
+                    .filter(b -> b.dagVanDeWeek() == datum.getDayOfWeek()
+                            && !b.ingangsdatum().isAfter(datum)
+                            && !b.einddatum().isBefore(datum))
                     .toList();
         }
 
@@ -382,14 +383,14 @@ class AfspraakPlanningServiceImpl implements AfspraakPlanningService {
          * De beschikbaarheid waarin een ceremonie om {@code tijd} kan beginnen. Bij een zaal moet {@code tijd} een
          * tijdslot zijn; bij de vrije locatie mag elke tijd binnen een tijdvak, want het paar kiest zelf de locatie.
          */
-        Optional<LocatieBeschikbaarheidEntity> beschikbaarheidOp(TrouwlocatieEntity locatie, LocalDate datum,
-                                                                 LocalTime tijd) {
-            return beschikbaarheden(locatie.getId(), datum).stream()
-                    .filter(b -> locatie.isVrijeLocatie() ? valtBinnen(b, tijd) : genereerSlots(b).contains(tijd))
+        Optional<PlanningBeschikbaarheid> beschikbaarheidOp(PlanningLocatie locatie, LocalDate datum,
+                                                            LocalTime tijd) {
+            return beschikbaarheden(locatie.id(), datum).stream()
+                    .filter(b -> locatie.vrijeLocatie() ? valtBinnen(b, tijd) : genereerSlots(b).contains(tijd))
                     .findFirst();
         }
 
-        boolean isVrij(TrouwlocatieEntity locatie, LocalDate datum, LocalTime tijd) {
+        boolean isVrij(PlanningLocatie locatie, LocalDate datum, LocalTime tijd) {
             return !bezetteTijden(locatie, datum).contains(tijd)
                     && beschikbaarheidOp(locatie, datum, tijd).isPresent();
         }
@@ -398,25 +399,25 @@ class AfspraakPlanningServiceImpl implements AfspraakPlanningService {
          * De tijden waarop de locatie al geboekt is. De vrije locatie is nooit bezet: elk paar trouwt op een eigen
          * locatie, en de gemeente beoordeelt of er een trouwambtenaar beschikbaar is.
          */
-        Set<LocalTime> bezetteTijden(TrouwlocatieEntity locatie, LocalDate datum) {
-            if (locatie.isVrijeLocatie()) {
+        Set<LocalTime> bezetteTijden(PlanningLocatie locatie, LocalDate datum) {
+            if (locatie.vrijeLocatie()) {
                 return Set.of();
             }
-            return bezet.getOrDefault(new LocatieDatum(locatie.getId(), datum), Set.of());
+            return bezet.getOrDefault(new LocatieDatum(locatie.id(), datum), Set.of());
         }
 
-        private static boolean valtBinnen(LocatieBeschikbaarheidEntity beschikbaarheid, LocalTime tijd) {
-            return !tijd.isBefore(beschikbaarheid.getStartTijd())
-                    && (tijd.isBefore(beschikbaarheid.getEindTijd())
-                    || beschikbaarheid.getEindTijd().equals(TOT_MIDDERNACHT));
+        private static boolean valtBinnen(PlanningBeschikbaarheid beschikbaarheid, LocalTime tijd) {
+            return !tijd.isBefore(beschikbaarheid.startTijd())
+                    && (tijd.isBefore(beschikbaarheid.eindTijd())
+                    || beschikbaarheid.eindTijd().equals(TOT_MIDDERNACHT));
         }
 
         /** De vrije starttijden op {@code datum}, over alle locaties samen. */
         Set<LocalTime> vrijeTijden(LocalDate datum) {
             Set<LocalTime> vrij = new TreeSet<>();
-            for (TrouwlocatieEntity locatie : locaties) {
+            for (PlanningLocatie locatie : locaties) {
                 Set<LocalTime> bezetOpDatum = bezetteTijden(locatie, datum);
-                for (LocatieBeschikbaarheidEntity b : beschikbaarheden(locatie.getId(), datum)) {
+                for (PlanningBeschikbaarheid b : beschikbaarheden(locatie.id(), datum)) {
                     for (LocalTime slot : genereerSlots(b)) {
                         if (!bezetOpDatum.contains(slot)) {
                             vrij.add(slot);
