@@ -149,6 +149,20 @@ class ControlerenPageTest extends BaseWicketTest {
 
     @Test
     @WithMockUser(username = "999990020")
+    void samenvattingEnSidebarSchrijvenKoppenMetAlleenEenHoofdletterAanHetBegin() {
+        UUID dossierId = testData.maakCompleetDossier();
+        tester.startPage(ControlerenPage.class, makeDossierPageParameters(dossierId));
+
+        assertThat(tester.getLastResponseAsString())
+                .contains("Soort ceremonie")
+                .contains("Datum en tijd")
+                .doesNotContain("soort Ceremonie")
+                .doesNotContain("Soort Ceremonie")
+                .doesNotContain("Datum en Tijd");
+    }
+
+    @Test
+    @WithMockUser(username = "999990020")
     void totaalStaatInDeSamenvattingEnBevestigenDaarbuiten() {
         UUID dossierId = testData.maakCompleetDossier();
         marriageIntakeService.slaExtrasOp(dossierId, new SaveExtrasDto(false, false, null, true));
