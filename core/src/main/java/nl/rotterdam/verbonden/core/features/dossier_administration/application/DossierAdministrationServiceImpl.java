@@ -2,6 +2,7 @@ package nl.rotterdam.verbonden.core.features.dossier_administration.application;
 
 import nl.rotterdam.verbonden.core.features.betaling_administration.application.BetalingAdministrationService;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierOverzichtDto;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.AfspraakInVerledenException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.BetaalmutatieNietMogelijkException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateBetaalmutatieDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListBetaalmutatieDto;
@@ -46,6 +47,7 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.domain.AanmaakKanaal
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierNietWijzigbaarException;
 import nl.rotterdam.verbonden.core.domain.Bedrag;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BetaalSaldo;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierSamenvattingDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SidebarExtraItemDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
@@ -86,6 +88,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -198,6 +201,8 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
 
         registreerInzage(dossierId, InzageActie.DOSSIER_BEKEKEN);
 
+        BetaalSaldo saldo = dossier.saldo(samenvatting);
+        List<ListBetaalmutatieDto> betaalmutaties = betaalmutaties(dossier, saldo);
         return new DossierDetailDto(
                 dossierId,
                 dossier.getDossiernummer(),
@@ -224,36 +229,45 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
                 samenvatting.ontbrekendeOnderdelen(),
                 dossierBestandRepository.findOverzichtByDossierId(dossier.getId()),
                 betalingAdministrationService.findByDossierId(dossierId),
-                betaalmutaties(dossier),
-                teVeelBetaald(dossier, samenvatting));
+                betaalmutaties,
+                handmatig(betaalmutaties),
+                teVeelBetaald(dossier, saldo).orElse(null));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Bedrag> findTeVeelBetaald(UUID dossierId) {
+        HuwelijksDossierEntity dossier = getDossier(dossierId);
+        return teVeelBetaald(dossier, saldo(dossier));
     }
 
     /**
-     * Wat er meer betaald of te betalen is dan het dossier kost. Het dossier kost de totaalprijs plus de handmatige
-     * betaalmutaties; automatische mutaties (prijswijziging) zitten al in de totaalprijs.
+     * Hoeveel het paar te veel heeft betaald, na verrekening met de open betaalmutaties; zie {@link BetaalSaldo}.
+     * Leeg zonder afspraak: dan staat de prijs nog niet vast.
      */
-    private static Bedrag teVeelBetaald(HuwelijksDossierEntity dossier, DossierSamenvattingDto samenvatting) {
-        if (!dossier.getStatus().isBetaalmutatieMogelijk()) {
-            return null;
-        }
-        Bedrag teVeel = gedekt(dossier).minus(totaal(samenvatting));
-        return teVeel.isPositive() ? teVeel : null;
+    private static Optional<Bedrag> teVeelBetaald(HuwelijksDossierEntity dossier, BetaalSaldo saldo) {
+        return dossier.getStatus().isBetaalmutatieMogelijk() ? saldo.teVeelBetaald() : Optional.empty();
     }
 
-    private static List<ListBetaalmutatieDto> betaalmutaties(HuwelijksDossierEntity dossier) {
+    private BetaalSaldo saldo(HuwelijksDossierEntity dossier) {
+        return dossier.saldo(marriageIntakeService.findByDossierId(dossier.getUuid()));
+    }
+
+    private static List<ListBetaalmutatieDto> betaalmutaties(HuwelijksDossierEntity dossier, BetaalSaldo saldo) {
         return dossier.getBetaalmutaties().stream()
                 .map(mutatie -> {
-                    List<BetalingEntity> betalingen = dossier.getBetalingen().stream()
+                    boolean betalingGestart = dossier.getBetalingen().stream()
                             // Op id: getBetaalmutatie() kan een Hibernate-proxy zijn
-                            .filter(betaling -> betaling.getBetaalmutatie() != null
-                                    && betaling.getBetaalmutatie().getId().equals(mutatie.getId()))
-                            .toList();
+                            .anyMatch(betaling -> betaling.getBetaalmutatie() != null
+                                    && betaling.getBetaalmutatie().getId().equals(mutatie.getId()));
                     return new ListBetaalmutatieDto(
                             mutatie.getId(),
                             mutatie.getOmschrijving(),
                             mutatie.getBedrag(),
-                            betalingen.stream().anyMatch(betaling -> betaling.getStatus() == BetalingStatus.GELUKT),
-                            betalingen.isEmpty(),
+                            dossier.isBetaald(mutatie),
+                            saldo.verrekend(mutatie.getId()),
+                            saldo.teBetalen(mutatie.getId()),
+                            !betalingGestart,
                             mutatie.isPrijswijziging(),
                             mutatie.getAangemaaktDoor(),
                             mutatie.getAangemaaktOp());
@@ -263,6 +277,14 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
 
     private static Bedrag som(List<ListBetaalmutatieDto> mutaties) {
         return mutaties.stream().map(ListBetaalmutatieDto::bedrag).reduce(Bedrag.ZERO, Bedrag::plus);
+    }
+
+    /**
+     * De handmatige betaalmutaties samen, betaald of niet: die komen bovenop de totaalprijs. Automatische mutaties
+     * (prijswijziging) zitten al in de totaalprijs en tellen hier niet mee.
+     */
+    private static Bedrag handmatig(List<ListBetaalmutatieDto> mutaties) {
+        return som(mutaties.stream().filter(mutatie -> !mutatie.prijswijziging()).toList());
     }
 
     @Override
@@ -356,7 +378,13 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
             throw new BaliebetalingNietMogelijkException(
                     "Er loopt nog een online betaling voor deze betaalmutatie waarvan de uitslag niet binnen is.");
         }
-        BetalingEntity betaling = dossier.registreerBaliebetaling(mutatie, mutatie.getBedrag(), medewerker(),
+        Bedrag teBetalen = saldo(dossier).teBetalen(betaalmutatieId);
+        if (!teBetalen.isPositive()) {
+            throw new BaliebetalingNietMogelijkException(
+                    "Deze betaalmutatie is verrekend met wat het paar te veel heeft betaald. Er hoeft niets betaald "
+                            + "te worden.");
+        }
+        BetalingEntity betaling = dossier.registreerBaliebetaling(mutatie, teBetalen, medewerker(),
                 betaalbewijs(dossier, dto), LocalDateTime.now(clock));
         dossierAdministrationRepository.flush();
         return betaling.getId();
@@ -568,40 +596,30 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
     @Override
     @Transactional(readOnly = true)
     public List<LocalTime> findBeschikbareTijden(UUID dossierId, LocalDate datum) {
+        if (datum.isBefore(LocalDate.now(clock))) {
+            return List.of();
+        }
         return afspraakPlanningService.findBeschikbareTijden(dossierId, datum);
     }
 
     @Override
     @Transactional
     public void updateAfspraak(UUID dossierId, LocalDate datum, LocalTime startTijd) {
+        LocalDate vandaag = LocalDate.now(clock);
+        if (datum.isBefore(vandaag)) {
+            throw new AfspraakInVerledenException(datum, vandaag);
+        }
         HuwelijksDossierEntity dossier = getDossier(dossierId);
         DossierSamenvattingDto voor = samenvattingVoorMeerprijs(dossier);
+        // Vóór het boeken: vervalt de afspraak doordat de ceremonie wijzigt, dan telt het slottarief niet meer mee in
+        // het totaal, terwijl het paar het wel al betaald heeft. Dat overschot gaat van de meerprijs af.
+        Bedrag overschot = voor != null ? dossier.saldo(voor).overschot() : Bedrag.ZERO;
         afspraakPlanningService.boekAfspraak(dossierId, datum, startTijd);
         if (voor != null) {
             voegBetaalmutatieToe(dossier, totaal(marriageIntakeService.findByDossierId(dossierId))
-                            .minus(max(totaal(voor), gedekt(dossier))),
+                            .minus(totaal(voor).plus(overschot)),
                     "Afspraak verzet naar " + datum.format(DATUM) + " " + startTijd);
         }
-    }
-
-    /**
-     * Het bedrag dat al betaald is of als prijswijziging openstaat. Vervalt de afspraak doordat de ceremonie
-     * wijzigt, dan telt het slottarief niet meer mee in het totaal, terwijl het paar het wel al betaald heeft; bij
-     * een nieuwe afspraak is dit bedrag dan de ondergrens voor de meerprijs.
-     */
-    private static Bedrag gedekt(HuwelijksDossierEntity dossier) {
-        List<ListBetaalmutatieDto> mutaties = betaalmutaties(dossier);
-        Bedrag betaald = dossier.getBetalingen().stream()
-                .filter(betaling -> betaling.getStatus() == BetalingStatus.GELUKT)
-                .map(BetalingEntity::getBedrag)
-                .reduce(Bedrag.ZERO, Bedrag::plus);
-        Bedrag open = som(mutaties.stream().filter(mutatie -> !mutatie.betaald()).toList());
-        Bedrag handmatig = som(mutaties.stream().filter(mutatie -> !mutatie.prijswijziging()).toList());
-        return betaald.plus(open).minus(handmatig);
-    }
-
-    private static Bedrag max(Bedrag a, Bedrag b) {
-        return a.compareTo(b) >= 0 ? a : b;
     }
 
     @Override

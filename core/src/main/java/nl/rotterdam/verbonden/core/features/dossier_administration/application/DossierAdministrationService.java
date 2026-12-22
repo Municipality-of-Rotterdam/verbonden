@@ -2,6 +2,7 @@ package nl.rotterdam.verbonden.core.features.dossier_administration.application;
 
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.AanmaakKanaal;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierOverzichtDto;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.AfspraakInVerledenException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.BetaalmutatieNietMogelijkException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateBetaalmutatieDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.BaliebetalingNietMogelijkException;
@@ -17,6 +18,7 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.domain.Create
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierBestandDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ChangeGetuigeDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierDetailDto;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListBetaalmutatieDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierMailDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierMailVerzendingDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierNotitieDto;
@@ -27,11 +29,13 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.domain.Partne
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierNietWijzigbaarException;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.TrouwboekjeKeuzeDto;
+import nl.rotterdam.verbonden.core.domain.Bedrag;
 import org.springframework.data.domain.Pageable;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -62,6 +66,17 @@ public interface DossierAdministrationService {
     DossierDetailDto findDetail(UUID dossierId);
 
     /**
+     * Hoeveel het paar meer heeft betaald dan het dossier nu kost, na verrekening met de open betaalmutaties;
+     * hetzelfde bedrag als {@link DossierDetailDto#teVeelBetaald()}, maar zonder de inzage vast te leggen. Zo kan een
+     * beheerpagina na een wijziging zien of het paar daardoor te veel heeft betaald.
+     *
+     * @return leeg als er niet te veel betaald is, of als het dossier geen afspraak heeft: dan staat de prijs nog
+     *         niet vast
+     * @throws IllegalArgumentException wanneer het dossier niet bestaat
+     */
+    Optional<Bedrag> findTeVeelBetaald(UUID dossierId);
+
+    /**
      * Maakt een dossier aan voor twee partners die aan de balie of in een videogesprek aanwezig zijn. Beide
      * partners worden direct aan het dossier gekoppeld; de ingelogde medewerker wordt vastgelegd als degene
      * die hun identiteit heeft gecontroleerd. De partner(s) met BSN kunnen daarna zelf online verder.
@@ -85,14 +100,16 @@ public interface DossierAdministrationService {
     void keurVrijeTrouwlocatieGoed(UUID dossierId);
 
     /**
-     * De tijden waarop het huwelijk van dit dossier op {@code datum} nog kan plaatsvinden.
+     * De tijden waarop het huwelijk van dit dossier op {@code datum} nog kan plaatsvinden; leeg voor een datum vóór
+     * vandaag. Vandaag telt mee, ook de tijden die al voorbij zijn.
      */
     List<LocalTime> findBeschikbareTijden(UUID dossierId, LocalDate datum);
 
     /**
      * Verzet het huwelijk naar een vrij tijdslot. Wordt het daardoor duurder, dan komt het verschil in een
-     * betaalmutatie.
+     * betaalmutatie. Vandaag mag, ook een tijd die al voorbij is.
      *
+     * @throws AfspraakInVerledenException wanneer {@code datum} vóór vandaag ligt
      * @throws IllegalStateException wanneer het tijdslot niet (meer) vrij is
      */
     void updateAfspraak(UUID dossierId, LocalDate datum, LocalTime startTijd);
@@ -225,12 +242,14 @@ public interface DossierAdministrationService {
     long createBaliebetaling(UUID dossierId, CreateBaliebetalingDto dto);
 
     /**
-     * Legt vast dat het paar een betaalmutatie aan de balie heeft betaald. Het betaalbewijs komt bij de bestanden
-     * van het dossier.
+     * Legt vast dat het paar een betaalmutatie aan de balie heeft betaald: wat er na verrekening met te veel betaald
+     * nog van over was (zie {@link ListBetaalmutatieDto#teBetalen()}). Het betaalbewijs komt bij de bestanden van het
+     * dossier.
      *
      * @return het id van de betaling
      * @throws BaliebetalingNietMogelijkException wanneer het dossier geen betaalmutaties kent, de mutatie al
-     *                                            betaald is, of er nog een online betaling voor loopt
+     *                                            betaald of helemaal verrekend is, of er nog een online betaling
+     *                                            voor loopt
      * @throws BestandNietToegestaanException     wanneer het betaalbewijs geen pdf of afbeelding is, of te groot is
      */
     long createBaliebetaling(UUID dossierId, long betaalmutatieId, CreateBaliebetalingDto dto);

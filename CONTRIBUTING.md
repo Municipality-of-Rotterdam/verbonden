@@ -39,21 +39,19 @@ documentatie zijn zeer welkom.
 
 ### 1. Fork en clone de repository
 
+Fork de repository op GitHub en clone je fork:
+
 ```bash
-git clone https://github.com/Municipality-of-Rotterdam/verbonden.git
+git clone https://github.com/<jouw-account>/verbonden.git
 cd verbonden
 ```
 
 ### 2. Maak een nieuwe branch
 
-```bash
-git checkout -b feature/mijn-nieuwe-feature
-```
-
-Of voor bugfixes:
+Maak de branch vanaf `main` en geef hem een korte naam die zegt wat de wijziging doet:
 
 ```bash
-git checkout -b fix/issue-nummer-korte-beschrijving
+git checkout -b trouwlijst-sorteren-op-tijd
 ```
 
 ### 3. Zet de ontwikkelomgeving op
@@ -78,18 +76,18 @@ integratietests en meer. De mechanische regels bewaken tests die `./mvnw verify`
 ```
 
 De tests gebruiken een embedded PostgreSQL 15 database en vereisen geen
-draaiende Docker-container.
+draaiende Docker-container. Zie [README § Bouwen en testen](README.md#bouwen-en-testen).
 
 ### 6. Commit je wijzigingen
 
-We gebruiken [Conventional Commits](https://www.conventionalcommits.org/)
-voor onze commit messages:
+Schrijf de commit message als een korte Nederlandse zin in de gebiedende wijs die zegt wat de wijziging doet,
+bijvoorbeeld:
 
 ```
-<type>(<scope>): <beschrijving>
+Blokkeer in beheer een ceremoniedatum vóór vandaag
 ```
 
-Types: `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `chore`.
+Leg in de regels eronder uit waarom, als dat niet vanzelf spreekt.
 
 ### 7. Push naar je fork en open een Pull Request
 

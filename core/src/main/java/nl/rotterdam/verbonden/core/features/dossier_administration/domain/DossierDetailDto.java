@@ -22,12 +22,17 @@ import java.util.UUID;
  * @param aangemaaktDoor de medewerker die het dossier aanmaakte, of {@code null} bij {@link AanmaakKanaal#ONLINE}
  * @param extras         de gekozen extra's met hun prijs, voor de weergave
  * @param extraKeuzes    dezelfde keuzes, als uitgangspunt om ze te wijzigen
+ * @param totaalPrijs    wat de ceremonie, de locatie en de extra's nu kosten; automatische betaalmutaties
+ *                       (prijswijziging) zitten hier al in
  * @param ontbrekendeOnderdelen wat nog ingevuld moet worden voordat het dossier ingediend kan worden; leeg als het
  *                       dossier compleet is
  * @param betalingen     alle betaalpogingen, online en aan de balie, oudste eerst
  * @param betaalmutaties bedragen die na het indienen nog betaald moeten worden of zijn
- * @param teVeelBetaald  hoeveel er meer betaald of te betalen is dan het dossier nu kost, bijvoorbeeld na het
- *                       schrappen van een extra; {@code null} als dat niet zo is. Terugbetalen gaat buiten Verbonden om.
+ * @param handmatigeBetaalmutaties de som van de handmatige betaalmutaties, betaald of niet; die komen bovenop de
+ *                       totaalprijs. {@link Bedrag#ZERO} als er geen zijn.
+ * @param teVeelBetaald  hoeveel er meer betaald is dan het dossier nu kost, bijvoorbeeld na het schrappen van een
+ *                       extra, na verrekening met de open betaalmutaties; {@code null} als dat niet zo is, of als er
+ *                       geen afspraak is (dan staat de prijs nog niet vast). Terugbetalen gaat buiten Verbonden om.
  */
 public record DossierDetailDto(
         UUID dossierId,
@@ -56,8 +61,20 @@ public record DossierDetailDto(
         List<ListDossierBestandDto> bestanden,
         List<ListBetalingDto> betalingen,
         List<ListBetaalmutatieDto> betaalmutaties,
+        Bedrag handmatigeBetaalmutaties,
         Bedrag teVeelBetaald
 ) implements Serializable {
+
+    /**
+     * Wat het dossier in totaal kost: de totaalprijs plus de handmatige betaalmutaties. Dit is het bedrag waartegen
+     * {@link #teVeelBetaald()} wat er betaald is afzet; {@code null} zolang er geen totaalprijs is.
+     */
+    public Bedrag totaalMetBetaalmutaties() {
+        if (!handmatigeBetaalmutaties.isPositive()) {
+            return totaalPrijs;
+        }
+        return (totaalPrijs != null ? totaalPrijs : Bedrag.ZERO).plus(handmatigeBetaalmutaties);
+    }
 
     /** Of alles is ingevuld wat nodig is om het dossier in te dienen. */
     public boolean compleet() {

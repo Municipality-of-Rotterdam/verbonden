@@ -40,7 +40,8 @@ public class BaliebetalingCreatePage extends DossierBeheerBasePage {
         super(params);
         betaalmutatie = params.get(BETAALMUTATIE).isEmpty() ? null : betaalmutatie(params.get(BETAALMUTATIE).toLong(-1));
         String waarvoor = betaalmutatie == null ? "Aanvraag" : betaalmutatie.omschrijving();
-        Bedrag bedrag = betaalmutatie == null ? dossier.totaalPrijs() : betaalmutatie.bedrag();
+        // Bij een mutatie alleen wat er na verrekening met te veel betaald nog te betalen is
+        Bedrag bedrag = betaalmutatie == null ? dossier.totaalPrijs() : betaalmutatie.teBetalen();
         pageBody.add(
                 new Label("titel", "Betaling aan de balie vastleggen - dossier " + dossierId),
                 new BookmarkablePageLink<>("terugLink", DossierDetailPage.class, parametersVoor(dossierId, DossierTab.KOSTEN)),

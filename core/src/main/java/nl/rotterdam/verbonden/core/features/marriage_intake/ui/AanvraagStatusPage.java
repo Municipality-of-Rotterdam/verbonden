@@ -187,6 +187,9 @@ public class AanvraagStatusPage extends IntakeBasePage {
             item.add(
                     new Label("omschrijving", mutatie.omschrijving()),
                     new Label("bedrag", "€ " + mutatie.bedrag().format()),
+                    new Label("verrekend", new StringResourceModel("aanvraag.status.tebetalen.verrekend",
+                            AanvraagStatusPage.this).setParameters(euro(mutatie.verrekend())))
+                            .setVisible(mutatie.verrekend().isPositive()),
                     new Form<Void>("betalenForm").add(new BetalenButton("betalen", mutatie.betaalmutatieId()))
                             .setVisible(!mutatie.inBehandeling()),
                     new Label("inBehandeling", new ResourceModel("aanvraag.status.tebetalen.inbehandeling"))

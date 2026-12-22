@@ -1,50 +1,48 @@
 # Verbonden
 
-POC voor het digitaliseren van huwelijksaanvragen bij de Gemeente Rotterdam.
+Verbonden is een webapplicatie waarmee burgers hun voorgenomen huwelijk of geregistreerd partnerschap
+digitaal regelen, met een beheeromgeving voor de medewerkers van de gemeente.
 
 ## Features
 
-Deze codebase bestaat uit de volgende features:
-
-- Digitale aangifte voorgenomen huwelijk en geregistreerd partnerschap voor burgers
-- Beheer van Buitengewoon Ambtenaren van de Burgerlijke Stand (BABS)
-- Beheren van Gemeentelijke locaties
-- Beheren van dossiers
-- Online betalen bij het indienen, en van latere wijzigingen (betaalmutaties)
-
-Dit is een proof-of-concept: de functionaliteit is nog incompleet en wordt
-actief doorontwikkeld. Zie [publiccode.yml](publiccode.yml) voor de
-projectmetadata.
+- Digitale aangifte van een voorgenomen huwelijk of geregistreerd partnerschap door burgers (inloggen met DigiD)
+- Online betalen bij het indienen, en van latere wijzigingen (betaalmutaties); betalen aan de balie vastleggen
+- Beheer van dossiers: behandelstatussen, toewijzen aan een behandelaar, notities, bestanden en e-mail aan de
+  partners
+- Trouwlijst
+- Import van dossiers uit een ander systeem
+- Beheer van trouwambtenaren (BABS), trouwlocaties en beschikbaarheid, huwelijkstypen en trouwboekjes
+- JSON-endpoints voor RPA en virtuele assistenten
 
 ## Ontwikkelstatus
 
-Dit project heeft de status: **development** (proof-of-concept). Zie
-[publiccode.yml](publiccode.yml).
+Versie 1.0 is in acceptatie: de releases hebben de status **beta**. De functionaliteit wordt actief
+doorontwikkeld. Zie [publiccode.yml](publiccode.yml) voor de projectmetadata.
 
 ## Documentatie
 
 - [Applicatie-architectuur](docs/applicatie-architectuur.md)
-- [Beoogde koppelingen](docs/beoogde-koppelingen.md)
+- [Koppelingen met externe voorzieningen](docs/beoogde-koppelingen.md)
 - [Online betalen](docs/online-betalen.md)
 - [JSON-endpoints voor dossiers (RPA en virtuele assistenten)](docs/json-endpoints.md)
-- [Checklist organisatorische stappen open source publicatie](docs/open-source-publicatie-checklist.md)
+- [Codeconventies](CODING_STANDARDS.md)
+- [Releasen naar Maven Central](RELEASING.md)
 
 ## Modules
 
 Deze repository is een Maven-reactor met drie modules:
 
-- **`core`** — gedeelde productiecode en het publieke SPI-contract (package
-  `identity`) waarmee een echte DigiD-/persoonsgegevenskoppeling gebouwd kan
-  worden. Niet zelfstandig start-baar.
-- **`remote-local`** — mock-implementatie van die SPI (mock-DigiD-inlogpagina,
-  mock-persoonsgegevens) voor lokale ontwikkeling.
+- **`core`** — gedeelde productiecode en de publieke SPI-contracten waarop een gemeente haar eigen voorzieningen
+  aansluit: package `identity` (DigiD-login en persoonsgegevens) en package `online_betalen` (betaalprovider).
+  Niet zelfstandig start-baar.
+- **`remote-local`** — mock-implementaties van die SPI's (mock-DigiD-inlogpagina, mock-persoonsgegevens,
+  mock-betaalprovider) voor lokale ontwikkeling.
 - **`app-local`** — het uitvoerbare Spring Boot-artefact van deze repository,
   draait altijd op `core` + `remote-local`.
 
-`core` en `remote-local` worden op Maven Central gepubliceerd, zodat een
-productie-adapter (echte DigiD-OIDC en persoonsgegevens-API's) in een eigen,
-besloten repository tegen `verbonden-core` kan bouwen zonder deze code te
-forken.
+`core` en `remote-local` worden op Maven Central gepubliceerd (zie [RELEASING.md](RELEASING.md)), zodat een
+productie-adapter (echte DigiD-OIDC, persoonsgegevens-API's en betaalprovider) in een eigen, besloten repository
+tegen `verbonden-core` kan bouwen zonder deze code te forken.
 
 ## Vereisten
 
@@ -52,7 +50,7 @@ forken.
 |------|----------------|
 | Java | 25 |
 | Maven | meegeleverd via `./mvnw` |
-| Docker | 24+ (voor de database) |
+| Docker | 24+ (voor de database en Mailpit) |
 
 ## Lokaal opstarten
 
@@ -64,6 +62,8 @@ De applicatie gebruikt PostgreSQL. Start de database met Docker Compose:
 docker compose up -d
 ```
 
+Op Windows met Podman start `podrun.ps1` dezelfde database en Mailpit.
+
 De database draait dan op **poort 5433** (niet de standaard 5432, om conflicten met
 een eventuele lokale PostgreSQL-installatie te vermijden).
 
@@ -72,8 +72,12 @@ een eventuele lokale PostgreSQL-installatie te vermijden).
 | Host | `localhost` |
 | Poort | `5433` |
 | Database | `verbonden` |
-| Gebruiker | `verbonden` |
-| Wachtwoord | `verbonden` |
+| Gebruiker (eigenaar, voor Flyway) | `verbonden_owner` |
+| Wachtwoord | `verbonden_owner` |
+| Gebruiker (applicatie, alleen DML) | `verbonden_app` |
+| Wachtwoord | `verbonden_app` |
+
+De applicatiegebruiker wordt bij de eerste start aangemaakt door `docker/postgres/init-app-user.sql`.
 
 Dezelfde Compose-opzet start ook **Mailpit**, een lokale mailserver die alle e-mail opvangt
 (bijvoorbeeld de bevestigingsmail na het indienen van een aanvraag). SMTP draait op poort `1025`;
@@ -141,6 +145,9 @@ Standaard inloggegevens voor lokaal gebruik (geconfigureerd in `application.prop
 | Gebruikersnaam | Wachtwoord |
 |----------------|-----------|
 | `beheerder` | `rotterdam` |
+
+Gebruikers uit `beheer.gebruikers` krijgen de rol `BEHEER`. De andere rollen (zoals `MEDEWERKER` en `BABS`) staan
+in `Roles`; een productie-adapter kent die toe via de inlog van de gemeente.
 
 Extra beheerders kun je toevoegen via de eigenschap `beheer.gebruikers` in
 `app-local/src/main/resources/application.properties`:

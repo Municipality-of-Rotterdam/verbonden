@@ -112,7 +112,11 @@ class AutomatischeBetaalmutatieIntegrationTest {
                 .extracting(ListBetaalmutatieDto::omschrijving, ListBetaalmutatieDto::bedrag,
                         ListBetaalmutatieDto::prijswijziging)
                 .containsExactly(tuple("Internationale huwelijksakte", AKTE_2026, true));
-        assertThat(dossierAdministrationService.findDetail(dossierId).teVeelBetaald()).isNull();
+        DossierDetailDto detail = dossierAdministrationService.findDetail(dossierId);
+        assertThat(detail.teVeelBetaald()).isNull();
+        // Een prijswijziging zit al in de totaalprijs en telt in het totaal niet nog een keer mee
+        assertThat(detail.handmatigeBetaalmutaties()).isEqualTo(Bedrag.ZERO);
+        assertThat(detail.totaalMetBetaalmutaties()).isEqualTo(Bedrag.of("42.50").plus(AKTE_2026));
         assertThat(onlineBetalenService.findBetaaloverzicht(dossierId))
                 .isEqualTo(new BetaaloverzichtDto(Bedrag.of("42.50"), AKTE_2026, Bedrag.ZERO, Bedrag.ZERO));
         assertThat(onlineBetalenService.findBetaaloverzicht(dossierId).stand())

@@ -197,7 +197,8 @@
                 </wicket:container>
             </dl>
             <p wicket:id="geenExtras"></p>
-            <p><strong>Totaal: <span wicket:id="totaalPrijs">-</span></strong></p>
+            <p><strong>Totaal: <span wicket:id="totaalPrijs">-</span></strong>
+                <span wicket:id="totaalVerdeling">(€ 0,00 voor ceremonie, locatie en extra's + € 0,00 voor handmatige betaalmutaties)</span></p>
         </section>
 
         <section class="rd-dossier-sectie">
@@ -206,6 +207,7 @@
                 <a wicket:id="baliebetalingVastleggen">Betaling aan de balie vastleggen</a>
             </div>
             <div wicket:id="teVeelBetaald"></div>
+            <div wicket:id="prijsNietVast"></div>
             <table class="utrecht-table">
                 <thead class="utrecht-table__header">
                 <tr class="utrecht-table__row">
@@ -238,9 +240,9 @@
                 <h2>Betaalmutaties</h2>
                 <a wicket:id="betaalmutatieToevoegen">Toevoegen</a>
             </div>
-            <p>Een bedrag dat het paar na het indienen nog moet betalen, bijvoorbeeld voor een bijbesteld
-                trouwboekje. Het paar ziet het als "Te betalen" als het inlogt en kan het online betalen, of het
-                betaalt aan de balie.</p>
+            <p><wicket:message key="dossier.kosten.betaalmutaties.uitleg">Een bedrag dat het paar na het indienen
+                nog moet betalen. Heeft het paar te veel betaald, dan wordt dat eerst afgetrokken van de open
+                betaalmutaties.</wicket:message></p>
             <table class="utrecht-table">
                 <thead class="utrecht-table__header">
                 <tr class="utrecht-table__row">

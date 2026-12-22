@@ -78,8 +78,8 @@ class AanvraagIndienenPageTest extends BaseWicketTest {
                 .contains("Uw ceremonie")
                 .contains("Controleer of alle gegevens kloppen.")
                 .contains("Na uw betaling krijgt u een bevestiging per e-mail.")
-                .contains("Uw reservering blijft 3 dagen geldig. In die 3 dagen kunt u uw keuzes gratis aanpassen. Daarna kunt u niets meer aanpassen.")
-                .contains("Wilt u na die 3 dagen afzeggen? Dan betaalt u \u20AC 50 administratiekosten.")
+                .contains("U kunt uw keuzes later nog aanpassen. Tot 4 weken voor de ceremonie is dit gratis. Daarna betaalt u kosten.")
+                .doesNotContain("3 dagen")
                 .contains("rd-status-icon rd-status-icon--current-check")
                 .doesNotContain("<dialog");
         String confirmButtonMarkupId = tester.getComponentFromLastRenderedPage(BEVESTIG_BUTTON).getMarkupId();

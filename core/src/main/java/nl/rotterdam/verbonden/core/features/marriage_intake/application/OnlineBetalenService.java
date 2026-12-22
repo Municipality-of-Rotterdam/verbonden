@@ -34,13 +34,16 @@ public interface OnlineBetalenService {
     BetalingStartResultaat startBetaling(UUID dossierId, BurgerServiceNummer betaler, String retourUrl);
 
     /**
-     * Start de betaling van een betaalmutatie van een ingediend dossier.
+     * Start de betaling van een betaalmutatie van een ingediend dossier, voor wat er na verrekening met te veel
+     * betaald nog van over is (zie {@link nl.rotterdam.verbonden.core.features.marriage_intake.domain.BetaalSaldo}).
+     * Na een gelukte betaling is de mutatie betaald.
      *
      * @param betaler   de ingelogde partner die betaalt
      * @param retourUrl absolute URL waar de burger na het betalen terugkomt
      * @return de URL van de betaalprovider
      * @throws nl.rotterdam.verbonden.core.features.marriage_intake.domain.BetaalmutatieNietTeBetalenException
-     *         wanneer de mutatie al betaald of verwijderd is, of het dossier geen betaalmutaties (meer) kent
+     *         wanneer de mutatie al betaald, helemaal verrekend of verwijderd is, of het dossier geen betaalmutaties
+     *         (meer) kent
      * @throws nl.rotterdam.verbonden.core.features.marriage_intake.domain.BetalingLooptAlException
      *         wanneer er voor de mutatie al een betaling loopt
      * @throws nl.rotterdam.verbonden.core.online_betalen.OnlineBetalenNietBeschikbaarException
@@ -49,7 +52,8 @@ public interface OnlineBetalenService {
     String startMutatieBetaling(UUID dossierId, long betaalmutatieId, BurgerServiceNummer betaler, String retourUrl);
 
     /**
-     * De betaalmutaties die nog niet betaald zijn. Leeg zolang het dossier geen betaalmutaties kent
+     * De betaalmutaties waarvan na verrekening met te veel betaald nog iets te betalen is, met dat bedrag. Leeg zolang
+     * het dossier geen betaalmutaties kent
      * (zie {@link nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus#isBetaalmutatieMogelijk()}).
      */
     List<TeBetalenDto> findTeBetalen(UUID dossierId);

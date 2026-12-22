@@ -9,6 +9,9 @@ en verwerkt, bijvoorbeeld om gegevens over te nemen in een ander systeem.
 | `GET /beheer/dossiers/json` | Lijst van alle dossiers met UUID, dossiernummer, aanmaakmoment, indieningsmoment en status, nieuwste eerst |
 | `GET /beheer/dossiers/{dossierId}/json` | Alle gegevens van één dossier |
 
+De paden zijn relatief aan het context path van de applicatie; lokaal is dat `/verbonden`
+(`http://localhost:8080/verbonden/beheer/dossiers/json`).
+
 Een gebruikelijke werkwijze: haal eerst de lijst op, kies de dossiers die verwerkt moeten worden (bijvoorbeeld op
 status of indieningsmoment) en haal daarna per dossier de details op.
 
@@ -27,22 +30,22 @@ gebeurt op dezelfde manier als een medewerker inlogt, en daarna gebruikt het pro
 
 `GET /beheer/dossiers/json`
 
-Geeft een JSON-array met alle dossiers, oudste eerst (gesorteerd op `aangemaaktOp`). De lijst bevat geen
+Geeft een JSON-array met alle dossiers, nieuwste eerst (gesorteerd op `aangemaaktOp`). De lijst bevat geen
 persoonsgegevens en raadpleegt de BRP niet. Opvragen wordt daarom niet in het inzagelog vastgelegd.
 
 ```json
 [ {
-  "dossierId" : "3f1c2b9e-8a7d-4c1e-9b2a-1d5e6f7a8b9c",
-  "dossiernummer" : "vb-2026-nov-14",
-  "aangemaaktOp" : "2026-11-20T10:15:00",
-  "ingediendOp" : null,
-  "status" : "CONCEPT"
-}, {
   "dossierId" : "a8e4d7c2-1b3f-4e5a-8c9d-0f1e2d3c4b5a",
   "dossiernummer" : "vb-2026-nov-15",
   "aangemaaktOp" : "2026-11-21T14:02:31",
   "ingediendOp" : "2026-11-28T09:44:12",
   "status" : "INGEDIEND"
+}, {
+  "dossierId" : "3f1c2b9e-8a7d-4c1e-9b2a-1d5e6f7a8b9c",
+  "dossiernummer" : "vb-2026-nov-14",
+  "aangemaaktOp" : "2026-11-20T10:15:00",
+  "ingediendOp" : null,
+  "status" : "CONCEPT"
 } ]
 ```
 

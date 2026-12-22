@@ -31,7 +31,7 @@ class WicketPropertiesTest extends BaseWicketTest {
     void lettersMetAccentKomenGoedDoor() {
         assertThat(application.getResourceSettings().getLocalizer().getString("intake.step.dedag", null))
                 .isEqualTo("Dé dag");
-        assertThat(application.getResourceSettings().getLocalizer().getString("controleren.betalen.annuleren", null))
-                .contains("€ 50");
+        assertThat(application.getResourceSettings().getLocalizer().getString("jullie.gegevens.partner.uitnodigen.kopieren.mislukt", null))
+                .startsWith("Kopiëren");
     }
 }
