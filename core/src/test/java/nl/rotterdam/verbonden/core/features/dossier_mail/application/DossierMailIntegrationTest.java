@@ -130,9 +130,9 @@ class DossierMailIntegrationTest {
                 .doesNotContain("Kosten trouwlocatie", "Totaalbedrag", "€")
                 .contains("Kosten ceremonie</td>", "Aantal aanwezigen")
                 .contains("Beste " + eigenNaam(partners.get(0)) + " en " + eigenNaam(partners.get(1)) + ",")
-                .contains("<li>" + eigenNaam(partners.get(0)) + "<br>Gekozen naam: "
+                .contains("<li>" + eigenNaam(partners.get(0)) + "<br>Gekozen naamgebruik na de ceremonie: "
                                 + naamMetKeuze(dossierId, 1) + "</li>",
-                        "<li>" + eigenNaam(partners.get(1)) + "<br>Gekozen naam: "
+                        "<li>" + eigenNaam(partners.get(1)) + "<br>Gekozen naamgebruik na de ceremonie: "
                                 + naamMetKeuze(dossierId, 2) + "</li>")
                 .doesNotContain("Beste " + naamMetKeuze(dossierId, 2))
                 .contains("https://concern.ir.rotterdam.nl/verbonden", "Aantal aanwezigen", "Kosten ceremonie",

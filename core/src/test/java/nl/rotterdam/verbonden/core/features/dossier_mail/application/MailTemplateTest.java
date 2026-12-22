@@ -39,7 +39,7 @@ class MailTemplateTest {
     void render_toontGekozenNaamAlleenAlsErEenIs() {
         String html = MailTemplate.laad("bevestiging-indiening.html").render(waarden("Jan en Piet"));
 
-        assertThat(html).contains("<li>Jan<br>Gekozen naam: Jan Jansen</li>").contains("<li>Piet</li>");
+        assertThat(html).contains("<li>Jan<br>Gekozen naamgebruik na de ceremonie: Jan Jansen</li>").contains("<li>Piet</li>");
     }
 
     @Test
