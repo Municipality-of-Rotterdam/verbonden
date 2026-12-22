@@ -12,10 +12,10 @@ import static io.zonky.test.db.AutoConfigureEmbeddedDatabase.DatabaseProvider.EM
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "verbonden.logout.beheer-url=/logout",
         "verbonden.logout.burger-url=/uitloggen",
-        "verbonden.mail.wijzigen-url=https://www.example.org/huwelijk-wijzigen",
+        "verbonden.mail.wijzigen-url=https://concern.ir.rotterdam.nl/verbonden",
         "verbonden.mail.wijzigen-voorwaarden=U kunt uw keuzes nog 3 dagen gratis aanpassen.",
-        "verbonden.mail.getuigen-url=https://www.example.org/verbonden",
-        "verbonden.mail.telefoonnummer=14 000"
+        "verbonden.mail.getuigen-url=https://concern.ir.rotterdam.nl/verbonden",
+        "verbonden.mail.telefoonnummer=14 010"
 })
 @AutoConfigureEmbeddedDatabase(provider = EMBEDDED)
 @Import({InstelbareKlok.Config.class, OpvangendeMailSender.Config.class})

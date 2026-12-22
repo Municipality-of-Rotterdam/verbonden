@@ -1,0 +1,81 @@
+<h1 style="margin:0 0 16px 0;font-size:24px;line-height:32px;">Gefeliciteerd!</h1>
+<p style="margin:0 0 16px 0;">Beste {{aanhef}},</p>
+<p style="margin:0 0 16px 0;">U gaat {{registratieTypeTekst}}. Bedankt voor uw melding.</p>
+<p style="margin:0 0 16px 0;">Hieronder ziet u nog een keer wat u hebt gekozen. Daarna leest u hoe het verder gaat.</p>
+
+<h2 style="margin:24px 0 8px 0;font-size:18px;">Uw keuzes</h2>
+<table role="presentation" width="100%" cellpadding="4" cellspacing="0">
+    <tr>
+        <td style="width:40%;color:#555555;">Wat u wilt regelen</td>
+        <td>{{registratieType}}</td>
+    </tr>
+    <tr>
+        <td style="color:#555555;">Soort ceremonie</td>
+        <td>{{huwelijkstype}}</td>
+    </tr>
+    {{#taal}}
+    <tr>
+        <td style="color:#555555;">Taal van de ceremonie</td>
+        <td>{{taal}}</td>
+    </tr>
+    {{/taal}}
+    {{#aantalBezoekers}}
+    <tr>
+        <td style="color:#555555;">{{#isGroot}}Aantal bezoekers{{/isGroot}}{{^isGroot}}Aantal aanwezigen{{/isGroot}}</td>
+        <td>{{aantalBezoekers}}</td>
+    </tr>
+    {{/aantalBezoekers}}
+    {{#ceremoniePrijs}}
+    <tr>
+        <td style="color:#555555;">Kosten ceremonie</td>
+        <td>{{ceremoniePrijs}}</td>
+    </tr>
+    {{/ceremoniePrijs}}
+    {{#datum}}
+    <tr>
+        <td style="color:#555555;">Datum en tijd</td>
+        <td>{{datum}} om {{tijd}} uur</td>
+    </tr>
+    {{/datum}}
+    {{#locatie}}
+    <tr>
+        <td style="color:#555555;">Locatie</td>
+        <td>{{locatie}}</td>
+    </tr>
+    {{/locatie}}
+    {{#locatiePrijs}}
+    <tr>
+        <td style="color:#555555;">Kosten trouwlocatie</td>
+        <td>{{locatiePrijs}}</td>
+    </tr>
+    {{/locatiePrijs}}
+</table>
+
+<h2 style="margin:24px 0 8px 0;font-size:18px;">Uw namen</h2>
+<ul style="margin:0;padding-left:20px;">
+    {{#partners}}
+    <li>{{naam}}{{#gekozenNaam}}<br>Gekozen naamgebruik na de ceremonie: {{gekozenNaam}}{{/gekozenNaam}}</li>
+    {{/partners}}
+</ul>
+
+<h2 style="margin:24px 0 8px 0;font-size:18px;">Getuigen</h2>
+<ul style="margin:0;padding-left:20px;">
+    {{#getuigen}}
+    <li>{{naam}}</li>
+    {{/getuigen}}
+</ul>
+<p style="margin:16px 0;">Vul de extra informatie aan om uw aanvraag compleet te maken.</p>
+
+<h2 style="margin:24px 0 8px 0;font-size:18px;">Extra's</h2>
+{{^extras}}
+<p style="margin:0;">U hebt geen extra's gekozen.</p>
+{{/extras}}
+<ul style="margin:0;padding-left:20px;">
+    {{#extras}}
+    <li>{{naam}}{{#prijs}} ({{prijs}}){{/prijs}}</li>
+    {{/extras}}
+</ul>
+
+{{#totaalPrijs}}
+<p style="margin:24px 0 0 0;font-weight:bold;">Totaalbedrag: {{totaalPrijs}}</p>
+{{/totaalPrijs}}

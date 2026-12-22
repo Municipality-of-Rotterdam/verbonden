@@ -72,7 +72,7 @@ class DossierMailPaginaTest extends BaseWicketTest {
         tester.assertRenderedPage(DossierDetailPage.class);
         assertThat(tester.getLastResponseAsString())
                 .contains("E-mails")
-                .contains("Wij hebben uw aanvraag ontvangen")
+                .contains("Bevestiging melding huwelijk")
                 .contains("partner1@example.com", "partner2@example.com")
                 .contains("In wacht")
                 .contains("/mails/");
@@ -257,7 +257,7 @@ class DossierMailPaginaTest extends BaseWicketTest {
 
         tester.assertRenderedPage(DossierMailDetailPage.class);
         assertThat(tester.getLastResponseAsString())
-                .contains("Wij hebben uw aanvraag ontvangen")
+                .contains("Bevestiging melding huwelijk")
                 .contains(mail.ontvanger())
                 .contains("Er is nog geen poging gedaan")
                 // zonder allow-scripts: de inhoud van de mail kan geen scripts uitvoeren
