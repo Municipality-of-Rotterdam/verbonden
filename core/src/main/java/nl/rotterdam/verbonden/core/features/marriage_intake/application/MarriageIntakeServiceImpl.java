@@ -636,7 +636,7 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
             throw new DossierNietWijzigbaarException(uuid, dossier.getStatus(), DossierStatus.CONCEPT);
         }
         if (dossier.heeftLopendeRegistratieBetaling()) {
-            throw new BetalingLooptAlException("Dossier " + uuid + " wijzigt niet terwijl er een betaling loopt");
+            throw new BetalingLooptAlException(uuid, "Dossier " + uuid + " wijzigt niet terwijl er een betaling loopt");
         }
         return dossier;
     }

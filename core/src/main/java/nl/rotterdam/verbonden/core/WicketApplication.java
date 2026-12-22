@@ -13,6 +13,7 @@ import nl.rotterdam.verbonden.core.features.trouwboekje_administration.ui.Trouwb
 import nl.rotterdam.verbonden.core.features.marriage_intake.ui.ExtrasPage;
 import nl.rotterdam.verbonden.core.features.marriage_intake.ui.ControlerenPage;
 import nl.rotterdam.verbonden.core.features.marriage_intake.ui.BetalingRetourPage;
+import nl.rotterdam.verbonden.core.features.marriage_intake.ui.WijzigenTijdensBetalingListener;
 import nl.rotterdam.verbonden.core.features.babs_administration.ui.BabsCreatePage;
 import nl.rotterdam.verbonden.core.features.babs_administration.ui.BabsUpdatePage;
 import nl.rotterdam.verbonden.core.administration_common.AdministrationStartPage;
@@ -182,6 +183,8 @@ public class WicketApplication extends WicketBootStandardWebApplication {
                 roles -> roles.stream().anyMatch(currentUserProvider.getCurrentUser()::hasRole)));
         // Kiest bij een /beheer-request de beheervariant van bovenstaande foutpagina's
         setExceptionMapperProvider(VerbondenExceptionMapper::new);
+        // Een wijziging tijdens een lopende betaling: naar de wachtpagina in plaats van een foutpagina
+        getRequestCycleListeners().add(new WijzigenTijdensBetalingListener());
 
         // Wicket staat webp standaard niet toe als package resource (avif wel); nodig voor o.a. de foto's
         // op de keuzekaarten van DeDagPage, die naast marriage-intake.css staan.

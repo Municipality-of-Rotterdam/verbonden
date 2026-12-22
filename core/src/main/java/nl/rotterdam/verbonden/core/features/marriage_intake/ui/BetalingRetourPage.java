@@ -7,18 +7,23 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BetalingStatu
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierSamenvattingDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import nl.rotterdam.verbonden.core.online_betalen.BetaalSoort;
+import nl.rotterdam.nl_design_system.wicket.components.alert.RdAlert;
+import nl.rotterdam.nl_design_system.wicket.components.alert.RdAlertType;
 import nl.rotterdam.nl_design_system.wicket.components.heading.RdHeading;
 import org.apache.wicket.RestartResponseException;
 import org.apache.wicket.ajax.AbstractAjaxTimerBehavior;
 import org.apache.wicket.ajax.AjaxRequestTarget;
 import org.apache.wicket.markup.html.basic.Label;
 import org.apache.wicket.model.IModel;
+import org.apache.wicket.model.LambdaModel;
 import org.apache.wicket.model.LoadableDetachableModel;
 import org.apache.wicket.model.ResourceModel;
 import org.apache.wicket.spring.injection.annot.SpringBean;
+import org.wicketstuff.minis.behavior.VisibleModelBehavior;
 
 import java.time.Duration;
 import java.util.Optional;
+import java.util.UUID;
 
 import static nl.rotterdam.verbonden.core.features.marriage_intake.ui.DossierPageParameterUtil.makeDossierPageParameters;
 
@@ -47,6 +52,18 @@ public class BetalingRetourPage extends IntakeBasePage {
             LoadableDetachableModel.of(() -> marriageIntakeService.findByDossierId(dossierId));
 
     private Label langzaam;
+    // Eenmalige melding: wordt na het renderen gewist, zodat hij na een refresh niet opnieuw verschijnt
+    private boolean wijzigingGeweigerd;
+
+    /**
+     * De wachtpagina met een melding dat de wijziging van de burger niet is bewaard, omdat er nog een betaling loopt.
+     */
+    static BetalingRetourPage naGeweigerdeWijziging(UUID dossierId) {
+        BetalingRetourPage page = new BetalingRetourPage();
+        page.getPageParameters().mergeWith(makeDossierPageParameters(dossierId));
+        page.wijzigingGeweigerd = true;
+        return page;
+    }
 
     @Override
     protected IntakeStep getActiveStep() {
@@ -103,10 +120,19 @@ public class BetalingRetourPage extends IntakeBasePage {
         langzaam.setOutputMarkupPlaceholderTag(true);
         pageBody.add(
                 new RdHeading("heading", getString("betaling.retour.heading"), 1),
+                new RdAlert("wijzigingGeweigerd", new ResourceModel("betaling.retour.wijziging.geweigerd"),
+                        RdAlertType.WARNING)
+                        .add(new VisibleModelBehavior(LambdaModel.of(() -> wijzigingGeweigerd))),
                 new Label("tekst", new ResourceModel("betaling.retour.tekst")),
                 langzaam
         );
         add(new WachtOpUitslag());
+    }
+
+    @Override
+    protected void onAfterRender() {
+        super.onAfterRender();
+        wijzigingGeweigerd = false;
     }
 
     private RestartResponseException naarVervolgpagina() {
