@@ -64,7 +64,7 @@ class TrouwlijstAdministrationServiceImpl implements TrouwlijstAdministrationSer
         Map<UUID, List<TrouwlijstPartnerDto>> partnersPerDossier = trouwlijstRepository
                 .findPartnersByDossierIdIn(dossierIds).stream()
                 .collect(Collectors.groupingBy(TrouwlijstPartnerGegevensDto::dossierId,
-                        Collectors.mapping(this::toPartnerDto, Collectors.toList())));
+                        Collectors.mapping(this::toPartnerDto, Collectors.toUnmodifiableList())));
         return afspraken.stream()
                 .map(afspraak -> toDto(afspraak, partnersPerDossier.getOrDefault(afspraak.dossierId(), List.of())))
                 .toList();
