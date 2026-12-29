@@ -21,13 +21,18 @@ import nl.rotterdam.verbonden.core.features.dossier_import.domain.ImportRijResul
 import nl.rotterdam.verbonden.core.features.dossier_import.domain.ImportRijResultaat.Uitkomst;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.AanmaakKanaal;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.TijdslotNietBeschikbaarException;
 import nl.rotterdam.verbonden.core.identity.Roles;
+import nl.rotterdam.verbonden.core.integration_test.CompleetDossierTestData;
+import nl.rotterdam.verbonden.core.integration_test.InstelbareKlok;
+import nl.rotterdam.verbonden.core.integration_test.TestOnlineBetaalService;
 import nl.rotterdam.verbonden.core.integration_test.VerbondenIntegrationTest;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.xssf.usermodel.XSSFFormulaEvaluator;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -40,7 +45,9 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -69,6 +76,22 @@ class DossierImportIntegrationTest {
 
     @Autowired
     private DossierWorkflowService dossierWorkflowService;
+
+    @Autowired
+    private CompleetDossierTestData testData;
+
+    @Autowired
+    private InstelbareKlok klok;
+
+    @Autowired
+    private TestOnlineBetaalService betaalprovider;
+
+    /** De klok en de betaalprovider worden gedeeld met andere testklassen en draaien niet mee terug met de transactie. */
+    @AfterEach
+    void zetTerug() {
+        klok.zetTerug();
+        betaalprovider.reset();
+    }
 
     /** Met een eigen dossiernummer is de voorbeeldrij een goed dossier: het voorbeeld klopt. */
     @Test
@@ -510,6 +533,68 @@ class DossierImportIntegrationTest {
 
         assertThatThrownBy(() -> dossierAdministrationService.dienImportIn(dossierId, true))
                 .isInstanceOf(BetalingLooptAlException.class);
+    }
+
+    /** De afspraak is in het andere systeem gemaakt en hoeft niet op de tijdsloten van Verbonden te passen. */
+    @Test
+    void geimporteerdConcept_metTijdBuitenDeTijdsloten_kanOnlineWordenBetaald() {
+        UUID dossierId = importeerCompleetConcept();
+        LocalDateTime ceremonie = marriageIntakeService.findDatumTijdHuwelijk(dossierId);
+        assertThat(marriageIntakeService.findAllBeschikbareSlots(dossierId)).doesNotContain(ceremonie);
+
+        assertThat(marriageIntakeService.isTijdslotVervallen(dossierId)).isFalse();
+        onlineBetalenService.startBetaling(dossierId, new BurgerServiceNummer("999999540"),
+                "https://verbonden.test/retour");
+    }
+
+    /** De import controleert het tijdslot niet, dus een geïmporteerd dossier kan op het tijdslot van een concept staan. */
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void tijdslotVanEenConceptBezetDoorGeimporteerdDossier_paarKanNietIndienenOfBetalen(boolean kostGeld) {
+        klok.zetOp(LocalDate.of(2026, 12, 15));
+        UUID dossierId = kostGeld ? testData.maakCompleetBetaaldDossier() : testData.maakCompleetDossier();
+        importeerOpHetTijdslotVan(dossierId, DossierStatus.INGEDIEND);
+
+        assertThat(marriageIntakeService.isTijdslotVervallen(dossierId)).isTrue();
+        assertThatThrownBy(() -> startBetaling(dossierId)).isInstanceOf(TijdslotNietBeschikbaarException.class);
+
+        assertThat(marriageIntakeService.findStatus(dossierId)).isEqualTo(DossierStatus.CONCEPT);
+        assertThat(onlineBetalenService.findLaatsteBetaling(dossierId)).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void geannuleerdDossierOpHetzelfdeTijdslot_blokkeertIndienenEnBetalenNiet(boolean kostGeld) {
+        klok.zetOp(LocalDate.of(2026, 12, 15));
+        UUID dossierId = kostGeld ? testData.maakCompleetBetaaldDossier() : testData.maakCompleetDossier();
+        importeerOpHetTijdslotVan(dossierId, DossierStatus.GEANNULEERD);
+
+        assertThat(marriageIntakeService.isTijdslotVervallen(dossierId)).isFalse();
+        startBetaling(dossierId);
+
+        assertThat(marriageIntakeService.findStatus(dossierId))
+                .isEqualTo(kostGeld ? DossierStatus.CONCEPT : DossierStatus.INGEDIEND);
+        assertThat(onlineBetalenService.findLaatsteBetaling(dossierId).isPresent()).isEqualTo(kostGeld);
+    }
+
+    private void startBetaling(UUID dossierId) {
+        onlineBetalenService.startBetaling(dossierId, CompleetDossierTestData.BSN_PARTNER_1,
+                "https://verbonden.test/retour");
+    }
+
+    private void importeerOpHetTijdslotVan(UUID dossierId, DossierStatus status) {
+        var dossier = marriageIntakeService.findByDossierId(dossierId);
+        byte[] bestand = wijzig(template(), dossiers -> {
+            zet(dossiers, "Status", status.name());
+            zet(dossiers, "Locatie", dossier.huwelijksLocatie());
+            zet(dossiers, "Datum en tijd ceremonie", dossier.datumTijdHuwelijk()
+                    .format(DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm")));
+        });
+        UUID geimporteerd = dossierImportService.importeer(bestand).rijen().getFirst().dossierId();
+        assertThat(marriageIntakeService.findStatus(geimporteerd)).isEqualTo(status);
+        assertThat(marriageIntakeService.findDatumTijdHuwelijk(geimporteerd)).isEqualTo(dossier.datumTijdHuwelijk());
+        assertThat(marriageIntakeService.findByDossierId(geimporteerd).huwelijksLocatie())
+                .isEqualTo(dossier.huwelijksLocatie());
     }
 
     private UUID importeerCompleetConcept() {

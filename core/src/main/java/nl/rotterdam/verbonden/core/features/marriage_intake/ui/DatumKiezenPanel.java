@@ -1,6 +1,9 @@
 package nl.rotterdam.verbonden.core.features.marriage_intake.ui;
 
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.TijdslotNietBeschikbaarException;
+import nl.rotterdam.nl_design_system.wicket.components.alert.RdAlert;
+import nl.rotterdam.nl_design_system.wicket.components.alert.RdAlertType;
 import nl.rotterdam.nl_design_system.wicket.components.button.RdButton;
 import nl.rotterdam.nl_design_system.wicket.components.date_picker.RdDatePicker;
 import org.apache.wicket.markup.ComponentTag;
@@ -12,6 +15,7 @@ import org.apache.wicket.model.IModel;
 import org.apache.wicket.model.LoadableDetachableModel;
 import org.apache.wicket.model.ResourceModel;
 import org.apache.wicket.spring.injection.annot.SpringBean;
+import org.wicketstuff.minis.behavior.VisibleModelBehavior;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -29,6 +33,8 @@ class DatumKiezenPanel extends Panel {
 
     private final UUID dossierId;
     private final boolean directVerder;
+    // Eenmalige melding: wordt na het renderen gewist, zodat hij na een refresh niet opnieuw verschijnt
+    private boolean boekenMislukt;
 
     DatumKiezenPanel(String id, UUID dossierId, boolean directVerder) {
         super(id);
@@ -39,7 +45,31 @@ class DatumKiezenPanel extends Panel {
     @Override
     protected void onInitialize() {
         super.onInitialize();
-        add(new DatumKiezenForm());
+        add(new TijdslotVervallenAlert("tijdslotVervallen"), new DatumKiezenForm());
+    }
+
+    @Override
+    protected void onAfterRender() {
+        super.onAfterRender();
+        boekenMislukt = false;
+    }
+
+    /** De melding staat onder de kop en de uitleg van de pagina: scroll ernaartoe, anders mist de burger hem. */
+    private class TijdslotVervallenAlert extends RdAlert {
+
+        TijdslotVervallenAlert(String id) {
+            super(id, new ResourceModel("datum.kiezen.tijdslot.vervallen"), RdAlertType.WARNING);
+            setOutputMarkupId(true);
+            add(new VisibleModelBehavior(LoadableDetachableModel.of(
+                    () -> boekenMislukt || marriageIntakeService.isTijdslotVervallen(dossierId))));
+        }
+
+        @Override
+        public void renderHead(IHeaderResponse response) {
+            super.renderHead(response);
+            response.render(OnDomReadyHeaderItem.forScript(
+                    "document.getElementById('%s').scrollIntoView({block: 'center'});".formatted(getMarkupId())));
+        }
     }
 
     private class DatumKiezenForm extends Form<LocalDateTime> {
@@ -89,7 +119,14 @@ class DatumKiezenPanel extends Panel {
             if (gekozen == null) {
                 return;
             }
-            marriageIntakeService.slaAfspraakOp(dossierId, gekozen.toLocalDate(), gekozen.toLocalTime());
+            try {
+                marriageIntakeService.slaAfspraakOp(dossierId, gekozen.toLocalDate(), gekozen.toLocalTime());
+            } catch (TijdslotNietBeschikbaarException e) {
+                // Een ander paar was net iets eerder. Toon de kalender opnieuw, met de tijden die nu nog vrij zijn
+                boekenMislukt = true;
+                selectedModel.detach();
+                return;
+            }
             if (directVerder) {
                 setResponsePage(JullieGegevensPage.class, makeDossierPageParameters(dossierId));
             } else {

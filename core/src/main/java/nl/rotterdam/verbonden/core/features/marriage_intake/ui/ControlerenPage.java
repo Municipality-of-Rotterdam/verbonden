@@ -4,6 +4,7 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.application.Marriage
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.OnlineBetalenService;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BetalingLooptAlException;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BetalingStartResultaat;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierNietCompleetException;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierNietWijzigbaarException;
 import nl.rotterdam.verbonden.core.online_betalen.OnlineBetalenNietBeschikbaarException;
@@ -12,6 +13,7 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.domain.GetuigeDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.OntbrekendOnderdeel;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.PartnerGegevensDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SidebarExtraItemDto;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.TijdslotNietBeschikbaarException;
 import nl.rotterdam.nl_design_system.wicket.components.alert.RdAlert;
 import nl.rotterdam.nl_design_system.wicket.components.alert.RdAlertType;
 import nl.rotterdam.nl_design_system.wicket.components.button.RdButton;
@@ -282,6 +284,14 @@ public class ControlerenPage extends IntakeBasePage {
             return;
         } catch (DossierNietCompleetException e) {
             setResponsePage(ControlerenPage.class, parameters());
+            return;
+        } catch (TijdslotNietBeschikbaarException e) {
+            // De kalender toont zelf de melding dat de gekozen datum en tijd niet meer kunnen
+            if (dossierModel.getObject().ceremonieSoort() == CeremonieSoort.GROOT) {
+                DatumKiezenPage.respond(dossierId);
+            } else {
+                DeDagPage.respond(dossierId);
+            }
             return;
         } catch (BetalingLooptAlException e) {
             // Niet nog eens laten betalen: wacht op de uitslag van de bank

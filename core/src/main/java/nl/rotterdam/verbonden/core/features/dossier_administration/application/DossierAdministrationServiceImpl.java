@@ -763,6 +763,12 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public boolean isTijdslotVervallen(UUID dossierId) {
+        return afspraakPlanningService.isTijdslotVervallen(dossierId);
+    }
+
+    @Override
     @Transactional
     public void dienIn(UUID dossierId) {
         Bedrag totaalPrijs = marriageIntakeService.findByDossierId(dossierId).totalPrijs();

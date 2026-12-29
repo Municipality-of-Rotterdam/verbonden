@@ -37,18 +37,38 @@ public interface AfspraakPlanningService {
 
     BeschikbareLocatiePlanningDto findBeschikbareLocaties(UUID dossierId);
 
+    /**
+     * Verplaatst de afspraak, als die er is, naar de gekozen locatie op dezelfde datum en tijd.
+     *
+     * @throws nl.rotterdam.verbonden.core.features.marriage_intake.domain.TijdslotNietBeschikbaarException
+     *         wanneer de locatie dan niet vrij is
+     */
     void verplaatsAfspraakNaarGekozenLocatie(UUID dossierId);
 
     List<LocalTime> findBeschikbareTijden(UUID dossierId, LocalDate datum);
 
     /**
-     * Boekt een afspraak voor het dossier op een vrij tijdslot, en vervangt daarmee een eerdere afspraak.
+     * Boekt een afspraak voor het dossier op een vrij tijdslot, en vervangt daarmee een eerdere afspraak. Boeken twee
+     * paren tegelijk hetzelfde tijdslot, dan krijgt alleen het eerste paar het.
      *
-     * @throws IllegalStateException wanneer er op dat moment geen vrij tijdslot is
+     * @throws nl.rotterdam.verbonden.core.features.marriage_intake.domain.TijdslotNietBeschikbaarException
+     *         wanneer er op dat moment geen vrij tijdslot is
      */
     void boekAfspraak(UUID dossierId, LocalDate datum, LocalTime startTijd);
 
     void verwijderAfspraak(UUID dossierId);
+
+    /**
+     * Of het dossier een afspraak heeft die niet meer kan: de datum en tijd zijn voorbij, de locatie is dan niet meer
+     * beschikbaar, of een ander dossier heeft hetzelfde tijdslot. Een datum die inmiddels vóór de planningsperiode
+     * valt, kan nog wel: het paar koos hem op tijd, of een medewerker koos hem.
+     *
+     * <p>De afspraak van een geïmporteerd dossier vervalt nooit: die is in het andere systeem gemaakt en hoeft niet op
+     * de tijdsloten van Verbonden te passen.</p>
+     *
+     * @return {@code false} als de afspraak nog kan, of als het dossier geen afspraak heeft
+     */
+    boolean isTijdslotVervallen(UUID dossierId);
 
     /**
      * Na een wijziging van de ceremonie past de bestaande afspraak mogelijk niet meer: het slottarief en de locatie

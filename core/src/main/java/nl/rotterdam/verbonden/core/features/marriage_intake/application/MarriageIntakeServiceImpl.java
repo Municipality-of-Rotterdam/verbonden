@@ -622,6 +622,12 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public boolean isTijdslotVervallen(UUID dossierId) {
+        return afspraakPlanningService.isTijdslotVervallen(dossierId);
+    }
+
+    @Override
     @Transactional
     public void slaAfspraakOp(UUID dossierId, LocalDate datum, LocalTime startTijd) {
         getWijzigbaarDossier(dossierId);
