@@ -8,6 +8,7 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoor
 import nl.rotterdam.verbonden.core.identity.Roles;
 import nl.rotterdam.nl_design_system.wicket.components.button.RdButton;
 import nl.rotterdam.nl_design_system.wicket.components.form_field_text_input.RdFormFieldTextInput;
+import org.apache.wicket.AttributeModifier;
 import org.apache.wicket.authroles.authorization.strategies.role.annotations.AuthorizeInstantiation;
 import org.apache.wicket.markup.html.form.LambdaChoiceRenderer;
 import org.apache.wicket.markup.html.form.EnumChoiceRenderer;
@@ -110,7 +111,8 @@ public class BeschikbaarheidUpdatePage extends AdministrationBasePage {
                             LambdaModel.of(model, BeschikbaarheidFormDto::getPrijs,
                                     BeschikbaarheidFormDto::setPrijs),
                             Model.of("Prijs (euro)")).setRequired(true).setHtmlInputType("number")
-                            .setModelType(Bedrag.class),
+                            .setModelType(Bedrag.class)
+                            .withTextInput((input, veld) -> input.add(AttributeModifier.replace("step", "0.01"))),
                     new RdFormFieldTextInput<>("ingangsdatum",
                             LambdaModel.of(model, BeschikbaarheidFormDto::getIngangsdatum,
                                     BeschikbaarheidFormDto::setIngangsdatum),
