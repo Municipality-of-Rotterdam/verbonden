@@ -25,6 +25,7 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.domain.TijdslotNietB
 import nl.rotterdam.verbonden.core.identity.Roles;
 import nl.rotterdam.verbonden.core.integration_test.CompleetDossierTestData;
 import nl.rotterdam.verbonden.core.integration_test.InstelbareKlok;
+import nl.rotterdam.verbonden.core.integration_test.TestOnlineBetaalService;
 import nl.rotterdam.verbonden.core.integration_test.VerbondenIntegrationTest;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.Row;
@@ -82,9 +83,14 @@ class DossierImportIntegrationTest {
     @Autowired
     private InstelbareKlok klok;
 
+    @Autowired
+    private TestOnlineBetaalService betaalprovider;
+
+    /** De klok en de betaalprovider worden gedeeld met andere testklassen en draaien niet mee terug met de transactie. */
     @AfterEach
-    void zetKlokTerug() {
+    void zetTerug() {
         klok.zetTerug();
+        betaalprovider.reset();
     }
 
     /** Met een eigen dossiernummer is de voorbeeldrij een goed dossier: het voorbeeld klopt. */
