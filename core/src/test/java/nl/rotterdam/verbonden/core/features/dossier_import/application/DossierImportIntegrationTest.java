@@ -24,12 +24,14 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.TijdslotNietBeschikbaarException;
 import nl.rotterdam.verbonden.core.identity.Roles;
 import nl.rotterdam.verbonden.core.integration_test.CompleetDossierTestData;
+import nl.rotterdam.verbonden.core.integration_test.InstelbareKlok;
 import nl.rotterdam.verbonden.core.integration_test.VerbondenIntegrationTest;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.xssf.usermodel.XSSFFormulaEvaluator;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -42,6 +44,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -75,6 +78,14 @@ class DossierImportIntegrationTest {
 
     @Autowired
     private CompleetDossierTestData testData;
+
+    @Autowired
+    private InstelbareKlok klok;
+
+    @AfterEach
+    void zetKlokTerug() {
+        klok.zetTerug();
+    }
 
     /** Met een eigen dossiernummer is de voorbeeldrij een goed dossier: het voorbeeld klopt. */
     @Test
@@ -534,6 +545,7 @@ class DossierImportIntegrationTest {
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
     void tijdslotVanEenConceptBezetDoorGeimporteerdDossier_paarKanNietIndienenOfBetalen(boolean kostGeld) {
+        klok.zetOp(LocalDate.of(2026, 12, 15));
         UUID dossierId = kostGeld ? testData.maakCompleetBetaaldDossier() : testData.maakCompleetDossier();
         importeerOpHetTijdslotVan(dossierId, DossierStatus.INGEDIEND);
 
@@ -547,6 +559,7 @@ class DossierImportIntegrationTest {
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
     void geannuleerdDossierOpHetzelfdeTijdslot_blokkeertIndienenEnBetalenNiet(boolean kostGeld) {
+        klok.zetOp(LocalDate.of(2026, 12, 15));
         UUID dossierId = kostGeld ? testData.maakCompleetBetaaldDossier() : testData.maakCompleetDossier();
         importeerOpHetTijdslotVan(dossierId, DossierStatus.GEANNULEERD);
 

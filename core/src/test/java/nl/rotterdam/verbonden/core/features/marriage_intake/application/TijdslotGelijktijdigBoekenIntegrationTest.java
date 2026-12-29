@@ -7,6 +7,7 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoor
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.IntakeMarriageTypeDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.TijdslotNietBeschikbaarException;
 import nl.rotterdam.verbonden.core.integration_test.CompleetDossierTestData;
+import nl.rotterdam.verbonden.core.integration_test.InstelbareKlok;
 import nl.rotterdam.verbonden.core.integration_test.VerbondenIntegrationTest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -55,12 +56,16 @@ class TijdslotGelijktijdigBoekenIntegrationTest {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
+    @Autowired
+    private InstelbareKlok klok;
+
     private final List<UUID> dossiers = new ArrayList<>();
     private long locatieId;
     private Set<Long> beschikbaarhedenVooraf;
 
     @BeforeEach
     void maakBeschikbaarheid() {
+        klok.zetOp(LocalDate.of(2026, 12, 15));
         locatieId = marriageIntakeService.findAllMarriageTypes().stream()
                 .filter(type -> type.soort() == CeremonieSoort.KLEIN)
                 .map(IntakeMarriageTypeDto::locatieId)
@@ -72,6 +77,7 @@ class TijdslotGelijktijdigBoekenIntegrationTest {
 
     @AfterEach
     void opruimen() {
+        klok.zetTerug();
         dossiers.forEach(marriageIntakeService::delete);
         beschikbaarheden().stream()
                 .filter(id -> !beschikbaarhedenVooraf.contains(id))

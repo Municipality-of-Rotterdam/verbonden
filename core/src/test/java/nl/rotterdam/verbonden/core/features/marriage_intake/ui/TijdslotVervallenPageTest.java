@@ -18,6 +18,9 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SaveGetuigenD
 import nl.rotterdam.verbonden.core.identity.Roles;
 import nl.rotterdam.verbonden.core.integration_test.BaseWicketTest;
 import nl.rotterdam.verbonden.core.integration_test.CompleetDossierTestData;
+import nl.rotterdam.verbonden.core.integration_test.InstelbareKlok;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -41,6 +44,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Transactional
 class TijdslotVervallenPageTest extends BaseWicketTest {
 
+    private static final LocalDate VANDAAG = LocalDate.of(2026, 12, 15);
     private static final String MELDING = "De datum en tijd die u koos, zijn niet meer beschikbaar.";
     private static final String MELDING_BEHEER = "De gekozen datum en tijd kunnen niet meer";
 
@@ -52,6 +56,19 @@ class TijdslotVervallenPageTest extends BaseWicketTest {
 
     @Autowired
     private LocationAdministrationService locationAdministrationService;
+
+    @Autowired
+    private InstelbareKlok klok;
+
+    @BeforeEach
+    void zetKlok() {
+        klok.zetOp(VANDAAG);
+    }
+
+    @AfterEach
+    void zetKlokTerug() {
+        klok.zetTerug();
+    }
 
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
@@ -151,7 +168,7 @@ class TijdslotVervallenPageTest extends BaseWicketTest {
         for (DayOfWeek dag : DayOfWeek.values()) {
             locationAdministrationService.createBeschikbaarheid(new CreateBeschikbaarheidDto(
                     locatieId, CeremonieSoort.GROOT, dag, LocalTime.of(9, 0), LocalTime.of(12, 0), 60,
-                    Bedrag.of("100.00"), LocalDate.now().minusMonths(1), LocalDate.now().plusYears(2)));
+                    Bedrag.of("100.00"), VANDAAG.minusMonths(1), VANDAAG.plusYears(2)));
         }
         UUID dossierId = marriageIntakeService.create(new CreateDossierDto(RegistratieType.HUWELIJK,
                 huwelijkstypeId(marriageIntakeService, CeremonieSoort.GROOT), locatieId, BSN_PARTNER_1));
