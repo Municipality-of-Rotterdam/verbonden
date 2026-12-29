@@ -58,11 +58,14 @@ class TrouwlijstAdministrationServiceImpl implements TrouwlijstAdministrationSer
     @Override
     @Transactional(readOnly = true)
     public List<ListTrouwlijstDossierDto> findBevestigdeDossiers(LocalDate van, LocalDate tot) {
+        List<TrouwlijstAfspraakDto> afspraken =
+                trouwlijstRepository.findByDatumBetweenAndStatusIn(van, tot, BEVESTIGDE_STATUSSEN);
+        List<UUID> dossierIds = afspraken.stream().map(TrouwlijstAfspraakDto::dossierId).toList();
         Map<UUID, List<TrouwlijstPartnerDto>> partnersPerDossier = trouwlijstRepository
-                .findPartnersByDatumBetweenAndStatusIn(van, tot, BEVESTIGDE_STATUSSEN).stream()
+                .findPartnersByDossierIdIn(dossierIds).stream()
                 .collect(Collectors.groupingBy(TrouwlijstPartnerGegevensDto::dossierId,
                         Collectors.mapping(this::toPartnerDto, Collectors.toList())));
-        return trouwlijstRepository.findByDatumBetweenAndStatusIn(van, tot, BEVESTIGDE_STATUSSEN).stream()
+        return afspraken.stream()
                 .map(afspraak -> toDto(afspraak, partnersPerDossier.getOrDefault(afspraak.dossierId(), List.of())))
                 .toList();
     }
