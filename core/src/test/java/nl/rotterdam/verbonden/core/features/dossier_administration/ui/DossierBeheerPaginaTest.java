@@ -767,6 +767,71 @@ class DossierBeheerPaginaTest extends BaseWicketTest {
     }
 
     @Test
+    void partnerToevoegen_zonderBsnEnZonderControle_enDaarnaIdentiteitVastleggen() {
+        UUID dossierId = testData.maakConceptDossier();
+        tester.startPage(DossierDetailPage.class,
+                DossierBeheerBasePage.parametersVoor(dossierId, DossierTab.PARTNERS));
+        tester.clickLink(pad("partnerToevoegen"));
+        tester.assertRenderedPage(DossierPartnerCreatePage.class);
+
+        formTester("partnerForm").setValue(veld("partnerForm", "zonderBsn"), true);
+        tester.addRequestHeader("sec-fetch-site", "same-origin");
+        tester.executeAjaxEvent(tester.getComponentFromLastRenderedPage(
+                pad("partnerForm") + ":" + veld("partnerForm", "zonderBsn")), "change");
+
+        FormTester form = formTester("partnerForm");
+        form.setValue(veld("partnerForm", "persoonsnummer"), "123-45-6789");
+        form.setValue(veld("partnerForm", "achternaam"), "Smith");
+        form.setValue(veld("partnerForm", "voornamen"), "John");
+        form.setValue(veld("partnerForm", "geboortedatum"), "1990-04-01");
+        form.setValue(veld("partnerForm", "emailadres"), "john@example.com");
+        tester.addRequestHeader("sec-fetch-site", "same-origin");
+        form.submit(veld("partnerForm", "toevoegen"));
+
+        tester.assertNoErrorMessage();
+        tester.assertRenderedPage(DossierDetailPage.class);
+        assertThat(tester.getLastResponseAsString())
+                .contains("Smith", "john@example.com", "Nog niet gecontroleerd",
+                        "De identiteit van een partner is nog niet gecontroleerd.")
+                .doesNotContain("Partner 2 toevoegen");
+
+        tester.startPage(DossierPartnerUpdatePage.class, DossierPartnerUpdatePage.parametersVoor(dossierId, 2));
+        FormTester wijzigen = formTester("partnerForm");
+        wijzigen.setValue(veld("partnerForm", "identiteitGecontroleerd"), true);
+        tester.addRequestHeader("sec-fetch-site", "same-origin");
+        wijzigen.submit(veld("partnerForm", "opslaan"));
+
+        tester.assertRenderedPage(DossierDetailPage.class);
+        assertThat(tester.getLastResponseAsString())
+                .contains("Gecontroleerd door medewerker")
+                .doesNotContain("Nog niet gecontroleerd");
+    }
+
+    @Test
+    void partnerToevoegen_metHetBsnVanPartner1_toontMelding() {
+        UUID dossierId = testData.maakConceptDossier();
+        tester.startPage(DossierPartnerCreatePage.class, DossierBeheerBasePage.parametersVoor(dossierId));
+        assertPaginaSerialiseerbaar();
+
+        FormTester form = formTester("partnerForm");
+        form.setValue(veld("partnerForm", "bsn"), CompleetDossierTestData.BSN_PARTNER_1.getValue());
+        tester.addRequestHeader("sec-fetch-site", "same-origin");
+        form.submit(veld("partnerForm", "toevoegen"));
+
+        tester.assertRenderedPage(DossierPartnerCreatePage.class);
+        assertThat(tester.getLastResponseAsString()).contains("Partner 1 en partner 2 hebben hetzelfde BSN.");
+    }
+
+    @Test
+    void partnerToevoegen_bijTweePartners_gaatTerugNaarHetDossier() {
+        UUID dossierId = maakDossierMetPartnerZonderBsn();
+
+        tester.startPage(DossierPartnerCreatePage.class, DossierBeheerBasePage.parametersVoor(dossierId));
+
+        tester.assertRenderedPage(DossierDetailPage.class);
+    }
+
+    @Test
     void beheerpagina_isNederlandsOokAlsDeSessieEenAndereTaalHeeft() {
         tester.getSession().setLocale(Locale.ENGLISH);
         tester.startPage(DossierCreatePage.class);

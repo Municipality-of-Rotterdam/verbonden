@@ -122,6 +122,11 @@ public interface MarriageIntakeService {
     void dienIn(UUID dossierId);
 
     /**
+     * Als {@link #dienIn}, maar het paar krijgt geen bevestigingsmail.
+     */
+    void dienInZonderBevestigingsmail(UUID dossierId);
+
+    /**
      * Dient een dossier in na een gelukte betaling, ook als het intussen niet meer compleet is. Geeft {@code false}
      * terug als het dossier geen concept meer is, bijvoorbeeld omdat het intussen is ingediend of geannuleerd.
      */

@@ -1,5 +1,10 @@
 package nl.rotterdam.verbonden.core.features.dossier_administration.application;
 
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.OntbrekendOnderdeel;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierNietWijzigbaarException;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierNietCompleetException;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.PartnerToevoegenNietMogelijkException;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreatePartnerDto;
 import nl.rotterdam.verbonden.core.domain.BuitenlandsPersoonsnummer;
 import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
 import nl.rotterdam.verbonden.core.domain.Postcode;
@@ -222,7 +227,7 @@ class DossierBeheerIntegrationTest {
             PartnerGegevensDto partner = partner(dossierId, volgorde);
             dossierAdministrationService.updatePartner(dossierId, new ChangePartnerDto(volgorde, partner.versie(),
                     "Smith", null, null,
-                    partner.buitenlandsPersoonsnummer(), partner.bsn() == null ? PERSOONSGEGEVENS : null));
+                    partner.buitenlandsPersoonsnummer(), partner.bsn() == null ? PERSOONSGEGEVENS : null, false));
         }
 
         dossierAdministrationService.updateCeremonie(dossierId,
@@ -315,10 +320,10 @@ class DossierBeheerIntegrationTest {
         UUID dossierId = maakDossierMetPartnerZonderBsn();
         long versie = partner(dossierId, 1).versie();
         dossierAdministrationService.updatePartner(dossierId, new ChangePartnerDto(1, versie, null,
-                new Telefoonnummer("0612345678"), null, null, null));
+                new Telefoonnummer("0612345678"), null, null, null, false));
 
         assertThatThrownBy(() -> dossierAdministrationService.updatePartner(dossierId, new ChangePartnerDto(1, versie,
-                null, new Telefoonnummer("0687654321"), null, null, null)))
+                null, new Telefoonnummer("0687654321"), null, null, null, false)))
                 .isInstanceOf(org.springframework.dao.OptimisticLockingFailureException.class);
     }
 
@@ -327,7 +332,7 @@ class DossierBeheerIntegrationTest {
         UUID dossierId = maakDossierMetPartnerZonderBsn();
 
         assertThatThrownBy(() -> dossierAdministrationService.updatePartner(dossierId, new ChangePartnerDto(1,
-                partner(dossierId, 1).versie(), null, null, null, null, PERSOONSGEGEVENS)))
+                partner(dossierId, 1).versie(), null, null, null, null, PERSOONSGEGEVENS, false)))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -506,6 +511,98 @@ class DossierBeheerIntegrationTest {
                 new ChangeCeremonieDto(RegistratieType.HUWELIJK, huwelijkstypeId(marriageIntakeService, CeremonieSoort.KLEIN),
                         CeremonieTaal.ENGELS, 9, null, null)))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void createPartner_zonderBsn_behoudtHetDossierEnLegtContactgegevensEnControleVast() {
+        UUID dossierId = testData.maakConceptDossier();
+
+        long partnerId = dossierAdministrationService.createPartner(dossierId, new CreatePartnerDto(null,
+                PERSOONSNUMMER, PERSOONSGEGEVENS, new Telefoonnummer("0612345678"), null, true));
+
+        assertThat(partnerId).isPositive();
+        DossierDetailDto detail = dossierAdministrationService.findDetail(dossierId);
+        assertThat(detail.taal()).isEqualTo(CeremonieTaal.NEDERLANDS);
+        assertThat(detail.partners()).hasSize(2);
+        DetailPartnerDto partner2 = detail.partners().get(1);
+        assertThat(partner2.gegevens().achternaam()).isEqualTo("Smith");
+        assertThat(partner2.gegevens().telefoonnummer()).isEqualTo(new Telefoonnummer("0612345678"));
+        assertThat(partner2.identiteitGecontroleerdDoor()).isEqualTo("medewerker");
+        assertThat(partner2.identiteitNogControleren()).isFalse();
+        assertThat(detail.ontbrekendeOnderdelen())
+                .doesNotContain(OntbrekendOnderdeel.PARTNER_GEKOPPELD, OntbrekendOnderdeel.IDENTITEIT);
+        // De uitnodiging is vervallen
+        assertThat(marriageIntakeService.resolveAccess(dossierId, BSN_PARTNER_2).scenario())
+                .isEqualTo(DossierAccessOutcome.Scenario.NOT_AUTHORIZED);
+    }
+
+    @Test
+    void createPartner_metBsn_haaltPersoonsgegevensUitDeBrpEnGeeftToegang() {
+        UUID dossierId = testData.maakConceptDossier();
+
+        dossierAdministrationService.createPartner(dossierId, partnerMetBsn(BSN_PARTNER_2, true));
+
+        assertThat(partner(dossierId, 2).achternaam()).isEqualTo("De Vries");
+        assertThat(marriageIntakeService.resolveAccess(dossierId, BSN_PARTNER_2).scenario())
+                .isEqualTo(DossierAccessOutcome.Scenario.GRANTED);
+    }
+
+    @Test
+    void createPartner_zonderIdentiteitscontrole_blokkeertIndienenTotDeControleIsVastgelegd() {
+        testData.maakBeschikbaarheidVoorKleinHuwelijk();
+        UUID dossierId = testData.maakConceptDossier();
+        LocalDateTime slot = marriageIntakeService.findAllBeschikbareSlots(dossierId).iterator().next();
+        dossierAdministrationService.updateAfspraak(dossierId, slot.toLocalDate(), slot.toLocalTime());
+        dossierAdministrationService.updateGetuigen(dossierId, List.of(
+                getuige(1, "Kwik van Willegenburgh"), getuige(2, "Kwek van Willegenburgh")));
+        marriageIntakeService.slaAantalBezoekersOp(dossierId, 4);
+        dossierAdministrationService.createPartner(dossierId, partnerMetBsn(BSN_PARTNER_2, false));
+        marriageIntakeService.slaPartnerGegevensOp(dossierId, 1, "Jansen");
+        marriageIntakeService.slaPartnerGegevensOp(dossierId, 2, "Jansen");
+
+        assertThat(dossierAdministrationService.findDetail(dossierId).ontbrekendeOnderdelen())
+                .containsExactly(OntbrekendOnderdeel.IDENTITEIT);
+        assertThatThrownBy(() -> dossierAdministrationService.dienIn(dossierId))
+                .isInstanceOf(DossierNietCompleetException.class);
+
+        dossierAdministrationService.updatePartner(dossierId, new ChangePartnerDto(2, partner(dossierId, 2).versie(),
+                "Jansen", null, null, null, null, true));
+        assertThat(dossierAdministrationService.findDetail(dossierId).partners().get(1)).satisfies(partner -> {
+            assertThat(partner.identiteitNogControleren()).isFalse();
+            assertThat(partner.identiteitGecontroleerdDoor()).isEqualTo("medewerker");
+            assertThat(partner.identiteitGecontroleerdOp()).isNotNull();
+        });
+        dossierAdministrationService.dienIn(dossierId);
+        assertThat(marriageIntakeService.findStatus(dossierId)).isEqualTo(DossierStatus.INGEDIEND);
+    }
+
+    @Test
+    void createPartner_bijTweePartnersOfAfgerondDossier_wordtGeweigerd() {
+        UUID metTweePartners = maakDossierMetPartnerZonderBsn();
+        UUID geannuleerd = testData.maakConceptDossier();
+        dossierAdministrationService.annuleer(geannuleerd);
+
+        assertThatThrownBy(() -> dossierAdministrationService.createPartner(metTweePartners,
+                partnerMetBsn(BSN_PARTNER_2, true)))
+                .isInstanceOf(PartnerToevoegenNietMogelijkException.class);
+        assertThatThrownBy(() -> dossierAdministrationService.createPartner(geannuleerd,
+                partnerMetBsn(BSN_PARTNER_2, true)))
+                .isInstanceOf(DossierNietWijzigbaarException.class);
+    }
+
+    @Test
+    void createPartner_dieAlEenEigenDossierHeeft_wordtGeweigerd() {
+        UUID dossierId = testData.maakConceptDossier();
+        UUID eigenDossier = testData.maakConceptDossier(BSN_PARTNER_2);
+
+        assertThatThrownBy(() -> dossierAdministrationService.createPartner(dossierId,
+                partnerMetBsn(BSN_PARTNER_2, true)))
+                .isInstanceOf(PartnerHeeftAlDossierException.class);
+        assertThat(marriageIntakeService.findStatus(eigenDossier)).isEqualTo(DossierStatus.CONCEPT);
+    }
+
+    private static CreatePartnerDto partnerMetBsn(BurgerServiceNummer bsn, boolean identiteitGecontroleerd) {
+        return new CreatePartnerDto(bsn, null, null, null, null, identiteitGecontroleerd);
     }
 
     private UUID maakDossierMetPartnerZonderBsn() {

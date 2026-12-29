@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html xmlns:wicket="http://wicket.apache.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Partner 2 toevoegen</title>
+</head>
+<body>
+<wicket:extend>
+    <h1 wicket:id="titel">Partner 2 toevoegen</h1>
+
+    <p><a wicket:id="terugLink" class="utrecht-button utrecht-button--secondary-action"><wicket:message key="dossier.partner.toevoegen.terug">Terug naar dossier</wicket:message></a></p>
+
+    <p><wicket:message key="dossier.partner.toevoegen.uitleg">Uitleg</wicket:message></p>
+
+    <div wicket:id="feedback"></div>
+
+    <form wicket:id="partnerForm" class="d-flex flex-column gap-3">
+        <div wicket:id="identificatie" class="d-flex flex-column gap-3">
+            <div wicket:id="zonderBsn"></div>
+            <div wicket:id="bsn"></div>
+            <div wicket:id="persoonsgegevens"></div>
+        </div>
+        <div class="d-flex flex-wrap gap-3">
+            <div wicket:id="telefoonnummer"></div>
+            <div wicket:id="emailadres"></div>
+        </div>
+        <div wicket:id="identiteitGecontroleerd"></div>
+        <div>
+            <button wicket:id="toevoegen" type="submit"></button>
+        </div>
+    </form>
+</wicket:extend>
+</body>
+</html>

@@ -42,6 +42,7 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.ui.DossiersJs
 import nl.rotterdam.verbonden.core.features.dossier_administration.ui.DossierMailDetailPage;
 import nl.rotterdam.verbonden.core.features.dossier_administration.ui.DossierMailCreatePage;
 import nl.rotterdam.verbonden.core.features.dossier_administration.ui.DossierGetuigenUpdatePage;
+import nl.rotterdam.verbonden.core.features.dossier_administration.ui.DossierPartnerCreatePage;
 import nl.rotterdam.verbonden.core.features.dossier_administration.ui.DossierPartnerUpdatePage;
 import nl.rotterdam.verbonden.core.features.babs_administration.ui.PersonFullNameWicketConverter;
 import nl.rotterdam.verbonden.core.domain.Emailadres;
@@ -235,6 +236,7 @@ public class WicketApplication extends WicketBootStandardWebApplication {
         mountPage("/beheer/dossiers/${dossierId}", DossierDetailPage.class);
         mountPage("/beheer/dossiers/${dossierId}/ceremonie", DossierCeremonieUpdatePage.class);
         mountPage("/beheer/dossiers/${dossierId}/datum", DossierAfspraakUpdatePage.class);
+        mountPage("/beheer/dossiers/${dossierId}/partners/nieuw", DossierPartnerCreatePage.class);
         mountPage("/beheer/dossiers/${dossierId}/partners/${volgorde}", DossierPartnerUpdatePage.class);
         mountPage("/beheer/dossiers/${dossierId}/getuigen", DossierGetuigenUpdatePage.class);
         mountPage("/beheer/dossiers/${dossierId}/extras", DossierExtrasUpdatePage.class);

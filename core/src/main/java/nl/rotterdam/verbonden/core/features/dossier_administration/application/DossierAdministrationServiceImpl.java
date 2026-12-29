@@ -9,6 +9,7 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListBe
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BetalingStatus;
 import nl.rotterdam.verbonden.core.persistence.BetaalmutatieEntity;
 import nl.rotterdam.verbonden.core.persistence.BetalingEntity;
+import nl.rotterdam.verbonden.core.domain.BuitenlandsPersoonsnummer;
 import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
 import nl.rotterdam.verbonden.core.domain.BijlageOpmerking;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.BaliebetalingNietMogelijkException;
@@ -20,6 +21,9 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.domain.Indien
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ChangeCeremonieDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ChangeExtrasDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ChangePartnerDto;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreatePartnerDto;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.PartnerToevoegenNietMogelijkException;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BetalingLooptAlException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateBalieDossierDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateDossierBestandDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateDossierNotitieDto;
@@ -85,6 +89,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -189,7 +194,8 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
                 .map(gegevens -> {
                     HuwelijksDossiersPartnerEntity partner = getPartner(dossier, gegevens.volgorde());
                     return new DetailPartnerDto(gegevens,
-                            partner.getIdentiteitGecontroleerdDoor(), partner.getIdentiteitGecontroleerdOp());
+                            partner.getIdentiteitGecontroleerdDoor(), partner.getIdentiteitGecontroleerdOp(),
+                            partner.isIdentiteitNogControleren());
                 })
                 .toList();
 
@@ -405,19 +411,8 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
             throw new IllegalArgumentException("Een medewerker maakt een dossier aan via de balie of video");
         }
         PersonInfo persoon1 = controleerNieuwePartner(dto.bsnPartner1());
-        PersonInfo persoon2 = null;
-        boolean partner2HeeftBsn = dto.bsnPartner2() != null;
-        if (partner2HeeftBsn == (dto.persoonsnummerPartner2() != null)) {
-            throw new IllegalArgumentException("Partner 2 heeft óf een BSN, óf een buitenlands persoonsnummer");
-        }
-        if (partner2HeeftBsn) {
-            if (dto.bsnPartner2().equals(dto.bsnPartner1())) {
-                throw new IllegalArgumentException("De partners moeten verschillende BSN's hebben");
-            }
-            persoon2 = controleerNieuwePartner(dto.bsnPartner2());
-        } else {
-            controleerPersoonsgegevens(dto.persoonsgegevensPartner2());
-        }
+        String brpNaamPartner2 = controleerPartner2(dto.bsnPartner1(), dto.bsnPartner2(),
+                dto.persoonsnummerPartner2(), dto.persoonsgegevensPartner2());
 
         String medewerker = medewerker();
         HuwelijksDossierEntity dossier = new HuwelijksDossierEntity(
@@ -451,13 +446,70 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
             dossier.kiesVrijeTrouwlocatie(locatie, dto.vrijeTrouwlocatie());
         }
         dossier.voegPartnerToe(dto.bsnPartner1(), persoon1.naam(), medewerker);
-        if (partner2HeeftBsn) {
-            dossier.voegPartnerToe(dto.bsnPartner2(), persoon2.naam(), medewerker);
-        } else {
-            HuwelijksDossiersPartnerEntity partner2 = dossier.voegPartnerZonderBsnToe(dto.persoonsnummerPartner2(), medewerker);
-            neemPersoonsgegevensOver(partner2, dto.persoonsgegevensPartner2());
-        }
+        voegPartner2Toe(dossier, dto.bsnPartner2(), brpNaamPartner2, dto.persoonsnummerPartner2(),
+                dto.persoonsgegevensPartner2(), medewerker);
         return dossierAdministrationRepository.save(dossier).getUuid();
+    }
+
+    @Override
+    @Transactional
+    public long createPartner(UUID dossierId, CreatePartnerDto dto) {
+        // De lock laat dit wachten op een partner die tegelijk de uitnodiging accepteert, en andersom
+        HuwelijksDossierEntity dossier = lockDossier(dossierId);
+        if (!dossier.getStatus().isPartnerToevoegenMogelijk()) {
+            throw new DossierNietWijzigbaarException(dossierId, dossier.getStatus(),
+                    Arrays.stream(DossierStatus.values())
+                            .filter(DossierStatus::isPartnerToevoegenMogelijk)
+                            .collect(Collectors.toSet()));
+        }
+        if (dossier.getPartners().size() != 1) {
+            throw new PartnerToevoegenNietMogelijkException(dossierId, dossier.getPartners().size());
+        }
+        String brpNaam = controleerPartner2(dossier.getPartners().getFirst().getBsn(), dto.bsn(),
+                dto.buitenlandsPersoonsnummer(), dto.persoonsgegevens());
+
+        HuwelijksDossiersPartnerEntity partner = voegPartner2Toe(dossier, dto.bsn(), brpNaam,
+                dto.buitenlandsPersoonsnummer(), dto.persoonsgegevens(),
+                dto.identiteitGecontroleerd() ? medewerker() : null);
+        if (!dto.identiteitGecontroleerd()) {
+            partner.markeerIdentiteitNogControleren();
+        }
+        partner.setTelefoonnummer(dto.telefoonnummer());
+        partner.setEmailadres(dto.emailadres());
+        dossierAdministrationRepository.flush();
+        return partner.getId();
+    }
+
+    /**
+     * @return de naam uit de BRP, of {@code null} voor een partner zonder BSN
+     */
+    private String controleerPartner2(BurgerServiceNummer bsnPartner1, BurgerServiceNummer bsn,
+                                      BuitenlandsPersoonsnummer persoonsnummer, PersoonsgegevensDto persoonsgegevens) {
+        if ((bsn != null) == (persoonsnummer != null)) {
+            throw new IllegalArgumentException("Partner 2 heeft óf een BSN, óf een buitenlands persoonsnummer");
+        }
+        if (bsn == null) {
+            controleerPersoonsgegevens(persoonsgegevens);
+            return null;
+        }
+        if (bsn.equals(bsnPartner1)) {
+            throw new IllegalArgumentException("De partners moeten verschillende BSN's hebben");
+        }
+        return controleerNieuwePartner(bsn).naam();
+    }
+
+    private static HuwelijksDossiersPartnerEntity voegPartner2Toe(
+            HuwelijksDossierEntity dossier, BurgerServiceNummer bsn, String brpNaam,
+            BuitenlandsPersoonsnummer persoonsnummer, PersoonsgegevensDto persoonsgegevens,
+            String identiteitGecontroleerdDoor) {
+        if (bsn != null) {
+            dossier.voegPartnerToe(bsn, brpNaam, identiteitGecontroleerdDoor);
+            return dossier.getPartners().getLast();
+        }
+        HuwelijksDossiersPartnerEntity partner =
+                dossier.voegPartnerZonderBsnToe(persoonsnummer, identiteitGecontroleerdDoor);
+        neemPersoonsgegevensOver(partner, persoonsgegevens);
+        return partner;
     }
 
     private PersonInfo controleerNieuwePartner(BurgerServiceNummer bsn) {
@@ -646,6 +698,9 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
             partner.setBuitenlandsPersoonsnummer(dto.buitenlandsPersoonsnummer());
             neemPersoonsgegevensOver(partner, dto.persoonsgegevens());
         }
+        if (dto.identiteitGecontroleerd() && partner.isIdentiteitNogControleren()) {
+            partner.legIdentiteitscontroleVast(medewerker(), LocalDateTime.now(clock));
+        }
         // Flush, zodat Hibernate de versie controleert binnen deze transactie
         dossierAdministrationRepository.flush();
     }
@@ -716,9 +771,25 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
 
     @Override
     @Transactional
+    public void dienImportIn(UUID dossierId, boolean bevestigingsmail) {
+        HuwelijksDossierEntity dossier = lockDossier(dossierId);
+        if (dossier.getKanaal() != AanmaakKanaal.IMPORT) {
+            throw new IllegalArgumentException("Dossier " + dossierId + " is niet geïmporteerd");
+        }
+        if (dossier.heeftLopendeRegistratieBetaling()) {
+            throw new BetalingLooptAlException("Voor dossier " + dossierId + " loopt nog een online betaling");
+        }
+        if (bevestigingsmail) {
+            marriageIntakeService.dienIn(dossierId);
+        } else {
+            marriageIntakeService.dienInZonderBevestigingsmail(dossierId);
+        }
+    }
+
+    @Override
+    @Transactional
     public void annuleer(UUID dossierId) {
-        HuwelijksDossierEntity dossier = dossierAdministrationRepository.lockByUuid(dossierId)
-                .orElseThrow(() -> new IllegalArgumentException("Dossier niet gevonden: " + dossierId));
+        HuwelijksDossierEntity dossier = lockDossier(dossierId);
         if (!dossier.getStatus().isActief()) {
             throw new DossierNietWijzigbaarException(dossierId, dossier.getStatus(), DossierStatus.ACTIEVE_STATUSSEN);
         }
@@ -886,6 +957,11 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
 
     private HuwelijksDossierEntity getDossier(UUID dossierId) {
         return dossierAdministrationRepository.findByUuid(dossierId)
+                .orElseThrow(() -> new IllegalArgumentException("Dossier niet gevonden: " + dossierId));
+    }
+
+    private HuwelijksDossierEntity lockDossier(UUID dossierId) {
+        return dossierAdministrationRepository.lockByUuid(dossierId)
                 .orElseThrow(() -> new IllegalArgumentException("Dossier niet gevonden: " + dossierId));
     }
 

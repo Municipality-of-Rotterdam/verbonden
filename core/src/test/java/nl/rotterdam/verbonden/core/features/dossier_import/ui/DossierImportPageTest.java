@@ -1,5 +1,11 @@
 package nl.rotterdam.verbonden.core.features.dossier_import.ui;
 
+import org.apache.poi.ss.usermodel.Row;
+import java.util.function.Consumer;
+import java.util.UUID;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
+import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
+import nl.rotterdam.verbonden.core.features.dossier_administration.application.DossierAdministrationService;
 import nl.rotterdam.verbonden.core.features.dossier_administration.ui.DossierAdministrationPage;
 import nl.rotterdam.verbonden.core.features.dossier_administration.ui.DossierDetailPage;
 import nl.rotterdam.verbonden.core.features.dossier_import.application.DossierImportService;
@@ -29,6 +35,12 @@ class DossierImportPageTest extends BaseWicketTest {
 
     @Autowired
     private DossierImportService dossierImportService;
+
+    @Autowired
+    private DossierAdministrationService dossierAdministrationService;
+
+    @Autowired
+    private MarriageIntakeService marriageIntakeService;
 
     @Test
     @WithMockUser(username = "beheerder", roles = Roles.BEHEER)
@@ -98,10 +110,53 @@ class DossierImportPageTest extends BaseWicketTest {
         }
     }
 
+    @Test
+    @WithMockUser(username = "beheerder", roles = Roles.BEHEER)
+    void geimporteerdConcept_kanZonderBetalingEnZonderEmailsWordenIngediend() {
+        UUID dossierId = dossierImportService.importeer(bestand(rij -> {
+            zet(rij, "Dossiernummer", "IMPORT-0001");
+            zet(rij, "Status", "CONCEPT");
+            zet(rij, "Ingediend op", "");
+            zet(rij, "Internationale akte", "Ja");
+        })).rijen().getFirst().dossierId();
+        marriageIntakeService.slaPartnerGegevensOp(dossierId, 1, "Jansen");
+        marriageIntakeService.slaPartnerGegevensOp(dossierId, 2, "Jansen");
+
+        tester.startPage(DossierDetailPage.class, DossierDetailPage.parametersVoor(dossierId));
+        assertThat(tester.getLastResponseAsString())
+                .contains("Een geïmporteerd dossier geldt als betaald", "Geen e-mails verzenden")
+                .doesNotContain("Er moet nog een betaling worden verwerkt");
+        assertPaginaSerialiseerbaar();
+
+        FormTester form = formTester("actiesForm");
+        form.setValue(veld("actiesForm", "zonderMails"), true);
+        tester.addRequestHeader("sec-fetch-site", "same-origin");
+        form.submit(veld("actiesForm", "indienen"));
+
+        tester.assertNoErrorMessage();
+        assertThat(marriageIntakeService.findStatus(dossierId)).isEqualTo(DossierStatus.INGEDIEND);
+        assertThat(dossierAdministrationService.findMails(dossierId)).isEmpty();
+        assertThat(tester.getLastResponseAsString()).doesNotContain("Geen e-mails verzenden");
+    }
+
     private byte[] metDossiernummer(String dossiernummer) {
+        return bestand(rij -> zet(rij, "Dossiernummer", dossiernummer));
+    }
+
+    private static void zet(Row rij, String kop, String waarde) {
+        for (var cel : rij.getSheet().getRow(0)) {
+            if (cel.getStringCellValue().equals(kop)) {
+                rij.createCell(cel.getColumnIndex()).setCellValue(waarde);
+                return;
+            }
+        }
+        throw new IllegalArgumentException("Geen kolom " + kop);
+    }
+
+    private byte[] bestand(Consumer<Row> wijziging) {
         try (XSSFWorkbook workbook = new XSSFWorkbook(new ByteArrayInputStream(dossierImportService.maakTemplate()));
              ByteArrayOutputStream uit = new ByteArrayOutputStream()) {
-            workbook.getSheet("Dossiers").getRow(1).getCell(0).setCellValue(dossiernummer);
+            wijziging.accept(workbook.getSheet("Dossiers").getRow(1));
             workbook.write(uit);
             return uit.toByteArray();
         } catch (IOException e) {

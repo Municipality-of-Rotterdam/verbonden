@@ -48,7 +48,9 @@
             </ul>
         </div>
         <div wicket:id="betalingNodig"></div>
-        <form wicket:id="actiesForm" class="d-flex gap-2">
+        <div wicket:id="importGeldtAlsBetaald"></div>
+        <form wicket:id="actiesForm" class="d-flex flex-column align-items-start gap-2">
+            <div wicket:id="zonderMails"></div>
             <button wicket:id="indienen" type="submit"></button>
         </form>
         <form wicket:id="workflowForm" class="mt-3">
@@ -148,6 +150,7 @@
                 </div>
             </div>
             <p wicket:id="partner2NietGekoppeld"></p>
+            <p><a wicket:id="partnerToevoegen" class="utrecht-button utrecht-button--secondary-action"><wicket:message key="dossier.partner.toevoegen">Partner 2 toevoegen</wicket:message></a></p>
         </section>
     </wicket:fragment>
 

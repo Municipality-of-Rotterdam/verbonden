@@ -13,6 +13,7 @@ public class PartnerFormDto implements Serializable {
     private Telefoonnummer telefoonnummer;
     private Emailadres emailadres;
     private final PersoonsgegevensFormDto persoonsgegevens = new PersoonsgegevensFormDto();
+    private boolean identiteitGecontroleerd;
 
     public static PartnerFormDto vanDto(PartnerGegevensDto dto) {
         PartnerFormDto form = new PartnerFormDto();
@@ -61,6 +62,15 @@ public class PartnerFormDto implements Serializable {
 
     public void setEmailadres(Emailadres emailadres) {
         this.emailadres = emailadres;
+    }
+
+    /** Alleen van belang zolang de identiteit nog gecontroleerd moet worden. */
+    public boolean isIdentiteitGecontroleerd() {
+        return identiteitGecontroleerd;
+    }
+
+    public void setIdentiteitGecontroleerd(boolean identiteitGecontroleerd) {
+        this.identiteitGecontroleerd = identiteitGecontroleerd;
     }
 
     /** Alleen van belang voor een partner zonder BSN. */

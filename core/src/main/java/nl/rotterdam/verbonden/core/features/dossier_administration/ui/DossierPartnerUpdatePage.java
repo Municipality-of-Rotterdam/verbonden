@@ -1,6 +1,7 @@
 package nl.rotterdam.verbonden.core.features.dossier_administration.ui;
 
 import nl.rotterdam.nl_design_system.wicket.components.button.RdButton;
+import nl.rotterdam.nl_design_system.wicket.components.form_field_checkbox.RdFormFieldCheckbox;
 import nl.rotterdam.nl_design_system.wicket.components.form_field_text_input.RdFormFieldTextInput;
 import nl.rotterdam.verbonden.core.administration_common.RdFormFieldSelect;
 import nl.rotterdam.verbonden.core.domain.Emailadres;
@@ -18,6 +19,7 @@ import org.apache.wicket.markup.html.panel.FeedbackPanel;
 import org.apache.wicket.model.IModel;
 import org.apache.wicket.model.LambdaModel;
 import org.apache.wicket.model.Model;
+import org.apache.wicket.model.ResourceModel;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
 import org.springframework.dao.OptimisticLockingFailureException;
 
@@ -36,15 +38,17 @@ public class DossierPartnerUpdatePage extends DossierBeheerBasePage {
     static final String VOLGORDE = "volgorde";
 
     private final PartnerGegevensDto partner;
+    private final boolean identiteitNogControleren;
 
     public DossierPartnerUpdatePage(PageParameters params) {
         super(params);
         int volgorde = params.get(VOLGORDE).toInt(0);
-        partner = dossier.partners().stream()
-                .map(DetailPartnerDto::gegevens)
-                .filter(p -> p.volgorde() == volgorde)
+        DetailPartnerDto detail = dossier.partners().stream()
+                .filter(p -> p.gegevens().volgorde() == volgorde)
                 .findFirst()
                 .orElseThrow(() -> new RestartResponseException(DossierDetailPage.class, parametersVoor(dossierId, DossierTab.PARTNERS)));
+        partner = detail.gegevens();
+        identiteitNogControleren = detail.identiteitNogControleren();
 
         pageBody.add(
                 new Label("titel", "Partner " + volgorde + " wijzigen - dossier " + dossierId),
@@ -108,6 +112,12 @@ public class DossierPartnerUpdatePage extends DossierBeheerBasePage {
                             .setModelType(Emailadres.class),
                     new PersoonsgegevensPanel("persoonsgegevens", model.map(PartnerFormDto::getPersoonsgegevens))
                             .setVisible(partner.bsn() == null),
+                    new RdFormFieldCheckbox("identiteitGecontroleerd",
+                            LambdaModel.of(model, PartnerFormDto::isIdentiteitGecontroleerd,
+                                    PartnerFormDto::setIdentiteitGecontroleerd),
+                            new ResourceModel("dossier.partner.identiteit.gecontroleerd"),
+                            new ResourceModel("dossier.partner.identiteit.gecontroleerd.uitleg"))
+                            .setVisible(identiteitNogControleren),
                     new RdButton("opslaan", Model.of("Opslaan"))
             );
         }
@@ -124,7 +134,8 @@ public class DossierPartnerUpdatePage extends DossierBeheerBasePage {
                         f.getTelefoonnummer(),
                         f.getEmailadres(),
                         zonderBsn ? f.getPersoonsgegevens().getPersoonsnummer() : null,
-                        zonderBsn ? f.getPersoonsgegevens().naarDto() : null));
+                        zonderBsn ? f.getPersoonsgegevens().naarDto() : null,
+                        f.isIdentiteitGecontroleerd()));
                 naarDetailPagina(DossierTab.PARTNERS);
             } catch (OptimisticLockingFailureException e) {
                 error("De gegevens van deze partner zijn intussen door iemand anders gewijzigd. "

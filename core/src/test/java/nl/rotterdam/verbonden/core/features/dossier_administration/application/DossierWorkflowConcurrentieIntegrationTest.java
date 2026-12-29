@@ -1,5 +1,6 @@
 package nl.rotterdam.verbonden.core.features.dossier_administration.application;
 
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreatePartnerDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieTaal;
 import static nl.rotterdam.verbonden.core.integration_test.HuwelijkstypeTestData.huwelijkstypeId;
 import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
@@ -38,6 +39,7 @@ import static org.assertj.core.api.Assertions.*;
 class DossierWorkflowConcurrentieIntegrationTest {
     @Autowired private DossierWorkflowService workflow;
     @Autowired private MarriageIntakeService intake;
+    @Autowired private DossierAdministrationService dossiers;
     @Autowired private PlatformTransactionManager transactions;
     @Autowired private CompleetDossierTestData testData;
     @Autowired private LocationAdministrationService locaties;
@@ -164,6 +166,47 @@ class DossierWorkflowConcurrentieIntegrationTest {
         }
         assertThat(intake.findStatus(id)).isEqualTo(DossierStatus.GEANNULEERD);
         assertThat(workflow.findWorkflow(id).status()).isEqualTo(DossierStatus.GEANNULEERD);
+    }
+
+    /** De partner opent de uitnodiging, maar een medewerker voegt partner 2 toe voordat de partner accepteert. */
+    @Test
+    void uitnodigingAccepterenNaToevoegenDoorMedewerker_geeftGeenDerdePartner() throws Exception {
+        UUID id = maakDossier("999990007");
+        CountDownLatch geladen = new CountDownLatch(1);
+        CountDownLatch doorgaan = new CountDownLatch(1);
+        try (var executor = Executors.newSingleThreadExecutor()) {
+            var accepteren = executor.submit(() -> {
+                try {
+                    new TransactionTemplate(transactions).executeWithoutResult(status -> {
+                        // Laadt het dossier met één partner in deze transactie
+                        intake.findPartnerGegevens(id);
+                        geladen.countDown();
+                        try {
+                            if (!doorgaan.await(30, TimeUnit.SECONDS)) {
+                                throw new AssertionError("Timeout");
+                            }
+                        } catch (InterruptedException e) {
+                            Thread.currentThread().interrupt();
+                            throw new AssertionError(e);
+                        }
+                        intake.acceptInvitation(id, new BurgerServiceNummer("999990032"));
+                    });
+                    return false;
+                } catch (IllegalStateException e) {
+                    return true;
+                }
+            });
+            try {
+                assertThat(geladen.await(30, TimeUnit.SECONDS)).isTrue();
+                dossiers.createPartner(id, new CreatePartnerDto(new BurgerServiceNummer("999990019"),
+                        null, null, null, null, true));
+            } finally {
+                doorgaan.countDown();
+            }
+            assertThat(accepteren.get(30, TimeUnit.SECONDS)).isTrue();
+        }
+        assertThat(intake.findPartnerGegevens(id)).extracting(partner -> partner.bsn().getValue())
+                .containsExactly("999990007", "999990019");
     }
 
     private boolean wijsToeNaStart(UUID id, String behandelaar, CountDownLatch start) throws InterruptedException {

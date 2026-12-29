@@ -10,6 +10,7 @@ import nl.rotterdam.nl_design_system.wicket.components.button.RdButton;
 import nl.rotterdam.nl_design_system.wicket.components.button.RdButtonAppearance;
 import nl.rotterdam.nl_design_system.wicket.components.dialog.RdDialogBorder;
 import nl.rotterdam.nl_design_system.wicket.components.dialog.RdDialogHeadingLevel;
+import nl.rotterdam.nl_design_system.wicket.components.form_field_checkbox.RdFormFieldCheckbox;
 import nl.rotterdam.nl_design_system.wicket.components.form_field_text_input.RdFormFieldTextInput;
 import nl.rotterdam.nl_design_system.wicket.components.form_field_textarea.RdFormFieldTextArea;
 import nl.rotterdam.verbonden.core.administration_common.RdFormFieldFileUpload;
@@ -39,6 +40,7 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.domain.AanmaakKanaal
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierNietCompleetException;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.OntbrekendOnderdeel;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BetalingLooptAlException;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.PartnerGegevensDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SidebarExtraItemDto;
 import nl.rotterdam.verbonden.core.identity.CurrentUserProvider;
@@ -126,7 +128,10 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                         Model.of("Er moet nog een betaling worden verwerkt. Zodra de betaling is gelukt, "
                                 + "wordt het dossier direct ingediend."),
                         RdAlertType.INFO)
-                        .setVisible(dossier.status() == DossierStatus.CONCEPT && dossier.compleet() && kostGeld()),
+                        .setVisible(isCompleetConcept() && kostGeld() && !isImport()),
+                new RdAlert("importGeldtAlsBetaald", new StringResourceModel("dossier.import.geldt.als.betaald", this)
+                        .setParameters(prijs(dossier.totaalPrijs())), RdAlertType.INFO)
+                        .setVisible(isCompleetConcept() && kostGeld() && isImport()),
                 new ActiesForm("actiesForm"),
                 new Label("behandelaar", workflow.map(dto -> tekst(dto.behandelaar()))),
                 new WorkflowForm("workflowForm"),
@@ -266,7 +271,10 @@ public class DossierDetailPage extends DossierBeheerBasePage {
             add(
                     new PartnersListView("partners", dossier.partners(), dossier.kanaal()),
                     new Label("partner2NietGekoppeld", "Partner 2 is nog niet aan het dossier gekoppeld.")
-                            .setVisible(dossier.partners().size() < 2)
+                            .setVisible(dossier.partners().size() < 2),
+                    new BookmarkablePageLink<>("partnerToevoegen", DossierPartnerCreatePage.class,
+                            parametersVoor(dossierId))
+                            .setVisible(DossierPartnerCreatePage.kanPartnerToevoegen(dossier))
             );
         }
     }
@@ -495,18 +503,19 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                         new BookmarkablePageLink<>("link", DossierAfspraakUpdatePage.class, parametersVoor(dossierId));
                 case GETUIGEN ->
                         new BookmarkablePageLink<>("link", DossierGetuigenUpdatePage.class, parametersVoor(dossierId));
-                case PARTNER_GEKOPPELD, ACHTERNAMEN -> new BookmarkablePageLink<>("link", DossierDetailPage.class,
-                        parametersVoor(dossierId, DossierTab.PARTNERS));
+                case PARTNER_GEKOPPELD, ACHTERNAMEN, IDENTITEIT ->
+                        new BookmarkablePageLink<>("link", DossierDetailPage.class, parametersVoor(dossierId, DossierTab.PARTNERS));
             };
         }
 
-        private static String omschrijving(OntbrekendOnderdeel onderdeel) {
+        private String omschrijving(OntbrekendOnderdeel onderdeel) {
             return switch (onderdeel) {
                 case TAAL -> "De taal van de ceremonie is nog niet gekozen.";
                 case DATUM -> "De datum en tijd zijn nog niet gekozen.";
                 case LOCATIE -> "De trouwlocatie is nog niet gekozen.";
                 case PARTNER_GEKOPPELD -> "Partner 2 is nog niet aan het dossier gekoppeld.";
                 case ACHTERNAMEN -> "Nog niet beide partners hebben hun achternaam gekozen.";
+                case IDENTITEIT -> DossierDetailPage.this.getString("dossier.ontbrekend.identiteit");
                 case GETUIGEN -> "De gegevens van de getuigen zijn nog niet compleet.";
                 case AANTAL_BEZOEKERS -> "Het aantal bezoekers is nog niet ingevuld.";
             };
@@ -589,9 +598,12 @@ public class DossierDetailPage extends DossierBeheerBasePage {
     }
 
     /**
-     * Indienen van een compleet concept.
+     * Indienen van een compleet concept. Een geïmporteerd concept kan ook zonder betaling, en zonder e-mail aan het
+     * paar.
      */
     private class ActiesForm extends Form<Void> {
+
+        private final IModel<Boolean> zonderMails = Model.of(false);
 
         ActiesForm(String id) {
             super(id);
@@ -605,12 +617,18 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                 @Override
                 public void onSubmit() {
                     try {
-                        dossierAdministrationService.dienIn(dossierId);
+                        if (isImport()) {
+                            dossierAdministrationService.dienImportIn(dossierId, !zonderMails.getObject());
+                        } else {
+                            dossierAdministrationService.dienIn(dossierId);
+                        }
                         naarDetailPagina(gekozenTab);
                     } catch (DossierNietCompleetException e) {
                         error("Het dossier is nog niet compleet.");
                     } catch (IndienenZonderBetalingNietMogelijkException e) {
                         error(e.getMessage());
+                    } catch (BetalingLooptAlException e) {
+                        error(DossierDetailPage.this.getString("dossier.beheer.betaling.loopt"));
                     } catch (AccessDeniedException e) {
                         error("U heeft geen rechten voor deze actie.");
                     } catch (OptimisticLockingFailureException e) {
@@ -619,10 +637,17 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                 }
             };
             indienen.setAppearance(RdButtonAppearance.PRIMARY_ACTION);
-            // Kost het dossier geld, dan dient het in via de betaling (online of aan de balie)
-            indienen.setVisible(dossier.status() == DossierStatus.CONCEPT && dossier.compleet() && !kostGeld());
+            // Kost het dossier geld, dan dient het in via de betaling (online of aan de balie). Een geïmporteerd
+            // dossier geldt als betaald.
+            indienen.setVisible(isCompleetConcept() && (!kostGeld() || isImport()));
 
-            add(indienen);
+            add(
+                    new RdFormFieldCheckbox("zonderMails", zonderMails,
+                            new ResourceModel("dossier.import.indienen.zonder.mails"),
+                            new ResourceModel("dossier.import.indienen.zonder.mails.uitleg"))
+                            .setVisible(isCompleetConcept() && isImport()),
+                    indienen
+            );
         }
     }
 
@@ -669,6 +694,9 @@ public class DossierDetailPage extends DossierBeheerBasePage {
          * het andere systeem en is hier niets van bekend.
          */
         private String identiteit(DetailPartnerDto partner) {
+            if (partner.identiteitNogControleren()) {
+                return DossierDetailPage.this.getString("dossier.partner.identiteit.nog.controleren");
+            }
             if (partner.identiteitGecontroleerdDoor() != null) {
                 return "Gecontroleerd door " + partner.identiteitGecontroleerdDoor()
                         + " op " + datumTijd(partner.identiteitGecontroleerdOp());
@@ -948,6 +976,14 @@ public class DossierDetailPage extends DossierBeheerBasePage {
 
     static String datumTijd(LocalDateTime datumTijd) {
         return datumTijd != null ? datumTijd.format(DATUM_TIJD) : "-";
+    }
+
+    private boolean isCompleetConcept() {
+        return dossier.status() == DossierStatus.CONCEPT && dossier.compleet();
+    }
+
+    private boolean isImport() {
+        return dossier.kanaal() == AanmaakKanaal.IMPORT;
     }
 
     /** Of het paar voor het dossier moet betalen. */

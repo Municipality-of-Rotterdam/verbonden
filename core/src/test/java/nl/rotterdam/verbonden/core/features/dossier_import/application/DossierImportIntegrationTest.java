@@ -1,5 +1,11 @@
 package nl.rotterdam.verbonden.core.features.dossier_import.application;
 
+import org.junit.jupiter.params.provider.ValueSource;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
+import nl.rotterdam.verbonden.core.features.marriage_intake.application.OnlineBetalenService;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BetalingLooptAlException;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.IndienenZonderBetalingNietMogelijkException;
 import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
 import nl.rotterdam.verbonden.core.features.dossier_administration.application.DossierAdministrationService;
 import nl.rotterdam.verbonden.core.features.dossier_administration.application.DossierWorkflowService;
@@ -48,6 +54,12 @@ class DossierImportIntegrationTest {
 
     private static final String VOORBEELD = "VOORBEELD-0001";
     private static final String DOSSIERNUMMER = "IMPORT-0001";
+
+    @Autowired
+    private MarriageIntakeService marriageIntakeService;
+
+    @Autowired
+    private OnlineBetalenService onlineBetalenService;
 
     @Autowired
     private DossierImportService dossierImportService;
@@ -473,6 +485,46 @@ class DossierImportIntegrationTest {
                     .extracting(validatie -> validatie.getValidationConstraint().getFormula1())
                     .contains("lijst_Taal", "lijst_Huwelijkstype", "lijst_JaNee");
         }
+    }
+
+    /** Een geïmporteerd dossier geldt als betaald: het concept kost geld, maar kan zonder betaling worden ingediend. */
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void geimporteerdConcept_kanZonderBetalingWordenIngediendMetOfZonderBevestigingsmail(boolean bevestigingsmail) {
+        UUID dossierId = importeerCompleetConcept();
+        assertThat(dossierAdministrationService.findDetail(dossierId).totaalPrijs().isPositive()).isTrue();
+        assertThatThrownBy(() -> dossierAdministrationService.dienIn(dossierId))
+                .isInstanceOf(IndienenZonderBetalingNietMogelijkException.class);
+
+        dossierAdministrationService.dienImportIn(dossierId, bevestigingsmail);
+
+        assertThat(dossierAdministrationService.findDetail(dossierId).status()).isEqualTo(DossierStatus.INGEDIEND);
+        assertThat(dossierAdministrationService.findMails(dossierId).isEmpty()).isEqualTo(!bevestigingsmail);
+    }
+
+    @Test
+    void geimporteerdConcept_kanNietWordenIngediendTijdensEenOnlineBetaling() {
+        UUID dossierId = importeerCompleetConcept();
+        onlineBetalenService.startBetaling(dossierId, new BurgerServiceNummer("999999540"),
+                "https://verbonden.test/retour");
+
+        assertThatThrownBy(() -> dossierAdministrationService.dienImportIn(dossierId, true))
+                .isInstanceOf(BetalingLooptAlException.class);
+    }
+
+    private UUID importeerCompleetConcept() {
+        byte[] bestand = wijzig(template(), dossiers -> {
+            zet(dossiers, "Status", "CONCEPT");
+            zet(dossiers, "Ingediend op", null);
+            zet(dossiers, "Internationale akte", "Ja");
+        });
+        DossierImportResultaat resultaat = dossierImportService.importeer(bestand);
+        assertThat(resultaat.rijen().getFirst().meldingen()).isEmpty();
+        UUID dossierId = resultaat.rijen().getFirst().dossierId();
+        marriageIntakeService.slaPartnerGegevensOp(dossierId, 1, "Jansen");
+        marriageIntakeService.slaPartnerGegevensOp(dossierId, 2, "Jansen");
+        assertThat(dossierAdministrationService.findDetail(dossierId).ontbrekendeOnderdelen()).isEmpty();
+        return dossierId;
     }
 
     /** De template met een eigen dossiernummer in rij 2, zodat de voorbeeldrij als echt dossier telt. */
