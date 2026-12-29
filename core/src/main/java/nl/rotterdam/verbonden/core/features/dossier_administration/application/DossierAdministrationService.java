@@ -148,6 +148,12 @@ public interface DossierAdministrationService {
     void updateExtras(UUID dossierId, ChangeExtrasDto dto);
 
     /**
+     * Of de gekozen datum en tijd niet meer kunnen. Het paar kan de aanvraag dan niet zelf indienen; een medewerker
+     * wel, want die kan bewust van de planning afwijken.
+     */
+    boolean isTijdslotVervallen(UUID dossierId);
+
+    /**
      * Dient een (aan de balie aangemaakt) dossier in dat niets kost, zodat het behandeld kan worden. Kost het
      * dossier geld, dan dient het in via de betaling: online, of met {@link #createBaliebetaling(UUID, CreateBaliebetalingDto)}.
      *

@@ -122,6 +122,11 @@ public interface MarriageIntakeService {
     void dienIn(UUID dossierId);
 
     /**
+     * Of de gekozen datum en tijd niet meer kunnen; zie {@link AfspraakPlanningService#isTijdslotVervallen(UUID)}.
+     */
+    boolean isTijdslotVervallen(UUID dossierId);
+
+    /**
      * Als {@link #dienIn}, maar het paar krijgt geen bevestigingsmail.
      */
     void dienInZonderBevestigingsmail(UUID dossierId);

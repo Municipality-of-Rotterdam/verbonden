@@ -26,6 +26,8 @@ public interface OnlineBetalenService {
      *         wanneer het dossier al is ingediend
      * @throws nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierNietCompleetException
      *         wanneer nog niet alle keuzes en gegevens zijn ingevuld
+     * @throws nl.rotterdam.verbonden.core.features.marriage_intake.domain.TijdslotNietBeschikbaarException
+     *         wanneer de gekozen datum en tijd niet meer kunnen; ook bij een dossier dat niets kost
      * @throws nl.rotterdam.verbonden.core.features.marriage_intake.domain.BetalingLooptAlException
      *         wanneer er al een betaling loopt waarvan de uitslag nog niet binnen is
      * @throws nl.rotterdam.verbonden.core.online_betalen.OnlineBetalenNietBeschikbaarException

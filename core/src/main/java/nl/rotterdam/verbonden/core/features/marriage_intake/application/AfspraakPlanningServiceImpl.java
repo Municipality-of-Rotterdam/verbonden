@@ -3,6 +3,7 @@ package nl.rotterdam.verbonden.core.features.marriage_intake.application;
 import nl.rotterdam.verbonden.core.config.PlanningConfig;
 import nl.rotterdam.verbonden.core.domain.Bedrag;
 import nl.rotterdam.verbonden.core.features.location_administration.repository.LocatieRepository;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.AanmaakKanaal;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BezetTijdslot;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BeschikbareLocatiePlanningDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
@@ -10,6 +11,7 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.LocatieDatum;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.PlanningBeschikbaarheid;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.PlanningLocatie;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.TijdslotNietBeschikbaarException;
 import nl.rotterdam.verbonden.core.features.marriage_intake.repository.AfspraakRepository;
 import nl.rotterdam.verbonden.core.features.marriage_intake.repository.DossierRepository;
 import nl.rotterdam.verbonden.core.features.marriage_intake.repository.PlanningRepository;
@@ -47,6 +49,9 @@ class AfspraakPlanningServiceImpl implements AfspraakPlanningService {
 
     /** Een beschikbaarheid die tot 23:59 loopt, loopt tot middernacht: het laatste tijdslot mag dan om 24:00 eindigen. */
     private static final LocalTime TOT_MIDDERNACHT = LocalTime.of(23, 59);
+
+    /** Onderscheidt de lock op een dag van andere advisory locks in dezelfde database. */
+    private static final int LOCK_TIJDSLOT_BOEKEN = 1;
 
     private final DossierRepository dossierRepository;
     private final PlanningRepository planningRepository;
@@ -156,10 +161,11 @@ class AfspraakPlanningServiceImpl implements AfspraakPlanningService {
             LocalDate datum = afspraak.getDatum();
             LocalTime tijd = afspraak.getStartTijd();
             PlanningLocatie planningLocatie = alsPlanningLocatie(locatie);
+            lockDag(datum);
             Planning planning = laadPlanning(List.of(planningLocatie), dossier.getCeremonieSoort(), datum, datum,
                     dossier);
             if (!planning.isVrij(planningLocatie, datum, tijd)) {
-                throw new IllegalStateException("De gekozen locatie is niet beschikbaar op het gekozen tijdstip");
+                throw new TijdslotNietBeschikbaarException("De gekozen locatie is niet beschikbaar op het gekozen tijdstip");
             }
 
             PlanningBeschikbaarheid beschikbaarheid = planning.beschikbaarheidOp(planningLocatie, datum, tijd)
@@ -205,6 +211,7 @@ class AfspraakPlanningServiceImpl implements AfspraakPlanningService {
     @Transactional
     public void boekAfspraak(UUID dossierId, LocalDate datum, LocalTime startTijd) {
         HuwelijksDossierEntity dossier = getDossier(dossierId);
+        lockDag(datum);
         Planning planning = laadPlanning(teKiezenLocaties(dossier), dossier.getCeremonieSoort(), datum, datum, dossier);
 
         // Een zaal gaat voor: de vrije locatie alleen als het paar die koos of als geen zaal vrij is
@@ -228,7 +235,13 @@ class AfspraakPlanningServiceImpl implements AfspraakPlanningService {
             afspraakRepository.save(afspraak);
             return;
         }
-        throw new IllegalStateException("Geen beschikbaar tijdslot gevonden voor " + datum + " " + startTijd);
+        throw new TijdslotNietBeschikbaarException(
+                "Geen beschikbaar tijdslot gevonden voor " + datum + " " + startTijd);
+    }
+
+    /** Vóór het laden van de planning: anders ziet deze boeking een gelijktijdige boeking op die dag niet. */
+    private void lockDag(LocalDate datum) {
+        planningRepository.lockDag(LOCK_TIJDSLOT_BOEKEN, Math.toIntExact(datum.toEpochDay()));
     }
 
     @Override
@@ -236,6 +249,24 @@ class AfspraakPlanningServiceImpl implements AfspraakPlanningService {
     public void verwijderAfspraak(UUID dossierId) {
         HuwelijksDossierEntity dossier = getDossier(dossierId);
         afspraakRepository.deleteByDossier_Id(dossier.getId());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean isTijdslotVervallen(UUID dossierId) {
+        HuwelijksDossierEntity dossier = getDossier(dossierId);
+        AfspraakEntity afspraak = afspraakRepository.findFirstByDossier_Id(dossier.getId()).orElse(null);
+        if (afspraak == null || dossier.getKanaal() == AanmaakKanaal.IMPORT) {
+            return false;
+        }
+        LocalDate datum = afspraak.getDatum();
+        LocalTime tijd = afspraak.getStartTijd();
+        if (!LocalDateTime.of(datum, tijd).isAfter(LocalDateTime.now(clock))) {
+            return true;
+        }
+        PlanningLocatie locatie = alsPlanningLocatie(afspraak.getLocatie());
+        return !laadPlanning(List.of(locatie), dossier.getCeremonieSoort(), datum, datum, dossier)
+                .isVrij(locatie, datum, tijd);
     }
 
     @Override
@@ -249,7 +280,7 @@ class AfspraakPlanningServiceImpl implements AfspraakPlanningService {
         try {
             boekAfspraak(dossierId, afspraak.get().getDatum(), afspraak.get().getStartTijd());
             return true;
-        } catch (IllegalStateException e) {
+        } catch (TijdslotNietBeschikbaarException e) {
             afspraakRepository.deleteByDossier_Id(dossier.getId());
             return false;
         }

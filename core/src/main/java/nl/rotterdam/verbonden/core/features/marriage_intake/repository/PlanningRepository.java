@@ -51,4 +51,15 @@ public interface PlanningRepository extends org.springframework.data.repository.
     List<LocatieDatum> findNietBeschikbareDagen(@Param("locatieIds") Collection<Long> locatieIds,
                                                 @Param("van") LocalDate van,
                                                 @Param("tot") LocalDate tot);
+
+    /**
+     * Wacht tot geen andere transactie een tijdslot op deze dag boekt, en houdt de dag vast tot het einde van de
+     * transactie. Eén lock per dag, voor alle locaties samen: een boeking kan uit meer locaties kiezen, en met één
+     * lock kunnen twee boekingen niet op elkaar blijven wachten.
+     *
+     * @param soortLock onderscheidt deze lock van andere advisory locks in dezelfde database
+     * @param dag       de datum als aantal dagen sinds 1970-01-01
+     */
+    @Query(nativeQuery = true, value = "SELECT CAST(pg_advisory_xact_lock(:soortLock, :dag) AS text)")
+    String lockDag(@Param("soortLock") int soortLock, @Param("dag") int dag);
 }

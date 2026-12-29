@@ -512,6 +512,18 @@ class DossierImportIntegrationTest {
                 .isInstanceOf(BetalingLooptAlException.class);
     }
 
+    /** De afspraak is in het andere systeem gemaakt en hoeft niet op de tijdsloten van Verbonden te passen. */
+    @Test
+    void geimporteerdConcept_metTijdBuitenDeTijdsloten_kanOnlineWordenBetaald() {
+        UUID dossierId = importeerCompleetConcept();
+        LocalDateTime ceremonie = marriageIntakeService.findDatumTijdHuwelijk(dossierId);
+        assertThat(marriageIntakeService.findAllBeschikbareSlots(dossierId)).doesNotContain(ceremonie);
+
+        assertThat(marriageIntakeService.isTijdslotVervallen(dossierId)).isFalse();
+        onlineBetalenService.startBetaling(dossierId, new BurgerServiceNummer("999999540"),
+                "https://verbonden.test/retour");
+    }
+
     private UUID importeerCompleetConcept() {
         byte[] bestand = wijzig(template(), dossiers -> {
             zet(dossiers, "Status", "CONCEPT");

@@ -124,6 +124,9 @@ public class DossierDetailPage extends DossierBeheerBasePage {
                 new WebMarkupContainer("nietCompleet")
                         .add(new OntbrekendeOnderdelenListView("ontbrekendeOnderdelen", dossier.ontbrekendeOnderdelen()))
                         .setVisible(dossier.status() == DossierStatus.CONCEPT && !dossier.compleet()),
+                new RdAlert("tijdslotVervallen", new ResourceModel("dossier.tijdslot.vervallen"), RdAlertType.WARNING)
+                        .setVisible(dossier.status() == DossierStatus.CONCEPT
+                                && dossierAdministrationService.isTijdslotVervallen(dossierId)),
                 new RdAlert("betalingNodig",
                         Model.of("Er moet nog een betaling worden verwerkt. Zodra de betaling is gelukt, "
                                 + "wordt het dossier direct ingediend."),

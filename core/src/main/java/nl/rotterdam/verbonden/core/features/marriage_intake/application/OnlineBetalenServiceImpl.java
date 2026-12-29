@@ -10,6 +10,7 @@ import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BetalingLoopt
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BetalingStandDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BetalingStatus;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.TeBetalenDto;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.TijdslotNietBeschikbaarException;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierNietCompleetException;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierNietWijzigbaarException;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierSamenvattingDto;
@@ -55,6 +56,7 @@ class OnlineBetalenServiceImpl implements OnlineBetalenService, BetaalUitslagVer
     private final DossierRepository dossierRepository;
     private final BetalingRepository betalingRepository;
     private final MarriageIntakeService marriageIntakeService;
+    private final AfspraakPlanningService afspraakPlanningService;
     private final PersonLookupService personLookupService;
     private final OnlineBetaalService onlineBetaalService;
     private final Clock clock;
@@ -63,12 +65,14 @@ class OnlineBetalenServiceImpl implements OnlineBetalenService, BetaalUitslagVer
     OnlineBetalenServiceImpl(DossierRepository dossierRepository,
                              BetalingRepository betalingRepository,
                              MarriageIntakeService marriageIntakeService,
+                             AfspraakPlanningService afspraakPlanningService,
                              PersonLookupService personLookupService,
                              OnlineBetaalService onlineBetaalService,
                              Clock clock) {
         this.dossierRepository = dossierRepository;
         this.betalingRepository = betalingRepository;
         this.marriageIntakeService = marriageIntakeService;
+        this.afspraakPlanningService = afspraakPlanningService;
         this.personLookupService = personLookupService;
         this.onlineBetaalService = onlineBetaalService;
         this.clock = clock;
@@ -87,6 +91,10 @@ class OnlineBetalenServiceImpl implements OnlineBetalenService, BetaalUitslagVer
         DossierSamenvattingDto samenvatting = marriageIntakeService.findByDossierId(dossierId);
         if (!samenvatting.compleet()) {
             throw new DossierNietCompleetException(dossierId);
+        }
+        // Loopt er al een betaling, dan wacht het paar eerst op de uitslag daarvan
+        if (!dossier.heeftLopendeRegistratieBetaling() && afspraakPlanningService.isTijdslotVervallen(dossierId)) {
+            throw new TijdslotNietBeschikbaarException("Het tijdslot van dossier " + dossierId + " kan niet meer");
         }
 
         Bedrag bedrag = samenvatting.totalPrijs();
