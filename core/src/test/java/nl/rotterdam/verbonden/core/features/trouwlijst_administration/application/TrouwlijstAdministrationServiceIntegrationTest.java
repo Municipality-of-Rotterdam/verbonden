@@ -1,5 +1,6 @@
 package nl.rotterdam.verbonden.core.features.trouwlijst_administration.application;
 
+import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
 import nl.rotterdam.verbonden.core.features.dossier_administration.application.DossierWorkflowService;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ToewijzingDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
@@ -10,8 +11,13 @@ import nl.rotterdam.verbonden.core.features.trouwlijst_administration.domain.Tro
 import nl.rotterdam.verbonden.core.identity.Roles;
 import nl.rotterdam.verbonden.core.integration_test.CompleetDossierTestData;
 import nl.rotterdam.verbonden.core.integration_test.InstelbareKlok;
+import nl.rotterdam.verbonden.core.integration_test.TestPersonLookupService;
 import nl.rotterdam.verbonden.core.integration_test.VerbondenIntegrationTest;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityManagerFactory;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -28,6 +34,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
 
+import static nl.rotterdam.verbonden.core.integration_test.CompleetDossierTestData.BSN_PARTNER_1;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @VerbondenIntegrationTest
@@ -50,9 +57,19 @@ class TrouwlijstAdministrationServiceIntegrationTest {
     @Autowired
     private InstelbareKlok klok;
 
+    @Autowired
+    private TestPersonLookupService personLookupService;
+
+    @Autowired
+    private EntityManager entityManager;
+
+    @Autowired
+    private EntityManagerFactory entityManagerFactory;
+
     @AfterEach
-    void zetKlokTerug() {
+    void zetTerug() {
         klok.zetTerug();
+        personLookupService.setOnbereikbaar(false);
     }
 
     /** Alle zeven weekdagen rond een maandovergang, en een jaarovergang. */
@@ -155,6 +172,77 @@ class TrouwlijstAdministrationServiceIntegrationTest {
             assertThat(sheet.getRow(3).getCell(10).getStringCellValue())
                     .isEqualTo(CeremonieTaal.NEDERLANDS.getLabel());
             assertThat(sheet.getRow(3).getCell(11).getStringCellValue()).isEqualTo("4");
+        }
+    }
+
+    @Test
+    void lijstEnExportBevragenDeBrpNietAlsDeNaamIsVastgelegd() {
+        LocalDate datum = bevestig(testData.maakCompleetDossier());
+        personLookupService.setOnbereikbaar(true);
+
+        assertThat(namen(datum)).containsExactly("Pieter Jansen", "Chavéliën Dëhlano");
+        assertThat(trouwlijstAdministrationService.exporteer(datum, datum)).isNotEmpty();
+    }
+
+    @Test
+    void ontbrekendeNaamKomtAlsnogUitDeBrp() {
+        personLookupService.setOnbereikbaar(true);
+        UUID dossierId = testData.maakCompleetDossier();
+        personLookupService.setOnbereikbaar(false);
+        LocalDate datum = bevestig(dossierId);
+
+        assertThat(namen(datum)).containsExactly("Pieter Jansen", "Chavéliën Dëhlano");
+    }
+
+    @Test
+    void onbekendInDeBrpToontGeenBsn() {
+        BurgerServiceNummer onbekend = new BurgerServiceNummer("999990135");
+        testData.maakBeschikbaarheidVoorKleinHuwelijk();
+        LocalDate datum = bevestig(testData.maakCompleetDossier(BSN_PARTNER_1, onbekend));
+
+        assertThat(namen(datum)).containsExactly("Pieter Jansen", "Onbekend");
+    }
+
+    @Test
+    void aantalQuerysBlijftGelijkBijMeerDossiers() {
+        LocalDate eerste = bevestig(testData.maakCompleetDossier());
+        long querysBijEen = aantalQuerys(eerste, eerste.plusYears(1), 1);
+
+        bevestig(testData.maakCompleetDossier(new BurgerServiceNummer("999990007"),
+                new BurgerServiceNummer("999990019")));
+        bevestig(testData.maakCompleetDossier(new BurgerServiceNummer("999990202"),
+                new BurgerServiceNummer("999990123")));
+
+        assertThat(aantalQuerys(eerste, eerste.plusYears(1), 3)).isEqualTo(querysBijEen);
+    }
+
+    /** Dient het dossier in, zet het op de trouwlijst en geeft de trouwdatum terug. */
+    private LocalDate bevestig(UUID dossierId) {
+        marriageIntakeService.dienIn(dossierId);
+        workflow.wijsToe(List.of(new ToewijzingDto(dossierId, "123", null)));
+        workflow.wijzigStatus(dossierId, DossierStatus.WACHT_OP_CEREMONIE);
+        return marriageIntakeService.findByDossierId(dossierId).datumTijdHuwelijk().toLocalDate();
+    }
+
+    private List<String> namen(LocalDate datum) {
+        return trouwlijstAdministrationService.findBevestigdeDossiers(datum, datum).stream()
+                .flatMap(dossier -> dossier.partners().stream())
+                .map(partner -> partner.naam())
+                .toList();
+    }
+
+    private long aantalQuerys(LocalDate van, LocalDate tot, int verwachtAantalDossiers) {
+        entityManager.flush();
+        entityManager.clear();
+        Statistics statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+        statistics.setStatisticsEnabled(true);
+        try {
+            statistics.clear();
+            assertThat(trouwlijstAdministrationService.findBevestigdeDossiers(van, tot))
+                    .hasSize(verwachtAantalDossiers);
+            return statistics.getPrepareStatementCount();
+        } finally {
+            statistics.setStatisticsEnabled(false);
         }
     }
 }

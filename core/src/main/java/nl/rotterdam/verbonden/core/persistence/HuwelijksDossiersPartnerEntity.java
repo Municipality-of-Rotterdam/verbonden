@@ -58,8 +58,8 @@ public class HuwelijksDossiersPartnerEntity {
 
     /**
      * De naam van een partner met BSN zoals die in de BRP stond toen de partner aan het dossier werd gekoppeld.
-     * Alleen voor de dossierslijst, zodat die niet per rij de BRP hoeft te bevragen. {@code null} voor een
-     * partner zonder BSN, of wanneer de BRP de naam niet gaf.
+     * Alleen voor de dossierslijst en de trouwlijst, zodat die niet per rij de BRP hoeven te bevragen.
+     * {@code null} voor een partner zonder BSN, of wanneer de BRP de naam niet gaf.
      *
      * <p>Valt buiten de optimistic lock: het is een kopie uit de BRP, geen wijziging door een gebruiker.
      */

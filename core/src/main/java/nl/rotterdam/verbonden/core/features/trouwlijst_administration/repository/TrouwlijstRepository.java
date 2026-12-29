@@ -2,6 +2,7 @@ package nl.rotterdam.verbonden.core.features.trouwlijst_administration.repositor
 
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import nl.rotterdam.verbonden.core.features.trouwlijst_administration.domain.TrouwlijstAfspraakDto;
+import nl.rotterdam.verbonden.core.features.trouwlijst_administration.domain.TrouwlijstPartnerGegevensDto;
 import nl.rotterdam.verbonden.core.persistence.AfspraakEntity;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
@@ -27,4 +28,20 @@ public interface TrouwlijstRepository extends Repository<AfspraakEntity, Long> {
     List<TrouwlijstAfspraakDto> findByDatumBetweenAndStatusIn(@Param("van") LocalDate van,
                                                                @Param("tot") LocalDate tot,
                                                                @Param("statussen") Set<DossierStatus> statussen);
+
+    /**
+     * De partners van alle dossiers uit {@link #findByDatumBetweenAndStatusIn}, per dossier in volgorde.
+     */
+    @Query("""
+            SELECT new nl.rotterdam.verbonden.core.features.trouwlijst_administration.domain.TrouwlijstPartnerGegevensDto(
+                d.uuid, p.bsn, p.brpNaam, p.voornamen, p.achternaam, p.emailadres, p.telefoonnummer)
+            FROM HuwelijksDossiersPartnerEntity p
+            JOIN p.dossier d
+            WHERE d.status IN :statussen
+              AND d.id IN (SELECT a.dossier.id FROM AfspraakEntity a WHERE a.datum BETWEEN :van AND :tot)
+            ORDER BY d.id, p.volgorde
+            """)
+    List<TrouwlijstPartnerGegevensDto> findPartnersByDatumBetweenAndStatusIn(@Param("van") LocalDate van,
+                                                                             @Param("tot") LocalDate tot,
+                                                                             @Param("statussen") Set<DossierStatus> statussen);
 }
