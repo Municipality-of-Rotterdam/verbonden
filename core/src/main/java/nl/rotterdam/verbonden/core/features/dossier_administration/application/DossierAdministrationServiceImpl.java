@@ -79,6 +79,7 @@ import nl.rotterdam.verbonden.core.persistence.HuwelijksDossierEntity;
 import nl.rotterdam.verbonden.core.persistence.HuwelijksDossiersPartnerEntity;
 import nl.rotterdam.verbonden.core.persistence.MarriageTypeEntity;
 import nl.rotterdam.verbonden.core.persistence.TrouwlocatieEntity;
+import jakarta.persistence.EntityManager;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -123,6 +124,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
     private final Clock clock;
     private final DossierWorkflowService workflowService;
     private final DossiernummerService dossiernummerService;
+    private final EntityManager entityManager;
 
     DossierAdministrationServiceImpl(DossierAdministrationRepository dossierAdministrationRepository,
                                      DossierBestandRepository dossierBestandRepository,
@@ -141,7 +143,8 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
                                      Clock clock,
                                      DossierWorkflowService workflowService,
                                      DossierLijstMapper lijstMapper,
-                                     DossiernummerService dossiernummerService) {
+                                     DossiernummerService dossiernummerService,
+                                     EntityManager entityManager) {
         this.dossierAdministrationRepository = dossierAdministrationRepository;
         this.dossierBestandRepository = dossierBestandRepository;
         this.dossierInzageRepository = dossierInzageRepository;
@@ -160,6 +163,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
         this.clock = clock;
         this.workflowService = workflowService;
         this.dossiernummerService = dossiernummerService;
+        this.entityManager = entityManager;
     }
 
     @Override
@@ -333,7 +337,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
     @Override
     @Transactional
     public long createBaliebetaling(UUID dossierId, CreateBaliebetalingDto dto) {
-        HuwelijksDossierEntity dossier = getDossier(dossierId);
+        HuwelijksDossierEntity dossier = lockDossier(dossierId);
         if (dossier.getStatus() != DossierStatus.CONCEPT) {
             throw new BaliebetalingNietMogelijkException("De aanvraag is al ingediend.");
         }
@@ -961,8 +965,12 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
     }
 
     private HuwelijksDossierEntity lockDossier(UUID dossierId) {
-        return dossierAdministrationRepository.lockByUuid(dossierId)
+        entityManager.flush();
+        HuwelijksDossierEntity dossier = dossierAdministrationRepository.lockByUuid(dossierId)
                 .orElseThrow(() -> new IllegalArgumentException("Dossier niet gevonden: " + dossierId));
+        // Een dossier dat al in deze transactie was geladen, kan intussen zijn gewijzigd
+        entityManager.refresh(dossier);
+        return dossier;
     }
 
     private static HuwelijksDossiersPartnerEntity getPartner(HuwelijksDossierEntity dossier, int volgorde) {

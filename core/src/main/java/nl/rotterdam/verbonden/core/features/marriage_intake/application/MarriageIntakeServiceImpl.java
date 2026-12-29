@@ -65,6 +65,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.YearMonth;
 import java.util.*;
+import java.util.stream.Stream;
 
 @Service
 class MarriageIntakeServiceImpl implements MarriageIntakeService {
@@ -346,6 +347,11 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
     @Override
     @Transactional
     public void acceptInvitation(UUID dossierId, BurgerServiceNummer bsn) {
+        // Vergrendel het dossier en het eventuele eigen concept vóór de controles, in een vaste volgorde: zo kunnen twee
+        // burgers die elkaars uitnodiging accepteren niet op elkaar blijven wachten.
+        Optional<UUID> eigenDossierId = findDossierIdByBsn(bsn);
+        Stream.concat(Stream.of(dossierId), eigenDossierId.stream()).distinct().sorted().forEach(this::lockDossier);
+
         DossierAccessOutcome.Scenario scenario = resolveAccess(dossierId, bsn).scenario();
         if (scenario == DossierAccessOutcome.Scenario.GRANTED) {
             // Al partner van dit dossier: een tweede klik op accepteren.
@@ -354,21 +360,12 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
         if (scenario != DossierAccessOutcome.Scenario.INVITED) {
             throw new IllegalStateException("Toegang geweigerd: BSN is niet uitgenodigd voor dit dossier");
         }
-        findActiefDossier(bsn).ifPresent(eigenConcept -> {
-            entityManager.flush();
-            entityManager.lock(eigenConcept, LockModeType.PESSIMISTIC_WRITE);
-            entityManager.refresh(eigenConcept);
-            if (!vervaltBijAccepteren(eigenConcept)) {
-                throw new IllegalStateException("Het eigen dossier kan niet meer vervallen");
-            }
-            eigenConcept.annuleerWorkflow("burger", LocalDateTime.now(clock));
-        });
-        // Een medewerker kan intussen partner 2 hebben toegevoegd: na de lock opnieuw controleren
-        HuwelijksDossierEntity dossier = lockDossier(dossierId);
-        if (dossier.getStatus() != DossierStatus.CONCEPT || dossier.getPartners().size() >= 2) {
-            throw new IllegalStateException("De uitnodiging voor dossier " + dossierId + " is niet meer geldig");
+        Optional<HuwelijksDossierEntity> eigenConcept = findActiefDossier(bsn);
+        if (!eigenConcept.map(HuwelijksDossierEntity::getUuid).equals(eigenDossierId)) {
+            throw new IllegalStateException("Het eigen dossier is intussen gewijzigd");
         }
-        dossier.voegPartnerToe(bsn, brpNaam(bsn));
+        eigenConcept.ifPresent(concept -> concept.annuleerWorkflow("burger", LocalDateTime.now(clock)));
+        getDossier(dossierId).voegPartnerToe(bsn, brpNaam(bsn));
     }
 
     @Override

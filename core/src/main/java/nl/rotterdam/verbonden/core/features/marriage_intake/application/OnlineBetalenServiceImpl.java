@@ -77,7 +77,9 @@ class OnlineBetalenServiceImpl implements OnlineBetalenService, BetaalUitslagVer
     @Override
     @Transactional
     public BetalingStartResultaat startBetaling(UUID dossierId, BurgerServiceNummer betaler, String retourUrl) {
-        HuwelijksDossierEntity dossier = getDossier(dossierId);
+        // Dezelfde lock als bij het indienen: anders kan er een betaling starten voor een net ingediend dossier
+        HuwelijksDossierEntity dossier = dossierRepository.lockByUuid(dossierId)
+                .orElseThrow(() -> new IllegalArgumentException("Dossier niet gevonden: " + dossierId));
         if (dossier.getStatus() != DossierStatus.CONCEPT) {
             throw new DossierNietWijzigbaarException(dossierId, dossier.getStatus(), DossierStatus.CONCEPT);
         }
