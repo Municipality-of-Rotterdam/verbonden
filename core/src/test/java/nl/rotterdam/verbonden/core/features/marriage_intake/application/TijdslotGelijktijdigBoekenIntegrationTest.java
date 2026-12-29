@@ -12,9 +12,13 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -24,7 +28,6 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -48,6 +51,9 @@ class TijdslotGelijktijdigBoekenIntegrationTest {
 
     @Autowired
     private PlatformTransactionManager transactionManager;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     private final List<UUID> dossiers = new ArrayList<>();
     private long locatieId;
@@ -83,7 +89,8 @@ class TijdslotGelijktijdigBoekenIntegrationTest {
                 boek(eerste, slot);
                 // De eerste boeking is nog niet vastgelegd: de tweede ziet hem niet en moet dus wachten
                 Future<?> boeking = executor.submit(() -> boek(tweede, slot));
-                assertThatThrownBy(() -> boeking.get(1, TimeUnit.SECONDS)).isInstanceOf(TimeoutException.class);
+                wachtTotEenBoekingOpDeLockWacht(slot.toLocalDate());
+                assertThat(boeking.isDone()).isFalse();
                 return boeking;
             });
 
@@ -93,6 +100,35 @@ class TijdslotGelijktijdigBoekenIntegrationTest {
         }
         assertThat(marriageIntakeService.findDatumTijdHuwelijk(eerste)).isEqualTo(slot);
         assertThat(marriageIntakeService.findDatumTijdHuwelijk(tweede)).isNull();
+    }
+
+    /**
+     * Kijkt in de database of er een transactie op de lock van deze dag wacht. Alleen een timeout op de tweede boeking
+     * bewijst dat niet: die kan ook nog niet begonnen zijn.
+     */
+    private void wachtTotEenBoekingOpDeLockWacht(LocalDate dag) {
+        Instant uiterlijk = Instant.now().plus(Duration.ofSeconds(10));
+        while (aantalWachtendOpLock(dag) == 0) {
+            assertThat(Instant.now()).as("de tweede boeking wacht op de lock van %s", dag).isBefore(uiterlijk);
+            try {
+                Thread.sleep(50);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException(e);
+            }
+        }
+    }
+
+    /** Een advisory lock met twee sleutels staat in pg_locks met de tweede sleutel, hier de dag, in objid. */
+    private int aantalWachtendOpLock(LocalDate dag) {
+        return jdbcTemplate.queryForObject("""
+                SELECT COUNT(*)
+                FROM pg_locks
+                WHERE locktype = 'advisory'
+                  AND NOT granted
+                  AND database = (SELECT oid FROM pg_database WHERE datname = current_database())
+                  AND objid = ?::int::oid
+                """, Integer.class, (int) dag.toEpochDay());
     }
 
     private void boek(UUID dossierId, LocalDateTime slot) {
