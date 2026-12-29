@@ -73,6 +73,11 @@ public enum DossierStatus {
         return betaalmutatieMogelijk;
     }
 
+    /** Of een medewerker nog een ontbrekende partner aan het dossier kan toevoegen. */
+    public boolean isPartnerToevoegenMogelijk() {
+        return actief && this != AKTE_GEPASSEERD;
+    }
+
     /** Toegestane overgangen; sommige vereisen een specifieke actie zoals indienen of toewijzen. */
     public Set<DossierStatus> volgendeStatussen() {
         return Objects.requireNonNull(OVERGANGEN.get(this), "Ontbrekende overgangsmatrix voor " + this);

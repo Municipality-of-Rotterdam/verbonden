@@ -9,6 +9,8 @@ public enum OntbrekendOnderdeel {
     LOCATIE,
     PARTNER_GEKOPPELD,
     ACHTERNAMEN,
+    /** Een medewerker moet de identiteit van een partner nog controleren. */
+    IDENTITEIT,
     GETUIGEN,
     AANTAL_BEZOEKERS
 }

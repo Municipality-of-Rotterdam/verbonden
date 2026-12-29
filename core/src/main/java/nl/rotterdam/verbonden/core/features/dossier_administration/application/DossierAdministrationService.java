@@ -26,6 +26,9 @@ import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDo
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListDossierMailDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.PartnerHeeftAlDossierException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.PartnerNietInBrpException;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.PartnerToevoegenNietMogelijkException;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreatePartnerDto;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BetalingLooptAlException;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierNietWijzigbaarException;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.TrouwboekjeKeuzeDto;
@@ -115,6 +118,18 @@ public interface DossierAdministrationService {
     void updateAfspraak(UUID dossierId, LocalDate datum, LocalTime startTijd);
 
     /**
+     * Voegt partner 2 toe aan een dossier met één partner, bijvoorbeeld wanneer die geen DigiD heeft of ontbrak bij
+     * de import. Wat al is ingevuld blijft staan; een openstaande uitnodiging vervalt.
+     *
+     * @return het id van de nieuwe partner
+     * @throws PartnerNietInBrpException             wanneer bij het BSN geen persoon in de BRP staat
+     * @throws PartnerHeeftAlDossierException        wanneer de partner al in een actief dossier staat
+     * @throws PartnerToevoegenNietMogelijkException wanneer het dossier niet precies één partner heeft
+     * @throws DossierNietWijzigbaarException        wanneer het dossier is afgerond
+     */
+    long createPartner(UUID dossierId, CreatePartnerDto dto);
+
+    /**
      * Wijzigt de gekozen achternaam en contactgegevens van een partner, en voor een partner zonder BSN ook diens
      * persoonsnummer en persoonsgegevens.
      *
@@ -142,6 +157,18 @@ public interface DossierAdministrationService {
      *         wanneer nog niet alles is ingevuld
      */
     void dienIn(UUID dossierId);
+
+    /**
+     * Dient een geïmporteerd concept in. Een geïmporteerd dossier geldt als betaald: het mag ook als het geld kost.
+     *
+     * @param bevestigingsmail of het paar een bevestigingsmail krijgt
+     * @throws IllegalArgumentException       wanneer het dossier niet is geïmporteerd
+     * @throws DossierNietWijzigbaarException wanneer het dossier niet de status {@link DossierStatus#CONCEPT} heeft
+     * @throws BetalingLooptAlException       wanneer er een online betaling voor de aanvraag loopt
+     * @throws nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierNietCompleetException
+     *         wanneer nog niet alles is ingevuld
+     */
+    void dienImportIn(UUID dossierId, boolean bevestigingsmail);
 
     /**
      * Annuleert een actief dossier, bijvoorbeeld omdat het paar afziet van het huwelijk. Alleen de backoffice kan

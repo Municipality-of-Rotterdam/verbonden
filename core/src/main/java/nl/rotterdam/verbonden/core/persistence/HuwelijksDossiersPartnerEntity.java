@@ -69,13 +69,21 @@ public class HuwelijksDossiersPartnerEntity {
 
     /**
      * De medewerker die de identiteit aan de balie of in een videogesprek heeft gecontroleerd; {@code null}
-     * wanneer de partner zich online met DigiD heeft geïdentificeerd.
+     * wanneer de partner zich online met DigiD heeft geïdentificeerd, wanneer de identiteit in een ander systeem is
+     * vastgesteld, of zolang {@link #identiteitNogControleren} geldt.
      */
-    @Column(name = "identiteit_gecontroleerd_door", updatable = false)
+    @Column(name = "identiteit_gecontroleerd_door")
     private String identiteitGecontroleerdDoor;
 
-    @Column(name = "identiteit_gecontroleerd_op", updatable = false)
+    @Column(name = "identiteit_gecontroleerd_op")
     private LocalDateTime identiteitGecontroleerdOp;
+
+    /**
+     * Een medewerker heeft de partner toegevoegd zonder de identiteit te controleren. Tot die controle kan het
+     * dossier niet worden ingediend.
+     */
+    @Column(name = "identiteit_nog_controleren", nullable = false)
+    private boolean identiteitNogControleren;
 
     /**
      * Valt buiten de optimistic lock: de naamkeuze is een expliciete, volledige keuze, en zou anders een
@@ -193,6 +201,20 @@ public class HuwelijksDossiersPartnerEntity {
 
     public LocalDateTime getIdentiteitGecontroleerdOp() {
         return identiteitGecontroleerdOp;
+    }
+
+    public boolean isIdentiteitNogControleren() {
+        return identiteitNogControleren;
+    }
+
+    public void markeerIdentiteitNogControleren() {
+        identiteitNogControleren = true;
+    }
+
+    public void legIdentiteitscontroleVast(String medewerker, LocalDateTime gecontroleerdOp) {
+        identiteitGecontroleerdDoor = medewerker;
+        identiteitGecontroleerdOp = gecontroleerdOp;
+        identiteitNogControleren = false;
     }
 
     public String getGekozenAchternaam() {

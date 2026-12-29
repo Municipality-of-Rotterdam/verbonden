@@ -9,6 +9,8 @@ import nl.rotterdam.verbonden.core.domain.Telefoonnummer;
  * @param versie                    de versie van de contactgegevens waarop de wijziging is gebaseerd
  * @param buitenlandsPersoonsnummer alleen voor een partner zonder BSN; anders {@code null}
  * @param persoonsgegevens          alleen voor een partner zonder BSN; anders {@code null}, want die komen uit de BRP
+ * @param identiteitGecontroleerd   of de medewerker de identiteit nu heeft gecontroleerd; heeft alleen effect zolang
+ *                                  die controle nog nodig is
  */
 public record ChangePartnerDto(
         int volgorde,
@@ -17,6 +19,7 @@ public record ChangePartnerDto(
         Telefoonnummer telefoonnummer,
         Emailadres emailadres,
         BuitenlandsPersoonsnummer buitenlandsPersoonsnummer,
-        PersoonsgegevensDto persoonsgegevens
+        PersoonsgegevensDto persoonsgegevens,
+        boolean identiteitGecontroleerd
 ) {
 }

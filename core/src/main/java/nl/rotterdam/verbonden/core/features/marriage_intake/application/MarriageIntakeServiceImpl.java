@@ -65,6 +65,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.YearMonth;
 import java.util.*;
+import java.util.stream.Stream;
 
 @Service
 class MarriageIntakeServiceImpl implements MarriageIntakeService {
@@ -346,6 +347,11 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
     @Override
     @Transactional
     public void acceptInvitation(UUID dossierId, BurgerServiceNummer bsn) {
+        // Vergrendel het dossier en het eventuele eigen concept vóór de controles, in een vaste volgorde: zo kunnen twee
+        // burgers die elkaars uitnodiging accepteren niet op elkaar blijven wachten.
+        Optional<UUID> eigenDossierId = findDossierIdByBsn(bsn);
+        Stream.concat(Stream.of(dossierId), eigenDossierId.stream()).distinct().sorted().forEach(this::lockDossier);
+
         DossierAccessOutcome.Scenario scenario = resolveAccess(dossierId, bsn).scenario();
         if (scenario == DossierAccessOutcome.Scenario.GRANTED) {
             // Al partner van dit dossier: een tweede klik op accepteren.
@@ -354,15 +360,11 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
         if (scenario != DossierAccessOutcome.Scenario.INVITED) {
             throw new IllegalStateException("Toegang geweigerd: BSN is niet uitgenodigd voor dit dossier");
         }
-        findActiefDossier(bsn).ifPresent(eigenConcept -> {
-            entityManager.flush();
-            entityManager.lock(eigenConcept, LockModeType.PESSIMISTIC_WRITE);
-            entityManager.refresh(eigenConcept);
-            if (!vervaltBijAccepteren(eigenConcept)) {
-                throw new IllegalStateException("Het eigen dossier kan niet meer vervallen");
-            }
-            eigenConcept.annuleerWorkflow("burger", LocalDateTime.now(clock));
-        });
+        Optional<HuwelijksDossierEntity> eigenConcept = findActiefDossier(bsn);
+        if (!eigenConcept.map(HuwelijksDossierEntity::getUuid).equals(eigenDossierId)) {
+            throw new IllegalStateException("Het eigen dossier is intussen gewijzigd");
+        }
+        eigenConcept.ifPresent(concept -> concept.annuleerWorkflow("burger", LocalDateTime.now(clock)));
         getDossier(dossierId).voegPartnerToe(bsn, brpNaam(bsn));
     }
 
@@ -442,9 +444,19 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
     @Override
     @Transactional
     public void dienIn(UUID dossierId) {
+        dienIn(dossierId, true);
+    }
+
+    @Override
+    @Transactional
+    public void dienInZonderBevestigingsmail(UUID dossierId) {
+        dienIn(dossierId, false);
+    }
+
+    private void dienIn(UUID dossierId, boolean bevestigingsmail) {
         HuwelijksDossierEntity dossier = lockDossier(dossierId);
         controleerIndienbaar(dossier, dossierId);
-        legIndieningVast(dossier);
+        legIndieningVast(dossier, bevestigingsmail);
     }
 
     @Override
@@ -454,7 +466,7 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
         if (dossier.getStatus() != DossierStatus.CONCEPT) {
             return false;
         }
-        legIndieningVast(dossier);
+        legIndieningVast(dossier, true);
         return true;
     }
 
@@ -476,7 +488,7 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
         }
     }
 
-    private void legIndieningVast(HuwelijksDossierEntity dossier) {
+    private void legIndieningVast(HuwelijksDossierEntity dossier, boolean bevestigingsmail) {
         UUID dossierId = dossier.getUuid();
         LocalDateTime ingediendOp = LocalDateTime.now(clock);
         String actor = actorVoorIndiening(currentUserProvider.getCurrentUser());
@@ -485,7 +497,7 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
         dossier.setInternationaleAktePrijs(dossier.isInternationaleAkte()
                 ? InternationaleAkteTarief.prijsOp(ingediendOp.toLocalDate())
                 : null);
-        eventPublisher.publishEvent(new DossierIngediendEvent(dossierId));
+        eventPublisher.publishEvent(new DossierIngediendEvent(dossierId, bevestigingsmail));
     }
 
     private static String actorVoorIndiening(AuthenticatedUser user) {
@@ -521,7 +533,7 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
 
     /**
      * Een dossier is compleet wanneer de taal, datum en locatie gekozen zijn, beide partners hun achternaam
-     * hebben gekozen en alle vereiste getuigen en het aantal bezoekers zijn ingevuld.
+     * hebben gekozen, hun identiteit vaststaat en alle vereiste getuigen en het aantal bezoekers zijn ingevuld.
      */
     private List<OntbrekendOnderdeel> ontbrekendeOnderdelen(HuwelijksDossierEntity dossier) {
         List<OntbrekendOnderdeel> ontbrekend = new ArrayList<>();
@@ -539,6 +551,9 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
         }
         if (aantalGekozenAchternamen(dossier) != 2) {
             ontbrekend.add(OntbrekendOnderdeel.ACHTERNAMEN);
+        }
+        if (dossier.getPartners().stream().anyMatch(HuwelijksDossiersPartnerEntity::isIdentiteitNogControleren)) {
+            ontbrekend.add(OntbrekendOnderdeel.IDENTITEIT);
         }
         if (getuigenRepository.countByDossier_IdAndNaamIsNotNull(dossier.getId()) < vereistAantalGetuigen(dossier)) {
             ontbrekend.add(OntbrekendOnderdeel.GETUIGEN);
