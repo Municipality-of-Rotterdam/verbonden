@@ -457,7 +457,7 @@ class DossierMailServiceImpl implements DossierMailService {
                 })
                 .toList();
         List<Map<String, Object>> extras = new ArrayList<>();
-        for (SidebarExtraItemDto extra : dossier.extras() == null ? List.<SidebarExtraItemDto>of() : dossier.extras()) {
+        for (SidebarExtraItemDto extra : Stream.concat(dossier.extras().stream(), dossier.maatwerk().stream()).toList()) {
             Map<String, Object> item = new HashMap<>();
             item.put("naam", extra.naam());
             item.put("prijs", euro(extra.prijs()));
@@ -484,9 +484,9 @@ class DossierMailServiceImpl implements DossierMailService {
         waarden.put("partners", partnerNamen);
         waarden.put("getuigen", getuigen.stream().map(g -> Map.<String, Object>of("naam", g.naam() == null ? "" : g.naam())).toList());
         waarden.put("extras", extras);
-        waarden.put("totaalPrijs", euro(dossier.totalPrijs()));
+        waarden.put("totaalPrijs", euro(dossier.totaalMetMaatwerk()));
         // Een dossier dat geld kost, wordt pas ingediend als de betaling binnen is.
-        waarden.put("betaald", dossier.totalPrijs() != null && dossier.totalPrijs().isPositive());
+        waarden.put("betaald", dossier.totaalMetMaatwerk() != null && dossier.totaalMetMaatwerk().isPositive());
         waarden.put("isGroot", dossier.ceremonieSoort() == CeremonieSoort.GROOT);
         waarden.put("wijzigenUrl", mailConfig.getWijzigenUrl());
         waarden.put("wijzigenVoorwaarden", mailConfig.getWijzigenVoorwaarden());

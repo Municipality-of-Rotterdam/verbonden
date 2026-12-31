@@ -295,7 +295,8 @@ public class HuwelijksDossierEntity {
     }
 
     /**
-     * Voegt een bedrag toe dat het paar nog moet betalen.
+     * Voegt een bedrag toe dat het paar nog moet betalen. Bij een concept hoort het bij de aanvraag: het paar betaalt
+     * het dan mee bij het indienen.
      *
      * @param prijswijziging of het bedrag het verschil is doordat het dossier duurder werd (zit dan in de
      *                       totaalprijs), of een handmatige mutatie bovenop de totaalprijs
@@ -303,7 +304,7 @@ public class HuwelijksDossierEntity {
     public BetaalmutatieEntity voegBetaalmutatieToe(String omschrijving, Bedrag bedrag, boolean prijswijziging,
                                                     String aangemaaktDoor, LocalDateTime aangemaaktOp) {
         BetaalmutatieEntity mutatie = new BetaalmutatieEntity(this, omschrijving, bedrag, prijswijziging,
-                aangemaaktDoor, aangemaaktOp);
+                status == DossierStatus.CONCEPT, aangemaaktDoor, aangemaaktOp);
         betaalmutaties.add(mutatie);
         return mutatie;
     }
@@ -312,14 +313,26 @@ public class HuwelijksDossierEntity {
         return betaalmutaties;
     }
 
-    /** Of er een gelukte betaling voor de mutatie is. */
+    /** Of er een gelukte betaling voor de mutatie is: een eigen betaling, of die van de aanvraag waar hij bij hoort. */
     public boolean isBetaald(BetaalmutatieEntity mutatie) {
         return betalingen.stream().anyMatch(betaling -> hoortBij(betaling, mutatie)
                 && betaling.getStatus() == BetalingStatus.GELUKT);
     }
 
+    /**
+     * Of de mutatie nog weg mag: alleen zolang er geen betaling voor is gestart. Een mislukte betaling van de aanvraag
+     * telt niet mee: de volgende poging gaat over het bedrag van dat moment.
+     */
+    public boolean isVerwijderbaar(BetaalmutatieEntity mutatie) {
+        return betalingen.stream().noneMatch(betaling -> hoortBij(betaling, mutatie)
+                && (betaling.getSoort() == BetaalSoort.MUTATIE || betaling.getStatus() != BetalingStatus.MISLUKT));
+    }
+
     /** Op id, niet op objectidentiteit: {@code getBetaalmutatie()} kan een Hibernate-proxy zijn. */
     private static boolean hoortBij(BetalingEntity betaling, BetaalmutatieEntity mutatie) {
+        if (betaling.getSoort() == BetaalSoort.REGISTRATIE) {
+            return mutatie.isBijAanvraag();
+        }
         return betaling.getBetaalmutatie() != null && betaling.getBetaalmutatie().getId().equals(mutatie.getId());
     }
 
@@ -347,13 +360,15 @@ public class HuwelijksDossierEntity {
      * @throws IllegalStateException wanneer er al een betaling voor de mutatie is gestart
      */
     public void verwijderBetaalmutatie(long betaalmutatieId) {
-        if (betalingen.stream().anyMatch(b -> b.getBetaalmutatie() != null
-                && b.getBetaalmutatie().getId() == betaalmutatieId)) {
+        BetaalmutatieEntity mutatie = betaalmutaties.stream()
+                .filter(m -> m.getId() == betaalmutatieId)
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Betaalmutatie " + betaalmutatieId + " hoort niet bij dossier " + uuid));
+        if (!isVerwijderbaar(mutatie)) {
             throw new IllegalStateException("Voor betaalmutatie " + betaalmutatieId + " is al een betaling gestart");
         }
-        if (!betaalmutaties.removeIf(m -> m.getId() == betaalmutatieId)) {
-            throw new IllegalArgumentException("Betaalmutatie " + betaalmutatieId + " hoort niet bij dossier " + uuid);
-        }
+        betaalmutaties.remove(mutatie);
     }
 
     /**

@@ -248,16 +248,17 @@ public interface DossierAdministrationService {
     DossierMailVerzendingDto findMailVerzending(UUID dossierId, long mailId);
 
     /**
-     * Voegt een bedrag toe dat het paar nog online moet betalen, na het indienen.
+     * Voegt een bedrag toe dat het paar nog moet betalen. Bij een concept (ook als het niet compleet is) betaalt het
+     * paar het mee met de aanvraag, na het indienen apart.
      *
      * @return het id van de nieuwe betaalmutatie
-     * @throws BetaalmutatieNietMogelijkException wanneer het dossier geen betaalmutaties kent
-     *         (zie {@link DossierStatus#isBetaalmutatieMogelijk()}), of de gegevens niet kloppen
+     * @throws BetaalmutatieNietMogelijkException wanneer er geen betaalmutatie bij kan
+     *         (zie {@link DossierStatus#isBetaalmutatieToevoegenMogelijk}), er een betaling van de aanvraag loopt, of de gegevens niet kloppen
      */
     long createBetaalmutatie(UUID dossierId, CreateBetaalmutatieDto dto);
 
     /**
-     * Verwijdert een betaalmutatie waarvoor de burger nog geen betaling heeft gestart.
+     * Verwijdert een betaalmutatie waarvoor nog geen betaling is gestart, ook niet die van de aanvraag.
      *
      * @throws BetaalmutatieNietMogelijkException wanneer er al een betaling voor is gestart
      */

@@ -27,7 +27,7 @@ import java.util.UUID;
  * @param ontbrekendeOnderdelen wat nog ingevuld moet worden voordat het dossier ingediend kan worden; leeg als het
  *                       dossier compleet is
  * @param betalingen     alle betaalpogingen, online en aan de balie, oudste eerst
- * @param betaalmutaties bedragen die na het indienen nog betaald moeten worden of zijn
+ * @param betaalmutaties bedragen die het paar moet betalen of heeft betaald, bij de aanvraag of na het indienen
  * @param handmatigeBetaalmutaties de som van de handmatige betaalmutaties, betaald of niet; die komen bovenop de
  *                       totaalprijs. {@link Bedrag#ZERO} als er geen zijn.
  * @param teVeelBetaald  hoeveel er meer betaald is dan het dossier nu kost, bijvoorbeeld na het schrappen van een
@@ -74,6 +74,11 @@ public record DossierDetailDto(
             return totaalPrijs;
         }
         return (totaalPrijs != null ? totaalPrijs : Bedrag.ZERO).plus(handmatigeBetaalmutaties);
+    }
+
+    /** Of een medewerker een betaalmutatie kan toevoegen. */
+    public boolean betaalmutatieToevoegenMogelijk() {
+        return status.isBetaalmutatieToevoegenMogelijk(kanaal);
     }
 
     /** Of alles is ingevuld wat nodig is om het dossier in te dienen. */

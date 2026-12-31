@@ -23,9 +23,12 @@ public record DossierSamenvattingDto(
         boolean getuigenBevestigd,
         boolean getuigenGedeeltelijkIngevuld,
         List<SidebarExtraItemDto> extras,
+        /* Wat een medewerker bij het concept heeft toegevoegd; het paar betaalt het mee met de aanvraag. */
+        List<SidebarExtraItemDto> maatwerk,
         boolean extrasDoorlopen,
         int aantalGekozenAchternamen,
         boolean partnerGekoppeld,
+        /* Wat ceremonie, locatie en extra's kosten, zonder het maatwerk. */
         Bedrag totalPrijs,
         DossierStatus status,
         LocalDateTime ingediendOp,
@@ -34,6 +37,13 @@ public record DossierSamenvattingDto(
 
     public boolean compleet() {
         return ontbrekendeOnderdelen.isEmpty();
+    }
+
+    /** Wat het paar voor de aanvraag betaalt: de totaalprijs plus het maatwerk. */
+    public Bedrag totaalMetMaatwerk() {
+        return maatwerk.stream()
+                .map(SidebarExtraItemDto::prijs)
+                .reduce(totalPrijs, (som, prijs) -> som == null ? prijs : som.plus(prijs));
     }
 
     /**

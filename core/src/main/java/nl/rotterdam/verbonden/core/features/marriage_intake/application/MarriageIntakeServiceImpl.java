@@ -48,6 +48,7 @@ import nl.rotterdam.verbonden.core.identity.CurrentUserProvider;
 import nl.rotterdam.verbonden.core.identity.Roles;
 import nl.rotterdam.verbonden.core.persistence.AfspraakEntity;
 import nl.rotterdam.verbonden.core.persistence.GetuigeEntity;
+import nl.rotterdam.verbonden.core.persistence.BetaalmutatieEntity;
 import nl.rotterdam.verbonden.core.persistence.HuwelijksDossierEntity;
 import nl.rotterdam.verbonden.core.persistence.HuwelijksDossiersPartnerEntity;
 import nl.rotterdam.verbonden.core.persistence.MarriageTypeEntity;
@@ -411,6 +412,11 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
                 .filter(Objects::nonNull)
                 .reduce(locatiePrijs != null ? locatiePrijs : Bedrag.ZERO, Bedrag::plus);
 
+        List<SidebarExtraItemDto> maatwerk = e.getBetaalmutaties().stream()
+                .filter(BetaalmutatieEntity::isBijAanvraag)
+                .map(mutatie -> new SidebarExtraItemDto(mutatie.getOmschrijving(), mutatie.getBedrag()))
+                .toList();
+
         return new DossierSamenvattingDto(
                 e.getUuid(),
                 e.getRegistratieType(),
@@ -426,6 +432,7 @@ class MarriageIntakeServiceImpl implements MarriageIntakeService {
                 getuigenBevestigd,
                 getuigenGedeeltelijkIngevuld,
                 extraItems,
+                maatwerk,
                 e.isExtrasDoorlopen(),
                 aantalGekozenAchternamen,
                 e.getPartners().size() == 2,

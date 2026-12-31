@@ -4,6 +4,9 @@ import nl.rotterdam.verbonden.core.integration_test.BaseWicketTest;
 import nl.rotterdam.verbonden.core.integration_test.CompleetDossierTestData;
 import org.apache.wicket.util.tester.TagTester;
 import org.junit.jupiter.api.Test;
+import nl.rotterdam.verbonden.core.domain.Bedrag;
+import nl.rotterdam.verbonden.core.features.dossier_administration.application.DossierAdministrationService;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateBetaalmutatieDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierSamenvattingDto;
@@ -29,6 +32,9 @@ class ControlerenPageTest extends BaseWicketTest {
 
     @Autowired
     private MarriageIntakeService marriageIntakeService;
+
+    @Autowired
+    private DossierAdministrationService dossierAdministrationService;
 
     @Test
     @WithMockUser(username = "999990020")
@@ -133,6 +139,31 @@ class ControlerenPageTest extends BaseWicketTest {
         assertThat(tester.getLastResponseAsString())
                 .doesNotContain("ceremoniePrijs")
                 .contains("Kosten trouwlocatie");
+    }
+
+    @Test
+    @WithMockUser(username = "999990020")
+    void maatwerkStaatInDeSamenvattingEnTeltMeeInHetTotaal() {
+        UUID dossierId = testData.maakCompleetDossier();
+        dossierAdministrationService.createBetaalmutatie(dossierId,
+                new CreateBetaalmutatieDto("Livestream van de ceremonie", Bedrag.of("75.00")));
+
+        tester.startPage(ControlerenPage.class, makeDossierPageParameters(dossierId));
+
+        assertThat(tester.getLastResponseAsString())
+                .contains("Afgesproken met de gemeente", "Livestream van de ceremonie", "Bevestig en betaal");
+        tester.assertLabel(pad("totaalPrijs"), Bedrag.of("75.00").format());
+        assertPaginaSerialiseerbaar();
+    }
+
+    @Test
+    @WithMockUser(username = "999990020")
+    void zonderMaatwerk_geenKopVoorMaatwerk() {
+        UUID dossierId = testData.maakCompleetDossier();
+
+        tester.startPage(ControlerenPage.class, makeDossierPageParameters(dossierId));
+
+        assertThat(tester.getLastResponseAsString()).doesNotContain("Afgesproken met de gemeente");
     }
 
     @Test

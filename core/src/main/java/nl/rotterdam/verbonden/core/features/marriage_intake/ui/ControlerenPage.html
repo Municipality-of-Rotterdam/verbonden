@@ -83,6 +83,16 @@
             </div>
         </section>
 
+        <section wicket:id="maatwerkSectie" class="rd-controleer-sectie">
+            <div class="rd-controleer-sectie__kop">
+                <h3><wicket:message key="controleren.maatwerk">Afgesproken met de gemeente</wicket:message></h3>
+            </div>
+            <div wicket:id="maatwerk" class="rd-controleer-rij">
+                <span wicket:id="maatwerkNaam"></span>
+                <strong class="rd-controleer-prijs">&#x20AC;&nbsp;<span wicket:id="maatwerkPrijs"></span></strong>
+            </div>
+        </section>
+
         <div wicket:id="totaalPrijsRij" class="rd-controleer-totaal">
             <strong><wicket:message key="controleren.totaal">Totaal bedrag</wicket:message></strong>
             <strong>€&nbsp;<span wicket:id="totaalPrijs"></span></strong>

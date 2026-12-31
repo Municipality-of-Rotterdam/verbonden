@@ -132,12 +132,12 @@ class BetalingenBeheerPaginaTest extends BaseWicketTest {
     }
 
     @Test
-    void conceptDossier_geenBetaalmutatieToevoegen() {
+    void conceptDossier_betaalmutatieToevoegenKan() {
         UUID dossierId = testData.maakCompleetBetaaldDossier();
 
         tester.startPage(DossierDetailPage.class, kostenTabParameters(dossierId));
 
-        tester.assertInvisible(pad("betaalmutatieToevoegen"));
+        tester.assertVisible(pad("betaalmutatieToevoegen"));
         tester.assertContains("Er zijn nog geen betalingen.");
     }
 

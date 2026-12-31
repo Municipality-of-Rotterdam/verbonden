@@ -104,6 +104,22 @@ class BaliebetalingIntegrationTest {
     }
 
     @Test
+    void maatwerkBijConcept_wordtAanDeBalieMeebetaald() {
+        UUID dossierId = testData.maakCompleetBetaaldDossier();
+        dossierAdministrationService.createBetaalmutatie(dossierId,
+                new CreateBetaalmutatieDto("Livestream van de ceremonie", Bedrag.of("75.00")));
+        Bedrag totaal = dossierAdministrationService.findDetail(dossierId).totaalMetBetaalmutaties();
+
+        dossierAdministrationService.createBaliebetaling(dossierId, BETAALBEWIJS);
+
+        DossierDetailDto detail = dossierAdministrationService.findDetail(dossierId);
+        assertThat(detail.betalingen()).singleElement()
+                .satisfies(betaling -> assertThat(betaling.bedrag()).isEqualTo(totaal));
+        assertThat(detail.betaalmutaties()).singleElement()
+                .satisfies(mutatie -> assertThat(mutatie.betaald()).isTrue());
+    }
+
+    @Test
     void dossierDatGeldKost_kanNietZonderBetalingWordenIngediend() {
         UUID dossierId = testData.maakCompleetBetaaldDossier();
 

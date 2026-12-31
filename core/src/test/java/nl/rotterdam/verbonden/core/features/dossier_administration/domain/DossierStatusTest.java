@@ -7,6 +7,7 @@ import java.util.EnumSet;
 import java.util.Map;
 import java.util.Set;
 
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.AanmaakKanaal;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -75,6 +76,14 @@ class DossierStatusTest {
     @EnumSource(value = DossierStatus.class, names = {"CONCEPT", "GEANNULEERD"}, mode = EnumSource.Mode.EXCLUDE)
     void betaalmutatiesZijnAlleenBijActieveIngediendeDossiersMogelijk(DossierStatus status) {
         assertThat(status.isBetaalmutatieMogelijk()).as("Betaalmutatie mogelijk voor %s", status).isTrue();
+    }
+
+    @Test
+    void betaalmutatieToevoegen_kanBijEenConceptBehalveNaImport() {
+        assertThat(CONCEPT.isBetaalmutatieToevoegenMogelijk(AanmaakKanaal.VIDEO)).isTrue();
+        assertThat(CONCEPT.isBetaalmutatieToevoegenMogelijk(AanmaakKanaal.IMPORT)).isFalse();
+        assertThat(INGEDIEND.isBetaalmutatieToevoegenMogelijk(AanmaakKanaal.IMPORT)).isTrue();
+        assertThat(GEANNULEERD.isBetaalmutatieToevoegenMogelijk(AanmaakKanaal.VIDEO)).isFalse();
     }
 
     @ParameterizedTest

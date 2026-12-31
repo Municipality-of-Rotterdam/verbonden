@@ -183,9 +183,18 @@ public class ControlerenPage extends IntakeBasePage {
                 },
                 new WebMarkupContainer("geenExtras")
                         .add(new VisibleModelBehavior(extrasModel.map(List::isEmpty))),
-                visibleWhen("totaalPrijsRij", dossierModel.map(dossier -> dossier.totalPrijs() != null),
+                visibleWhen("maatwerkSectie", dossierModel.map(dossier -> !dossier.maatwerk().isEmpty()),
+                        new ListView<>("maatwerk", dossierModel.map(DossierSamenvattingDto::maatwerk)) {
+                            @Override
+                            protected void populateItem(ListItem<SidebarExtraItemDto> item) {
+                                item.add(
+                                        new Label("maatwerkNaam", item.getModelObject().naam()),
+                                        new Label("maatwerkPrijs", item.getModelObject().prijs().format()));
+                            }
+                        }),
+                visibleWhen("totaalPrijsRij", dossierModel.map(dossier -> dossier.totaalMetMaatwerk() != null),
                         new Label("totaalPrijs", dossierModel.map(dossier ->
-                                Objects.requireNonNull(dossier.totalPrijs()).format()))),
+                                Objects.requireNonNull(dossier.totaalMetMaatwerk()).format()))),
                 new BevestigForm("bevestigForm", compleetModel)
         );
     }
@@ -267,7 +276,7 @@ public class ControlerenPage extends IntakeBasePage {
     }
 
     private static boolean moetBetalen(DossierSamenvattingDto dossier) {
-        return dossier.totalPrijs() != null && dossier.totalPrijs().isPositive();
+        return dossier.totaalMetMaatwerk() != null && dossier.totaalMetMaatwerk().isPositive();
     }
 
     /**

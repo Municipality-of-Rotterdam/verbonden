@@ -56,6 +56,17 @@ class DossierKostenPaginaTest extends BaseWicketTest {
     }
 
     @Test
+    void maatwerkToevoegenBijIncompleetConcept() {
+        UUID dossierId = testData.maakConceptDossier();
+        tester.startPage(DossierDetailPage.class, DossierBeheerBasePage.parametersVoor(dossierId, DossierTab.KOSTEN));
+
+        tester.clickLink(pad("betaalmutatieToevoegen"));
+
+        tester.assertRenderedPage(BetaalmutatieCreatePage.class);
+        assertThat(tester.getLastResponseAsString()).contains("betaalt het mee met de aanvraag");
+    }
+
+    @Test
     void zonderBetaalmutaties_geenVerdeling() throws IOException {
         UUID dossierId = ingediendDossier();
         Bedrag totaalPrijs = dossierAdministrationService.findDetail(dossierId).totaalPrijs();

@@ -265,23 +265,17 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
 
     private static List<ListBetaalmutatieDto> betaalmutaties(HuwelijksDossierEntity dossier, BetaalSaldo saldo) {
         return dossier.getBetaalmutaties().stream()
-                .map(mutatie -> {
-                    boolean betalingGestart = dossier.getBetalingen().stream()
-                            // Op id: getBetaalmutatie() kan een Hibernate-proxy zijn
-                            .anyMatch(betaling -> betaling.getBetaalmutatie() != null
-                                    && betaling.getBetaalmutatie().getId().equals(mutatie.getId()));
-                    return new ListBetaalmutatieDto(
+                .map(mutatie -> new ListBetaalmutatieDto(
                             mutatie.getId(),
                             mutatie.getOmschrijving(),
                             mutatie.getBedrag(),
                             dossier.isBetaald(mutatie),
                             saldo.verrekend(mutatie.getId()),
                             saldo.teBetalen(mutatie.getId()),
-                            !betalingGestart,
+                            dossier.isVerwijderbaar(mutatie),
                             mutatie.isPrijswijziging(),
                             mutatie.getAangemaaktDoor(),
-                            mutatie.getAangemaaktOp());
-                })
+                            mutatie.getAangemaaktOp()))
                 .toList();
     }
 
@@ -300,10 +294,15 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
     @Override
     @Transactional
     public long createBetaalmutatie(UUID dossierId, CreateBetaalmutatieDto dto) {
-        HuwelijksDossierEntity dossier = getDossier(dossierId);
-        if (!dossier.getStatus().isBetaalmutatieMogelijk()) {
-            throw new BetaalmutatieNietMogelijkException(
-                    "Een betaalmutatie kan alleen bij een ingediend, actief dossier.");
+        // Dezelfde lock als bij het betalen en indienen: het bedrag van een lopende betaling mag niet meer wijzigen
+        HuwelijksDossierEntity dossier = lockDossier(dossierId);
+        if (!dossier.getStatus().isBetaalmutatieToevoegenMogelijk(dossier.getKanaal())) {
+            throw new BetaalmutatieNietMogelijkException("Een betaalmutatie kan niet bij een geannuleerd dossier, en "
+                    + "bij een geïmporteerd dossier pas na het indienen.");
+        }
+        if (dossier.heeftLopendeRegistratieBetaling()) {
+            throw new BetaalmutatieNietMogelijkException("Er loopt nog een online betaling waarvan de uitslag niet "
+                    + "binnen is. Probeer het later opnieuw.");
         }
         String omschrijving = dto.omschrijving() == null ? "" : dto.omschrijving().strip();
         if (omschrijving.isEmpty() || omschrijving.length() > CreateBetaalmutatieDto.MAX_LENGTE_OMSCHRIJVING) {
@@ -327,10 +326,10 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
     @Transactional
     public void deleteBetaalmutatie(UUID dossierId, long betaalmutatieId) {
         try {
-            getDossier(dossierId).verwijderBetaalmutatie(betaalmutatieId);
+            lockDossier(dossierId).verwijderBetaalmutatie(betaalmutatieId);
         } catch (IllegalStateException e) {
             throw new BetaalmutatieNietMogelijkException(
-                    "Deze betaalmutatie kan niet meer weg: de burger heeft er al een betaling voor gestart.");
+                    "Deze betaalmutatie kan niet meer weg: er is al een betaling voor gestart.");
         }
     }
 
@@ -346,7 +345,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
             throw new BaliebetalingNietMogelijkException(
                     "Het dossier is nog niet compleet. Vul eerst aan wat ontbreekt.");
         }
-        Bedrag bedrag = samenvatting.totalPrijs();
+        Bedrag bedrag = samenvatting.totaalMetMaatwerk();
         if (bedrag == null || !bedrag.isPositive()) {
             throw new BaliebetalingNietMogelijkException(
                     "Dit dossier kost niets. Het paar kan het zonder betalen indienen.");
@@ -771,7 +770,7 @@ class DossierAdministrationServiceImpl implements DossierAdministrationService {
     @Override
     @Transactional
     public void dienIn(UUID dossierId) {
-        Bedrag totaalPrijs = marriageIntakeService.findByDossierId(dossierId).totalPrijs();
+        Bedrag totaalPrijs = marriageIntakeService.findByDossierId(dossierId).totaalMetMaatwerk();
         if (totaalPrijs != null && totaalPrijs.isPositive()) {
             throw new IndienenZonderBetalingNietMogelijkException(
                     "Dit dossier kost geld. Het wordt ingediend zodra het paar online betaalt, of leg een betaling aan de balie vast.");

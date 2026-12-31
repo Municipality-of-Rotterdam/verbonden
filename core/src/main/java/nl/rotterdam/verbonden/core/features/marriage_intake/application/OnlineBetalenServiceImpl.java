@@ -97,7 +97,7 @@ class OnlineBetalenServiceImpl implements OnlineBetalenService, BetaalUitslagVer
             throw new TijdslotNietBeschikbaarException("Het tijdslot van dossier " + dossierId + " kan niet meer");
         }
 
-        Bedrag bedrag = samenvatting.totalPrijs();
+        Bedrag bedrag = samenvatting.totaalMetMaatwerk();
         if (bedrag == null || !bedrag.isPositive()) {
             marriageIntakeService.dienIn(dossierId);
             return new BetalingStartResultaat.IngediendZonderBetaling();
@@ -333,9 +333,9 @@ class OnlineBetalenServiceImpl implements OnlineBetalenService, BetaalUitslagVer
             LOG.warn("Betaling {} gelukt, maar dossier {} is niet meer compleet; toch ingediend",
                     betaling.getBetalingskenmerk(), dossierId);
         }
-        if (!betaling.getBedrag().equals(samenvatting.totalPrijs())) {
+        if (!betaling.getBedrag().equals(samenvatting.totaalMetMaatwerk())) {
             LOG.warn("Betaling {}: betaald {}, maar de totaalprijs van dossier {} is nu {}",
-                    betaling.getBetalingskenmerk(), betaling.getBedrag(), dossierId, samenvatting.totalPrijs());
+                    betaling.getBetalingskenmerk(), betaling.getBedrag(), dossierId, samenvatting.totaalMetMaatwerk());
         }
         if (!marriageIntakeService.dienInNaBetaling(dossierId)) {
             LOG.error("Betaling {} gelukt, maar dossier {} is intussen ingediend of geannuleerd: mogelijk dubbel "

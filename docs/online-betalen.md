@@ -20,7 +20,8 @@ wat moet een gemeente zelf regelen.
 
 ### Betalen bij het indienen
 
-1. Het paar vult de aanvraag in en komt op de pagina **Controleren**. Daar staan alle keuzes en het totaalbedrag.
+1. Het paar vult de aanvraag in en komt op de pagina **Controleren**. Daar staan alle keuzes en het totaalbedrag,
+   ook maatwerk dat een medewerker heeft toegevoegd ("Afgesproken met de gemeente").
 2. De knop heet **Bevestigen en betalen**. Kost de aanvraag niets, dan heet hij **Bevestigen en indienen**.
 3. Na de klik gaat de burger meteen naar de betaalpagina van de betaalprovider. Er is geen tussenpagina.
 4. Na het betalen komt de burger terug in Verbonden. Wat er dan gebeurt, hangt af van de uitslag:
@@ -78,11 +79,12 @@ bankafschrift ziet; dat is handig als een burger belt.
 Op het tabblad **Kosten** van elk dossier staan twee onderdelen:
 
 - **Betalingen**: alle betaalpogingen van dit dossier, met wie er betaald heeft.
-- **Betaalmutaties**: bedragen die na het indienen nog betaald moeten worden of al betaald zijn.
+- **Betaalmutaties**: bedragen die het paar moet betalen of al heeft betaald, bij de aanvraag of na het indienen.
 
 ### Betaalmutaties
 
-Een betaalmutatie is een bedrag dat het paar na het indienen nog moet betalen. Er zijn twee soorten:
+Een betaalmutatie is een bedrag dat het paar moet betalen naast wat het zelf kiest, of omdat een ingediend dossier
+duurder werd. Er zijn twee soorten:
 
 - **Automatisch (prijswijziging).** Wijzigt een medewerker de extra's of de ceremonie van een ingediend
   dossier, en wordt het dossier daardoor duurder? Dan maakt Verbonden zelf een betaalmutatie aan voor het
@@ -91,7 +93,13 @@ Een betaalmutatie is een bedrag dat het paar na het indienen nog moet betalen. E
 - **Handmatig.** Voor andere gevallen voegt de medewerker zelf een betaalmutatie toe, met een omschrijving en
   een bedrag.
 
-Een betaalmutatie kan weer weg, zolang het paar er nog geen betaling voor heeft gestart.
+Een handmatige betaalmutatie kan ook al bij een concept, ook als dat nog niet compleet is. Zo kan een medewerker
+tijdens een (video)gesprek maatwerk vastleggen. Het bedrag telt dan mee in het totaal van de aanvraag: het paar ziet
+het op de pagina Controleren en betaalt alles in één keer, online of aan de balie. Bij een geïmporteerd dossier kan
+dit pas na het indienen, omdat een geïmporteerd concept als betaald geldt.
+
+Een betaalmutatie kan weer weg, zolang er nog geen betaling voor is gestart. Loopt er een online betaling van de
+aanvraag, dan kan een medewerker geen betaalmutatie toevoegen of verwijderen tot de uitslag binnen is.
 
 ### Betaling aan de balie
 
@@ -190,5 +198,5 @@ terug te vinden in het betalingenoverzicht:
 | Betaalpoging | Eén keer betalen. Mislukt een poging, dan start een nieuwe poging met een nieuw kenmerk. |
 | Betalingskenmerk | Het unieke kenmerk van een betaalpoging, 16 cijfers. Staat ook bij de betaalprovider en in de omschrijving op het bankafschrift. |
 | Kenmerk bij de betaalprovider | Het kenmerk dat de betaalprovider zelf aan de betaling geeft. |
-| Betaalmutatie | Een bedrag dat het paar na het indienen nog moet betalen, automatisch (prijswijziging) of handmatig toegevoegd. |
+| Betaalmutatie | Een bedrag dat het paar moet betalen: automatisch bij een prijswijziging na het indienen, of handmatig toegevoegd (ook al bij een concept). |
 | In behandeling | De burger heeft betaald, maar de bank heeft de uitslag nog niet gemeld. |
