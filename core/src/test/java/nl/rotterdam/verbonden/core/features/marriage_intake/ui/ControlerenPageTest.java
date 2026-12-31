@@ -2,6 +2,10 @@ package nl.rotterdam.verbonden.core.features.marriage_intake.ui;
 
 import nl.rotterdam.verbonden.core.integration_test.BaseWicketTest;
 import nl.rotterdam.verbonden.core.integration_test.CompleetDossierTestData;
+import nl.rotterdam.verbonden.core.integration_test.TestOnlineBetaalService;
+import nl.rotterdam.verbonden.core.features.marriage_intake.application.OnlineBetalenService;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
+import org.apache.wicket.util.tester.FormTester;
 import org.apache.wicket.util.tester.TagTester;
 import org.junit.jupiter.api.Test;
 import nl.rotterdam.verbonden.core.domain.Bedrag;
@@ -35,6 +39,12 @@ class ControlerenPageTest extends BaseWicketTest {
 
     @Autowired
     private DossierAdministrationService dossierAdministrationService;
+
+    @Autowired
+    private OnlineBetalenService onlineBetalenService;
+
+    @Autowired
+    private TestOnlineBetaalService betaalprovider;
 
     @Test
     @WithMockUser(username = "999990020")
@@ -154,6 +164,34 @@ class ControlerenPageTest extends BaseWicketTest {
                 .contains("Afgesproken met de gemeente", "Livestream van de ceremonie", "Bevestig en betaal");
         tester.assertLabel(pad("totaalPrijs"), Bedrag.of("75.00").format());
         assertPaginaSerialiseerbaar();
+    }
+
+    @Test
+    @WithMockUser(username = "999990020")
+    void maatwerkToegevoegdTerwijlDePaginaOpenStaat_burgerZietEerstHetNieuweBedrag() {
+        UUID dossierId = testData.maakCompleetDossier();
+        tester.startPage(ControlerenPage.class, makeDossierPageParameters(dossierId));
+        dossierAdministrationService.createBetaalmutatie(dossierId,
+                new CreateBetaalmutatieDto("Livestream van de ceremonie", Bedrag.of("75.00")));
+
+        bevestig();
+
+        tester.assertRenderedPage(ControlerenPage.class);
+        assertThat(tester.getLastResponseAsString()).contains("Het totaalbedrag is veranderd.");
+        tester.assertLabel(pad("totaalPrijs"), Bedrag.of("75.00").format());
+        assertThat(onlineBetalenService.findLaatsteBetaling(dossierId)).isEmpty();
+        assertThat(marriageIntakeService.findStatus(dossierId)).isEqualTo(DossierStatus.CONCEPT);
+
+        bevestig();
+
+        assertThat(betaalprovider.laatsteOpdracht().bedrag()).isEqualTo(Bedrag.of("75.00"));
+        betaalprovider.reset();
+    }
+
+    private void bevestig() {
+        FormTester form = tester.newFormTester(PAGE_BODY + ":bevestigForm");
+        tester.addRequestHeader("sec-fetch-site", "same-origin");
+        form.submit("bevestigButton");
     }
 
     @Test

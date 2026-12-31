@@ -257,7 +257,7 @@ class AutomatischeBetaalmutatieIntegrationTest {
     private UUID betaaldDossierMet(SaveExtrasDto extras) {
         UUID dossierId = testData.maakCompleetDossier();
         marriageIntakeService.slaExtrasOp(dossierId, extras);
-        onlineBetalenService.startBetaling(dossierId, BSN_PARTNER_1, "https://verbonden.test/retour");
+        testData.startBetaling(dossierId, BSN_PARTNER_1, "https://verbonden.test/retour");
         verwerker.verwerkUitslag(new BetaalUitslagMelding(betaalprovider.laatsteOpdracht().betalingskenmerk(), null, null, BetaalUitslag.GELUKT));
         return dossierId;
     }

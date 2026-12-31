@@ -233,7 +233,7 @@ class BetaalmutatieBeheerIntegrationTest {
 
         assertThatThrownBy(() -> dossierAdministrationService.dienIn(dossierId))
                 .isInstanceOf(IndienenZonderBetalingNietMogelijkException.class);
-        onlineBetalenService.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
+        testData.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
 
         assertThat(betaalprovider.laatsteOpdracht().bedrag()).isEqualTo(MAATWERK.bedrag());
     }
@@ -242,7 +242,7 @@ class BetaalmutatieBeheerIntegrationTest {
     void maatwerk_ligtVastZolangDeBetalingVanDeAanvraagLoopt() {
         UUID dossierId = testData.maakCompleetBetaaldDossier();
         long mutatieId = dossierAdministrationService.createBetaalmutatie(dossierId, MAATWERK);
-        onlineBetalenService.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
+        testData.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
 
         assertThat(dossierAdministrationService.findDetail(dossierId).betaalmutaties())
                 .noneMatch(ListBetaalmutatieDto::verwijderbaar);
@@ -283,7 +283,7 @@ class BetaalmutatieBeheerIntegrationTest {
     }
 
     private void betaalAanvraag(UUID dossierId) {
-        onlineBetalenService.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
+        testData.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
         verwerker.verwerkUitslag(new BetaalUitslagMelding(betaalprovider.laatsteOpdracht().betalingskenmerk(), null,
                 null, BetaalUitslag.GELUKT));
     }

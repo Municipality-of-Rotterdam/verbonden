@@ -1,5 +1,6 @@
 package nl.rotterdam.verbonden.core.features.marriage_intake.application;
 
+import nl.rotterdam.verbonden.core.domain.Bedrag;
 import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BetaaloverzichtDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BetalingStartResultaat;
@@ -20,8 +21,11 @@ public interface OnlineBetalenService {
     /**
      * Start de betaling van de totaalprijs van het dossier. Kost het dossier niets, dan wordt het meteen ingediend.
      *
-     * @param betaler   de ingelogde partner die betaalt
-     * @param retourUrl absolute URL waar de burger na het betalen terugkomt
+     * @param betaler       de ingelogde partner die betaalt
+     * @param getoondBedrag het totaalbedrag dat de betaler op het scherm zag
+     * @param retourUrl     absolute URL waar de burger na het betalen terugkomt
+     * @throws nl.rotterdam.verbonden.core.features.marriage_intake.domain.BedragGewijzigdException
+     *         wanneer de aanvraag intussen iets anders kost dan het getoonde bedrag
      * @throws nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierNietWijzigbaarException
      *         wanneer het dossier al is ingediend
      * @throws nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierNietCompleetException
@@ -33,7 +37,8 @@ public interface OnlineBetalenService {
      * @throws nl.rotterdam.verbonden.core.online_betalen.OnlineBetalenNietBeschikbaarException
      *         wanneer de betaalprovider de betaling nu niet kan aanmaken
      */
-    BetalingStartResultaat startBetaling(UUID dossierId, BurgerServiceNummer betaler, String retourUrl);
+    BetalingStartResultaat startBetaling(UUID dossierId, BurgerServiceNummer betaler, Bedrag getoondBedrag,
+                                         String retourUrl);
 
     /**
      * Start de betaling van een betaalmutatie van een ingediend dossier, voor wat er na verrekening met te veel

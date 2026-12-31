@@ -176,7 +176,7 @@ class BetalingenBeheerPaginaTest extends BaseWicketTest {
 
     private UUID ingediendDossier() {
         UUID dossierId = testData.maakCompleetBetaaldDossier();
-        onlineBetalenService.startBetaling(dossierId, BSN_PARTNER_1, "https://verbonden.test/retour");
+        testData.startBetaling(dossierId, BSN_PARTNER_1, "https://verbonden.test/retour");
         verwerker.verwerkUitslag(new BetaalUitslagMelding(betaalprovider.laatsteOpdracht().betalingskenmerk(), null, null, BetaalUitslag.GELUKT));
         return dossierId;
     }

@@ -528,7 +528,7 @@ class DossierImportIntegrationTest {
     @Test
     void geimporteerdConcept_kanNietWordenIngediendTijdensEenOnlineBetaling() {
         UUID dossierId = importeerCompleetConcept();
-        onlineBetalenService.startBetaling(dossierId, new BurgerServiceNummer("999999540"),
+        testData.startBetaling(dossierId, new BurgerServiceNummer("999999540"),
                 "https://verbonden.test/retour");
 
         assertThatThrownBy(() -> dossierAdministrationService.dienImportIn(dossierId, true))
@@ -543,7 +543,7 @@ class DossierImportIntegrationTest {
         assertThat(marriageIntakeService.findAllBeschikbareSlots(dossierId)).doesNotContain(ceremonie);
 
         assertThat(marriageIntakeService.isTijdslotVervallen(dossierId)).isFalse();
-        onlineBetalenService.startBetaling(dossierId, new BurgerServiceNummer("999999540"),
+        testData.startBetaling(dossierId, new BurgerServiceNummer("999999540"),
                 "https://verbonden.test/retour");
     }
 
@@ -578,7 +578,7 @@ class DossierImportIntegrationTest {
     }
 
     private void startBetaling(UUID dossierId) {
-        onlineBetalenService.startBetaling(dossierId, CompleetDossierTestData.BSN_PARTNER_1,
+        testData.startBetaling(dossierId, CompleetDossierTestData.BSN_PARTNER_1,
                 "https://verbonden.test/retour");
     }
 

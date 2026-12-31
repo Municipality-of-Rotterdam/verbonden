@@ -92,6 +92,28 @@ class BaliebetalingPaginaTest extends BaseWicketTest {
         assertThat(dossierAdministrationService.findDetail(dossierId).betalingen()).isEmpty();
     }
 
+    /** Het paar betaalde het bedrag op het scherm; intussen toegevoegd maatwerk is dus niet betaald. */
+    @Test
+    void bedragIntussenGewijzigd_legtNietsVast() throws IOException {
+        UUID dossierId = testData.maakCompleetBetaaldDossier();
+        tester.startPage(BaliebetalingCreatePage.class, DossierBeheerBasePage.parametersVoor(dossierId));
+        dossierAdministrationService.createBetaalmutatie(dossierId,
+                new CreateBetaalmutatieDto("Livestream van de ceremonie", Bedrag.of("75.00")));
+        Bedrag nieuw = dossierAdministrationService.findDetail(dossierId).totaalMetBetaalmutaties();
+
+        FormTester form = formTester("baliebetalingForm");
+        form.setValue(veld("baliebetalingForm", "betaald"), true);
+        form.setFile(veld("baliebetalingForm", "betaalbewijs"), new File(pdf().toFile()), "application/pdf");
+        tester.addRequestHeader("sec-fetch-site", "same-origin");
+        form.submit(veld("baliebetalingForm", "vastleggen"));
+
+        tester.assertRenderedPage(BaliebetalingCreatePage.class);
+        assertThat(tester.getLastResponseAsString())
+                .contains("Het bedrag is intussen gewijzigd naar € " + nieuw.format());
+        assertThat(dossierAdministrationService.findDetail(dossierId).betalingen()).isEmpty();
+        assertThat(dossierAdministrationService.findDetail(dossierId).status()).isEqualTo(DossierStatus.CONCEPT);
+    }
+
     @Test
     void zonderBetaalbewijs_legtNietsVast() {
         UUID dossierId = testData.maakCompleetBetaaldDossier();
@@ -109,7 +131,7 @@ class BaliebetalingPaginaTest extends BaseWicketTest {
     @Test
     void betaalmutatieAanDeBalieBetaald_staatOpBetaald() throws IOException {
         UUID dossierId = testData.maakCompleetBetaaldDossier();
-        dossierAdministrationService.createBaliebetaling(dossierId,
+        testData.createBaliebetaling(dossierId,
                 new CreateBaliebetalingDto("kassabon.pdf", Files.readAllBytes(pdf())));
         long mutatieId = dossierAdministrationService.createBetaalmutatie(dossierId,
                 new CreateBetaalmutatieDto("Trouwboekje Luxe (bijbesteld)", Bedrag.of("25.00")));
@@ -137,7 +159,7 @@ class BaliebetalingPaginaTest extends BaseWicketTest {
     @Test
     void betaalbewijs_heeftGeenVerwijderknopEnIsGeenKeuzeBijBestandToevoegen() throws IOException {
         UUID dossierId = testData.maakCompleetBetaaldDossier();
-        dossierAdministrationService.createBaliebetaling(dossierId,
+        testData.createBaliebetaling(dossierId,
                 new CreateBaliebetalingDto("kassabon.pdf", Files.readAllBytes(pdf())));
 
         tester.startPage(DossierDetailPage.class,

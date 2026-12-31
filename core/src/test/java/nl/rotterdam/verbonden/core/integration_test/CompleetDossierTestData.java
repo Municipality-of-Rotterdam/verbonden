@@ -5,7 +5,12 @@ import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
 import nl.rotterdam.verbonden.core.domain.Bedrag;
 import nl.rotterdam.verbonden.core.features.location_administration.application.LocationAdministrationService;
 import nl.rotterdam.verbonden.core.features.location_administration.domain.CreateBeschikbaarheidDto;
+import nl.rotterdam.verbonden.core.features.dossier_administration.application.DossierAdministrationService;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateBaliebetalingDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
+import nl.rotterdam.verbonden.core.features.marriage_intake.application.OnlineBetalenService;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BetalingStartResultaat;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.TeBetalenDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieTaal;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CreateDossierDto;
@@ -35,14 +40,44 @@ public class CompleetDossierTestData {
 
     private final MarriageIntakeService marriageIntakeService;
     private final LocationAdministrationService locationAdministrationService;
+    private final OnlineBetalenService onlineBetalenService;
+    private final DossierAdministrationService dossierAdministrationService;
     private final Clock clock;
 
     CompleetDossierTestData(MarriageIntakeService marriageIntakeService,
+                            OnlineBetalenService onlineBetalenService,
+                            DossierAdministrationService dossierAdministrationService,
                             LocationAdministrationService locationAdministrationService,
                             Clock clock) {
         this.marriageIntakeService = marriageIntakeService;
         this.locationAdministrationService = locationAdministrationService;
+        this.onlineBetalenService = onlineBetalenService;
+        this.dossierAdministrationService = dossierAdministrationService;
         this.clock = clock;
+    }
+
+    /** Start de betaling zoals een burger die het actuele totaalbedrag op het scherm ziet. */
+    public BetalingStartResultaat startBetaling(UUID dossierId, BurgerServiceNummer betaler, String retourUrl) {
+        return onlineBetalenService.startBetaling(dossierId, betaler, totaalbedrag(dossierId), retourUrl);
+    }
+
+    /** Legt een baliebetaling vast zoals een medewerker die het actuele totaalbedrag op het scherm ziet. */
+    public long createBaliebetaling(UUID dossierId, CreateBaliebetalingDto dto) {
+        return dossierAdministrationService.createBaliebetaling(dossierId, totaalbedrag(dossierId), dto);
+    }
+
+    /** Als hierboven, voor wat er voor de betaalmutatie nog te betalen is. */
+    public long createBaliebetaling(UUID dossierId, long betaalmutatieId, CreateBaliebetalingDto dto) {
+        Bedrag teBetalen = onlineBetalenService.findTeBetalen(dossierId).stream()
+                .filter(mutatie -> mutatie.betaalmutatieId() == betaalmutatieId)
+                .map(TeBetalenDto::bedrag)
+                .findFirst()
+                .orElse(Bedrag.ZERO);
+        return dossierAdministrationService.createBaliebetaling(dossierId, betaalmutatieId, teBetalen, dto);
+    }
+
+    private Bedrag totaalbedrag(UUID dossierId) {
+        return marriageIntakeService.findByDossierId(dossierId).totaalMetMaatwerk();
     }
 
     /**

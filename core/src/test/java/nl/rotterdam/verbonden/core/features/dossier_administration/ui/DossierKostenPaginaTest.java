@@ -127,7 +127,7 @@ class DossierKostenPaginaTest extends BaseWicketTest {
         UUID dossierId = testData.maakCompleetBetaaldDossier();
         Path pdf = tempDir.resolve("kassabon.pdf");
         Files.writeString(pdf, "%PDF-1.7 kassabon", StandardCharsets.US_ASCII);
-        dossierAdministrationService.createBaliebetaling(dossierId,
+        testData.createBaliebetaling(dossierId,
                 new CreateBaliebetalingDto("kassabon.pdf", Files.readAllBytes(pdf)));
         return dossierId;
     }

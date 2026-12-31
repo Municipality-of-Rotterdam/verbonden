@@ -79,7 +79,7 @@ class BaliebetalingIntegrationTest {
         Bedrag totaalPrijs = dossierAdministrationService.findDetail(dossierId).totaalPrijs();
         klok.zetOp(LocalDate.of(2026, 12, 15));
 
-        dossierAdministrationService.createBaliebetaling(dossierId, BETAALBEWIJS);
+        testData.createBaliebetaling(dossierId, BETAALBEWIJS);
 
         DossierDetailDto detail = dossierAdministrationService.findDetail(dossierId);
         assertThat(detail.status()).isEqualTo(DossierStatus.INGEDIEND);
@@ -110,7 +110,7 @@ class BaliebetalingIntegrationTest {
                 new CreateBetaalmutatieDto("Livestream van de ceremonie", Bedrag.of("75.00")));
         Bedrag totaal = dossierAdministrationService.findDetail(dossierId).totaalMetBetaalmutaties();
 
-        dossierAdministrationService.createBaliebetaling(dossierId, BETAALBEWIJS);
+        testData.createBaliebetaling(dossierId, BETAALBEWIJS);
 
         DossierDetailDto detail = dossierAdministrationService.findDetail(dossierId);
         assertThat(detail.betalingen()).singleElement()
@@ -141,7 +141,7 @@ class BaliebetalingIntegrationTest {
     @Test
     void betaalbewijs_kanNietWordenVerwijderd() {
         UUID dossierId = testData.maakCompleetBetaaldDossier();
-        dossierAdministrationService.createBaliebetaling(dossierId, BETAALBEWIJS);
+        testData.createBaliebetaling(dossierId, BETAALBEWIJS);
         ListDossierBestandDto betaalbewijs = dossierAdministrationService.findDetail(dossierId).bestanden().getFirst();
 
         assertThatThrownBy(() -> dossierAdministrationService.deleteBestand(dossierId, betaalbewijs.id()))
@@ -163,10 +163,10 @@ class BaliebetalingIntegrationTest {
     void betaalbewijs_isEenPdfOfAfbeelding() {
         UUID dossierId = testData.maakCompleetBetaaldDossier();
 
-        assertThatThrownBy(() -> dossierAdministrationService.createBaliebetaling(dossierId,
+        assertThatThrownBy(() -> testData.createBaliebetaling(dossierId,
                 new CreateBaliebetalingDto("kassabon.txt", "betaald".getBytes(StandardCharsets.US_ASCII))))
                 .isInstanceOf(BestandNietToegestaanException.class);
-        assertThatThrownBy(() -> dossierAdministrationService.createBaliebetaling(dossierId,
+        assertThatThrownBy(() -> testData.createBaliebetaling(dossierId,
                 new CreateBaliebetalingDto("kassabon.pdf", new byte[0])))
                 .isInstanceOf(BestandNietToegestaanException.class);
         assertThat(dossierAdministrationService.findDetail(dossierId).status()).isEqualTo(DossierStatus.CONCEPT);
@@ -176,7 +176,7 @@ class BaliebetalingIntegrationTest {
     void nietCompleetDossier_kanNietAanDeBalieWordenBetaald() {
         UUID dossierId = testData.maakConceptDossier();
 
-        assertThatThrownBy(() -> dossierAdministrationService.createBaliebetaling(dossierId, BETAALBEWIJS))
+        assertThatThrownBy(() -> testData.createBaliebetaling(dossierId, BETAALBEWIJS))
                 .isInstanceOf(BaliebetalingNietMogelijkException.class);
     }
 
@@ -184,16 +184,16 @@ class BaliebetalingIntegrationTest {
     void gratisDossier_kanNietAanDeBalieWordenBetaald() {
         UUID dossierId = testData.maakCompleetDossier();
 
-        assertThatThrownBy(() -> dossierAdministrationService.createBaliebetaling(dossierId, BETAALBEWIJS))
+        assertThatThrownBy(() -> testData.createBaliebetaling(dossierId, BETAALBEWIJS))
                 .isInstanceOf(BaliebetalingNietMogelijkException.class);
     }
 
     @Test
     void lopendeOnlineBetaling_voorkomtBetalingAanDeBalie() {
         UUID dossierId = testData.maakCompleetBetaaldDossier();
-        onlineBetalenService.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
+        testData.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
 
-        assertThatThrownBy(() -> dossierAdministrationService.createBaliebetaling(dossierId, BETAALBEWIJS))
+        assertThatThrownBy(() -> testData.createBaliebetaling(dossierId, BETAALBEWIJS))
                 .isInstanceOf(BaliebetalingNietMogelijkException.class);
     }
 
@@ -201,7 +201,7 @@ class BaliebetalingIntegrationTest {
     void ingediendDossier_kanDeAanvraagNietNogmaalsAanDeBalieBetalen() {
         UUID dossierId = ingediendDossier();
 
-        assertThatThrownBy(() -> dossierAdministrationService.createBaliebetaling(dossierId, BETAALBEWIJS))
+        assertThatThrownBy(() -> testData.createBaliebetaling(dossierId, BETAALBEWIJS))
                 .isInstanceOf(BaliebetalingNietMogelijkException.class);
     }
 
@@ -211,7 +211,7 @@ class BaliebetalingIntegrationTest {
         long mutatieId = dossierAdministrationService.createBetaalmutatie(dossierId,
                 new CreateBetaalmutatieDto("Trouwboekje Luxe (bijbesteld)", Bedrag.of("25.00")));
 
-        dossierAdministrationService.createBaliebetaling(dossierId, mutatieId,
+        testData.createBaliebetaling(dossierId, mutatieId,
                 new CreateBaliebetalingDto("kassabon.png", new byte[]{(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A}));
 
         DossierDetailDto detail = dossierAdministrationService.findDetail(dossierId);
@@ -234,9 +234,9 @@ class BaliebetalingIntegrationTest {
         UUID dossierId = ingediendDossier();
         long mutatieId = dossierAdministrationService.createBetaalmutatie(dossierId,
                 new CreateBetaalmutatieDto("Internationale akte", Bedrag.of("17.80")));
-        dossierAdministrationService.createBaliebetaling(dossierId, mutatieId, BETAALBEWIJS);
+        testData.createBaliebetaling(dossierId, mutatieId, BETAALBEWIJS);
 
-        assertThatThrownBy(() -> dossierAdministrationService.createBaliebetaling(dossierId, mutatieId, BETAALBEWIJS))
+        assertThatThrownBy(() -> testData.createBaliebetaling(dossierId, mutatieId, BETAALBEWIJS))
                 .isInstanceOf(BaliebetalingNietMogelijkException.class);
     }
 
@@ -247,13 +247,13 @@ class BaliebetalingIntegrationTest {
                 new CreateBetaalmutatieDto("Internationale akte", Bedrag.of("17.80")));
         onlineBetalenService.startMutatieBetaling(dossierId, mutatieId, BSN_PARTNER_1, RETOUR_URL);
 
-        assertThatThrownBy(() -> dossierAdministrationService.createBaliebetaling(dossierId, mutatieId, BETAALBEWIJS))
+        assertThatThrownBy(() -> testData.createBaliebetaling(dossierId, mutatieId, BETAALBEWIJS))
                 .isInstanceOf(BaliebetalingNietMogelijkException.class);
     }
 
     private UUID ingediendDossier() {
         UUID dossierId = testData.maakCompleetBetaaldDossier();
-        onlineBetalenService.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
+        testData.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
         verwerker.verwerkUitslag(new BetaalUitslagMelding(betaalprovider.laatsteOpdracht().betalingskenmerk(), null, null, BetaalUitslag.GELUKT));
         return dossierId;
     }

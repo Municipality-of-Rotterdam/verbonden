@@ -98,6 +98,10 @@ tijdens een (video)gesprek maatwerk vastleggen. Het bedrag telt dan mee in het t
 het op de pagina Controleren en betaalt alles in één keer, online of aan de balie. Bij een geïmporteerd dossier kan
 dit pas na het indienen, omdat een geïmporteerd concept als betaald geldt.
 
+Verandert het totaalbedrag terwijl het paar de pagina Controleren open heeft, dan start Verbonden de betaling niet.
+Het paar ziet eerst het nieuwe bedrag en bevestigt opnieuw. Ook een betaling aan de balie wordt alleen vastgelegd als
+het bedrag nog hetzelfde is als op het scherm van de medewerker.
+
 Een betaalmutatie kan weer weg, zolang er nog geen betaling voor is gestart. Loopt er een online betaling van de
 aanvraag, dan kan een medewerker geen betaalmutatie toevoegen of verwijderen tot de uitslag binnen is.
 

@@ -168,7 +168,7 @@ class TeVeelBetaaldMeldingPaginaTest extends BaseWicketTest {
         long trouwboekje = nieuwTrouwboekje();
         UUID dossierId = testData.maakCompleetDossier();
         dossierAdministrationService.updateExtras(dossierId, new ChangeExtrasDto(false, false, trouwboekje, true));
-        dossierAdministrationService.createBaliebetaling(dossierId, BETAALBEWIJS);
+        testData.createBaliebetaling(dossierId, BETAALBEWIJS);
         dossierAdministrationService.updateExtras(dossierId, new ChangeExtrasDto(false, false, trouwboekje, false));
 
         slaExtrasOp(dossierId, false, null, false);
@@ -224,7 +224,7 @@ class TeVeelBetaaldMeldingPaginaTest extends BaseWicketTest {
     /** Een klein huwelijk met een internationale akte, aan de balie betaald en dus ingediend. */
     private UUID betaaldDossierMetAkte() {
         UUID dossierId = testData.maakCompleetBetaaldDossier();
-        dossierAdministrationService.createBaliebetaling(dossierId, BETAALBEWIJS);
+        testData.createBaliebetaling(dossierId, BETAALBEWIJS);
         return dossierId;
     }
 
@@ -264,7 +264,7 @@ class TeVeelBetaaldMeldingPaginaTest extends BaseWicketTest {
         ListBetaalmutatieDto mutatie = dossierAdministrationService.findDetail(dossierId).betaalmutaties()
                 .getFirst();
         assertThat(mutatie.bedrag().isPositive()).isTrue();
-        dossierAdministrationService.createBaliebetaling(dossierId, mutatie.id(), BETAALBEWIJS);
+        testData.createBaliebetaling(dossierId, mutatie.id(), BETAALBEWIJS);
         return mutatie.bedrag();
     }
 

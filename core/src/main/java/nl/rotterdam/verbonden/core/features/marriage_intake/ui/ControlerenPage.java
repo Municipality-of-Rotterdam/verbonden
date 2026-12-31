@@ -1,7 +1,9 @@
 package nl.rotterdam.verbonden.core.features.marriage_intake.ui;
 
+import nl.rotterdam.verbonden.core.domain.Bedrag;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.MarriageIntakeService;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.OnlineBetalenService;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BedragGewijzigdException;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BetalingLooptAlException;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BetalingStartResultaat;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.CeremonieSoort;
@@ -67,6 +69,10 @@ public class ControlerenPage extends IntakeBasePage {
     private IModel<List<GetuigeDto>> getuigenModel;
     // Eenmalige melding: wordt na het renderen gewist, zodat hij na een refresh niet opnieuw verschijnt
     private boolean betalingMislukt;
+    // Eenmalige melding, net als hierboven
+    private boolean bedragGewijzigd;
+    /** Het totaalbedrag zoals de burger het op deze pagina ziet; alleen daarmee mag de betaling starten. */
+    private Bedrag getoondBedrag;
 
     /**
      * De controleerpagina met een melding dat de betaling niet is gelukt.
@@ -130,6 +136,8 @@ public class ControlerenPage extends IntakeBasePage {
         pageBody.add(
                 new RdAlert("betalingMislukt", new ResourceModel("controleren.betaling.mislukt"), RdAlertType.WARNING)
                         .add(new VisibleModelBehavior(LambdaModel.of(() -> betalingMislukt))),
+                new RdAlert("bedragGewijzigd", new ResourceModel("controleren.bedrag.gewijzigd"), RdAlertType.WARNING)
+                        .add(new VisibleModelBehavior(LambdaModel.of(() -> bedragGewijzigd))),
                 new BookmarkablePageLink<>("wijzigDag", DeDagPage.class, parameters()),
                 new BookmarkablePageLink<>("wijzigGegevens", JullieGegevensPage.class, parameters()),
                 new BookmarkablePageLink<>("wijzigGetuigen", DeGetuigenPage.class, parameters()),
@@ -203,6 +211,8 @@ public class ControlerenPage extends IntakeBasePage {
     protected void onAfterRender() {
         super.onAfterRender();
         betalingMislukt = false;
+        bedragGewijzigd = false;
+        getoondBedrag = dossierModel.getObject().totaalMetMaatwerk();
     }
 
     private WebMarkupContainer visibleWhen(String id, IModel<Boolean> visible, Component child) {
@@ -286,13 +296,18 @@ public class ControlerenPage extends IntakeBasePage {
     private void bevestigEnBetaal() {
         BetalingStartResultaat resultaat;
         try {
-            resultaat = onlineBetalenService.startBetaling(dossierId, getCurrentBsn(), BetalingRetourUrl.voor(dossierId));
+            resultaat = onlineBetalenService.startBetaling(dossierId, getCurrentBsn(), getoondBedrag,
+                    BetalingRetourUrl.voor(dossierId));
         } catch (DossierNietWijzigbaarException e) {
             // De andere partner heeft het dossier al ingediend
             AanvraagStatusPage.respond(dossierId);
             return;
         } catch (DossierNietCompleetException e) {
             setResponsePage(ControlerenPage.class, parameters());
+            return;
+        } catch (BedragGewijzigdException e) {
+            // Dezelfde pagina, nu met het nieuwe bedrag: de burger bevestigt opnieuw
+            bedragGewijzigd = true;
             return;
         } catch (TijdslotNietBeschikbaarException e) {
             // De kalender toont zelf de melding dat de gekozen datum en tijd niet meer kunnen
