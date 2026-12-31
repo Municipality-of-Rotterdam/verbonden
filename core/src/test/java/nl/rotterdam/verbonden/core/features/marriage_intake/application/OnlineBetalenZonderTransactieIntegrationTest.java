@@ -33,9 +33,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 class OnlineBetalenZonderTransactieIntegrationTest {
 
     @Autowired
-    private OnlineBetalenService onlineBetalenService;
-
-    @Autowired
     private BetaalUitslagVerwerker verwerker;
 
     @Autowired
@@ -78,7 +75,7 @@ class OnlineBetalenZonderTransactieIntegrationTest {
     @Test
     void uitslagBuitenEenTransactie_dientHetDossierIn() {
         dossierId = testData.maakCompleetBetaaldDossier();
-        onlineBetalenService.startBetaling(dossierId, BSN_PARTNER_1, "https://verbonden.test/retour");
+        testData.startBetaling(dossierId, BSN_PARTNER_1, "https://verbonden.test/retour");
 
         verwerker.verwerkUitslag(new BetaalUitslagMelding(
                 betaalprovider.laatsteOpdracht().betalingskenmerk(), null, null, BetaalUitslag.GELUKT));

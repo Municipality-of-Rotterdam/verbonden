@@ -43,9 +43,6 @@ class TijdslotControleIntegrationTest {
     private static final LocalDate VANDAAG = LocalDate.of(2026, 12, 15);
 
     @Autowired
-    private OnlineBetalenService onlineBetalenService;
-
-    @Autowired
     private BetaalUitslagVerwerker verwerker;
 
     @Autowired
@@ -106,7 +103,7 @@ class TijdslotControleIntegrationTest {
         UUID dossierId = maakDossier(false);
 
         klok.zetOp(VANDAAG.plusDays(dagenLater));
-        onlineBetalenService.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
+        testData.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
 
         assertThat(marriageIntakeService.findStatus(dossierId)).isEqualTo(DossierStatus.INGEDIEND);
     }
@@ -118,7 +115,7 @@ class TijdslotControleIntegrationTest {
         var slot = marriageIntakeService.findAllBeschikbareSlots(dossierId).iterator().next();
 
         marriageIntakeService.slaAfspraakOp(dossierId, slot.toLocalDate(), slot.toLocalTime());
-        onlineBetalenService.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
+        testData.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
 
         assertThat(betaalprovider.opdrachten()).hasSize(1);
     }
@@ -127,11 +124,11 @@ class TijdslotControleIntegrationTest {
     @Test
     void dagSluitTijdensDeBetaling_dossierWordtNaDeBetalingTochIngediend() {
         UUID dossierId = maakDossier(true);
-        onlineBetalenService.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
+        testData.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
         sluitDag(dossierId);
 
         // Een tweede poging wacht op de uitslag van de eerste, en krijgt niet de melding over de datum
-        assertThatThrownBy(() -> onlineBetalenService.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL))
+        assertThatThrownBy(() -> testData.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL))
                 .isInstanceOf(BetalingLooptAlException.class);
         verwerker.verwerkUitslag(new BetaalUitslagMelding(
                 betaalprovider.laatsteOpdracht().betalingskenmerk(), null, null, BetaalUitslag.GELUKT));
@@ -158,7 +155,7 @@ class TijdslotControleIntegrationTest {
 
     private void assertGeweigerd(UUID dossierId) {
         assertThat(marriageIntakeService.isTijdslotVervallen(dossierId)).isTrue();
-        assertThatThrownBy(() -> onlineBetalenService.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL))
+        assertThatThrownBy(() -> testData.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL))
                 .isInstanceOf(TijdslotNietBeschikbaarException.class);
         assertThat(marriageIntakeService.findStatus(dossierId)).isEqualTo(DossierStatus.CONCEPT);
         assertThat(betaalprovider.opdrachten()).isEmpty();

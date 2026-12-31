@@ -69,8 +69,17 @@ public enum DossierStatus {
         return toewijsbaar;
     }
 
+    /** Of het paar in deze status losse betaalmutaties kan hebben, die het apart betaalt. */
     public boolean isBetaalmutatieMogelijk() {
         return betaalmutatieMogelijk;
+    }
+
+    /**
+     * Of een medewerker een betaalmutatie kan toevoegen. Dat kan ook bij een concept: het paar betaalt die dan mee met
+     * de aanvraag. Niet bij een geïmporteerd concept: dat geldt als betaald en kan zonder betaling worden ingediend.
+     */
+    public boolean isBetaalmutatieToevoegenMogelijk(AanmaakKanaal kanaal) {
+        return betaalmutatieMogelijk || this == CONCEPT && kanaal != AanmaakKanaal.IMPORT;
     }
 
     /** Of een medewerker nog een ontbrekende partner aan het dossier kan toevoegen. */

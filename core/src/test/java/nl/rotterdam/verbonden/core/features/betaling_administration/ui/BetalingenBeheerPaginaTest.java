@@ -132,12 +132,12 @@ class BetalingenBeheerPaginaTest extends BaseWicketTest {
     }
 
     @Test
-    void conceptDossier_geenBetaalmutatieToevoegen() {
+    void conceptDossier_betaalmutatieToevoegenKan() {
         UUID dossierId = testData.maakCompleetBetaaldDossier();
 
         tester.startPage(DossierDetailPage.class, kostenTabParameters(dossierId));
 
-        tester.assertInvisible(pad("betaalmutatieToevoegen"));
+        tester.assertVisible(pad("betaalmutatieToevoegen"));
         tester.assertContains("Er zijn nog geen betalingen.");
     }
 
@@ -176,7 +176,7 @@ class BetalingenBeheerPaginaTest extends BaseWicketTest {
 
     private UUID ingediendDossier() {
         UUID dossierId = testData.maakCompleetBetaaldDossier();
-        onlineBetalenService.startBetaling(dossierId, BSN_PARTNER_1, "https://verbonden.test/retour");
+        testData.startBetaling(dossierId, BSN_PARTNER_1, "https://verbonden.test/retour");
         verwerker.verwerkUitslag(new BetaalUitslagMelding(betaalprovider.laatsteOpdracht().betalingskenmerk(), null, null, BetaalUitslag.GELUKT));
         return dossierId;
     }

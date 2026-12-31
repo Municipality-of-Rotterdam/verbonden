@@ -2,6 +2,7 @@ package nl.rotterdam.verbonden.core.features.marriage_intake.application;
 
 import nl.rotterdam.verbonden.core.domain.Bedrag;
 import nl.rotterdam.verbonden.core.domain.BurgerServiceNummer;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BedragGewijzigdException;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BetaalSaldo;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BetalingStartResultaat;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BetaalmutatieNietTeBetalenException;
@@ -38,6 +39,7 @@ import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -80,7 +82,8 @@ class OnlineBetalenServiceImpl implements OnlineBetalenService, BetaalUitslagVer
 
     @Override
     @Transactional
-    public BetalingStartResultaat startBetaling(UUID dossierId, BurgerServiceNummer betaler, String retourUrl) {
+    public BetalingStartResultaat startBetaling(UUID dossierId, BurgerServiceNummer betaler, Bedrag getoondBedrag,
+                                                String retourUrl) {
         // Dezelfde lock als bij het indienen: anders kan er een betaling starten voor een net ingediend dossier
         HuwelijksDossierEntity dossier = dossierRepository.lockByUuid(dossierId)
                 .orElseThrow(() -> new IllegalArgumentException("Dossier niet gevonden: " + dossierId));
@@ -97,7 +100,11 @@ class OnlineBetalenServiceImpl implements OnlineBetalenService, BetaalUitslagVer
             throw new TijdslotNietBeschikbaarException("Het tijdslot van dossier " + dossierId + " kan niet meer");
         }
 
-        Bedrag bedrag = samenvatting.totalPrijs();
+        Bedrag bedrag = samenvatting.totaalMetMaatwerk();
+        if (!dossier.heeftLopendeRegistratieBetaling() && !Objects.equals(bedrag, getoondBedrag)) {
+            throw new BedragGewijzigdException("Dossier " + dossierId + " kost nu " + bedrag + ", getoond was "
+                    + getoondBedrag);
+        }
         if (bedrag == null || !bedrag.isPositive()) {
             marriageIntakeService.dienIn(dossierId);
             return new BetalingStartResultaat.IngediendZonderBetaling();
@@ -333,9 +340,9 @@ class OnlineBetalenServiceImpl implements OnlineBetalenService, BetaalUitslagVer
             LOG.warn("Betaling {} gelukt, maar dossier {} is niet meer compleet; toch ingediend",
                     betaling.getBetalingskenmerk(), dossierId);
         }
-        if (!betaling.getBedrag().equals(samenvatting.totalPrijs())) {
+        if (!betaling.getBedrag().equals(samenvatting.totaalMetMaatwerk())) {
             LOG.warn("Betaling {}: betaald {}, maar de totaalprijs van dossier {} is nu {}",
-                    betaling.getBetalingskenmerk(), betaling.getBedrag(), dossierId, samenvatting.totalPrijs());
+                    betaling.getBetalingskenmerk(), betaling.getBedrag(), dossierId, samenvatting.totaalMetMaatwerk());
         }
         if (!marriageIntakeService.dienInNaBetaling(dossierId)) {
             LOG.error("Betaling {} gelukt, maar dossier {} is intussen ingediend of geannuleerd: mogelijk dubbel "

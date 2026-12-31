@@ -5,17 +5,19 @@ import nl.rotterdam.nl_design_system.wicket.components.form_field_text_input.RdF
 import nl.rotterdam.verbonden.core.domain.Bedrag;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.BetaalmutatieNietMogelijkException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateBetaalmutatieDto;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import org.apache.wicket.markup.html.basic.Label;
 import org.apache.wicket.markup.html.form.Form;
 import org.apache.wicket.markup.html.link.BookmarkablePageLink;
 import org.apache.wicket.markup.html.panel.FeedbackPanel;
 import org.apache.wicket.model.LambdaModel;
 import org.apache.wicket.model.Model;
+import org.apache.wicket.model.ResourceModel;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
 
 /**
- * Een bedrag toevoegen dat het paar na het indienen nog online moet betalen, bijvoorbeeld voor een bijbesteld
- * trouwboekje of alsnog een internationale akte.
+ * Een bedrag toevoegen dat het paar nog moet betalen: bij een concept als maatwerk dat het paar meebetaalt met de
+ * aanvraag, na het indienen bijvoorbeeld voor een bijbesteld trouwboekje.
  */
 public class BetaalmutatieCreatePage extends DossierBeheerBasePage {
 
@@ -24,6 +26,8 @@ public class BetaalmutatieCreatePage extends DossierBeheerBasePage {
         pageBody.add(
                 new Label("titel", "Betaalmutatie toevoegen - dossier " + dossierId),
                 new BookmarkablePageLink<>("terugLink", DossierDetailPage.class, parametersVoor(dossierId, DossierTab.KOSTEN)),
+                new Label("uitleg", new ResourceModel(dossier.status() == DossierStatus.CONCEPT
+                        ? "dossier.betaalmutatie.uitleg.concept" : "dossier.betaalmutatie.uitleg.ingediend")),
                 new FeedbackPanel("feedback"),
                 new CreateBetaalmutatieForm("betaalmutatieForm")
         );
@@ -43,7 +47,7 @@ public class BetaalmutatieCreatePage extends DossierBeheerBasePage {
                             LambdaModel.of(getModel(), BetaalmutatieFormDto::getOmschrijving,
                                     BetaalmutatieFormDto::setOmschrijving),
                             Model.of("Omschrijving"),
-                            Model.of("Wat het paar ziet bij \"Te betalen\", bijv. \"Trouwboekje Luxe (bijbesteld)\""))
+                            new ResourceModel("dossier.betaalmutatie.omschrijving.uitleg"))
                             .setRequired(true),
                     new RdFormFieldTextInput<>("bedrag",
                             LambdaModel.of(getModel(), BetaalmutatieFormDto::getBedrag, BetaalmutatieFormDto::setBedrag),

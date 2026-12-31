@@ -86,7 +86,7 @@ class OnlineBetalenIntegrationTest {
     void gratisDossier_wordtZonderBetalingIngediend() {
         UUID dossierId = testData.maakCompleetDossier();
 
-        BetalingStartResultaat resultaat = onlineBetalenService.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
+        BetalingStartResultaat resultaat = testData.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
 
         assertThat(resultaat).isInstanceOf(BetalingStartResultaat.IngediendZonderBetaling.class);
         assertThat(marriageIntakeService.findStatus(dossierId)).isEqualTo(DossierStatus.INGEDIEND);
@@ -98,7 +98,7 @@ class OnlineBetalenIntegrationTest {
     void betaaldDossier_startBetalingVanDeTotaalprijsEnBlijftConcept() {
         UUID dossierId = testData.maakCompleetBetaaldDossier();
 
-        BetalingStartResultaat resultaat = onlineBetalenService.startBetaling(dossierId, BSN_PARTNER_2, RETOUR_URL);
+        BetalingStartResultaat resultaat = testData.startBetaling(dossierId, BSN_PARTNER_2, RETOUR_URL);
 
         StartBetalingOpdracht opdracht = betaalprovider.laatsteOpdracht();
         assertThat(resultaat).isEqualTo(new BetalingStartResultaat.NaarBetaalprovider(
@@ -123,9 +123,9 @@ class OnlineBetalenIntegrationTest {
     void elkeBetaalpogingKrijgtEenEigenKenmerk() {
         UUID dossierId = testData.maakCompleetBetaaldDossier();
 
-        onlineBetalenService.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
+        testData.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
         verwerker.verwerkUitslag(new BetaalUitslagMelding(betaalprovider.laatsteOpdracht().betalingskenmerk(), null, null, BetaalUitslag.MISLUKT));
-        onlineBetalenService.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
+        testData.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
 
         assertThat(betaalprovider.opdrachten())
                 .extracting(StartBetalingOpdracht::betalingskenmerk)
@@ -136,7 +136,7 @@ class OnlineBetalenIntegrationTest {
     @Test
     void geluktBetaling_dientDossierIn() {
         UUID dossierId = testData.maakCompleetBetaaldDossier();
-        onlineBetalenService.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
+        testData.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
 
         verwerker.verwerkUitslag(new BetaalUitslagMelding(betaalprovider.laatsteOpdracht().betalingskenmerk(), null, null, BetaalUitslag.GELUKT));
 
@@ -148,7 +148,7 @@ class OnlineBetalenIntegrationTest {
     @WithMockUser(username = "beheerder", roles = Roles.BEHEER)
     void geluktBetalingNaAnnulering_blijftBetaaldZonderDossierInTeDienen() {
         UUID dossierId = testData.maakCompleetBetaaldDossier();
-        onlineBetalenService.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
+        testData.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
         workflowService.wijzigStatus(dossierId, DossierStatus.GEANNULEERD);
 
         verwerker.verwerkUitslag(new BetaalUitslagMelding(
@@ -161,21 +161,21 @@ class OnlineBetalenIntegrationTest {
     @Test
     void mislukteBetaling_dossierBlijftConceptEnKanOpnieuwBetalen() {
         UUID dossierId = testData.maakCompleetBetaaldDossier();
-        onlineBetalenService.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
+        testData.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
 
         verwerker.verwerkUitslag(new BetaalUitslagMelding(betaalprovider.laatsteOpdracht().betalingskenmerk(), null, null, BetaalUitslag.MISLUKT));
 
         assertThat(laatsteStatus(dossierId)).contains(BetalingStatus.MISLUKT);
         assertThat(marriageIntakeService.findStatus(dossierId)).isEqualTo(DossierStatus.CONCEPT);
 
-        onlineBetalenService.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
+        testData.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
         assertThat(laatsteStatus(dossierId)).contains(BetalingStatus.GESTART);
     }
 
     @Test
     void dezelfdeUitslagNogmaals_veranderNiets() {
         UUID dossierId = testData.maakCompleetBetaaldDossier();
-        onlineBetalenService.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
+        testData.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
         String kenmerk = betaalprovider.laatsteOpdracht().betalingskenmerk();
         verwerker.verwerkUitslag(new BetaalUitslagMelding(kenmerk, null, null, BetaalUitslag.GELUKT));
 
@@ -189,10 +189,10 @@ class OnlineBetalenIntegrationTest {
     @Test
     void tweedeBetaling_terwijlDeEersteLoopt_wordtGeweigerd() {
         UUID dossierId = testData.maakCompleetBetaaldDossier();
-        onlineBetalenService.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
+        testData.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
 
         // Bijvoorbeeld de andere partner, of een tweede tabblad
-        assertThatThrownBy(() -> onlineBetalenService.startBetaling(dossierId, BSN_PARTNER_2, RETOUR_URL))
+        assertThatThrownBy(() -> testData.startBetaling(dossierId, BSN_PARTNER_2, RETOUR_URL))
                 .isInstanceOf(BetalingLooptAlException.class);
         assertThat(betaalprovider.opdrachten()).hasSize(1);
     }
@@ -200,7 +200,7 @@ class OnlineBetalenIntegrationTest {
     @Test
     void wijzigen_terwijlEenBetalingLoopt_wordtGeweigerdTotDeUitslagBinnenIs() {
         UUID dossierId = testData.maakCompleetBetaaldDossier();
-        onlineBetalenService.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
+        testData.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
 
         // Bijvoorbeeld de andere partner, terwijl de eerste bij de betaalprovider is
         assertThatThrownBy(() -> marriageIntakeService.verwijderAfspraak(dossierId))
@@ -215,7 +215,7 @@ class OnlineBetalenIntegrationTest {
     @Test
     void geluktBetaling_dientHetDossierOokInAlsHetIntussenOnvolledigIs() {
         UUID dossierId = testData.maakCompleetBetaaldDossier();
-        onlineBetalenService.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
+        testData.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
         // Langs de blokkade heen, zoals bij een wijziging die tegelijk met het starten van de betaling liep
         afspraakPlanningService.verwijderAfspraak(dossierId);
 
@@ -229,7 +229,7 @@ class OnlineBetalenIntegrationTest {
     @Test
     void meldingMetAnderKenmerkBijDeBetaalprovider_wordtGenegeerd() {
         UUID dossierId = testData.maakCompleetBetaaldDossier();
-        onlineBetalenService.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
+        testData.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
         String kenmerk = betaalprovider.laatsteOpdracht().betalingskenmerk();
 
         verwerker.verwerkUitslag(new BetaalUitslagMelding(kenmerk, "ander-mandje", null, BetaalUitslag.GELUKT));
@@ -241,7 +241,7 @@ class OnlineBetalenIntegrationTest {
     @Test
     void meldingMetAnderBedrag_wordtGenegeerd() {
         UUID dossierId = testData.maakCompleetBetaaldDossier();
-        onlineBetalenService.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
+        testData.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
         StartBetalingOpdracht opdracht = betaalprovider.laatsteOpdracht();
 
         verwerker.verwerkUitslag(new BetaalUitslagMelding(opdracht.betalingskenmerk(),
@@ -253,7 +253,7 @@ class OnlineBetalenIntegrationTest {
     @Test
     void meldingDieBijDeBetalingPast_wordtVerwerkt() {
         UUID dossierId = testData.maakCompleetBetaaldDossier();
-        onlineBetalenService.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
+        testData.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
         StartBetalingOpdracht opdracht = betaalprovider.laatsteOpdracht();
 
         verwerker.verwerkUitslag(new BetaalUitslagMelding(opdracht.betalingskenmerk(),
@@ -271,7 +271,7 @@ class OnlineBetalenIntegrationTest {
     void onvolledigDossier_wordtGeweigerd() {
         UUID dossierId = testData.maakConceptDossier();
 
-        assertThatThrownBy(() -> onlineBetalenService.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL))
+        assertThatThrownBy(() -> testData.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL))
                 .isInstanceOf(DossierNietCompleetException.class);
         assertThat(betaalprovider.opdrachten()).isEmpty();
     }
@@ -281,7 +281,7 @@ class OnlineBetalenIntegrationTest {
         UUID dossierId = testData.maakCompleetBetaaldDossier();
         marriageIntakeService.dienIn(dossierId);
 
-        assertThatThrownBy(() -> onlineBetalenService.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL))
+        assertThatThrownBy(() -> testData.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL))
                 .isInstanceOf(DossierNietWijzigbaarException.class);
     }
 
@@ -445,7 +445,7 @@ class OnlineBetalenIntegrationTest {
     /** Een ingediend dossier, betaald via de normale flow. */
     private UUID ingediendDossier() {
         UUID dossierId = testData.maakCompleetBetaaldDossier();
-        onlineBetalenService.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
+        testData.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
         verwerker.verwerkUitslag(new BetaalUitslagMelding(betaalprovider.laatsteOpdracht().betalingskenmerk(), null, null, BetaalUitslag.GELUKT));
         return dossierId;
     }
@@ -458,7 +458,7 @@ class OnlineBetalenIntegrationTest {
     void betalerMoetPartnerZijn() {
         UUID dossierId = testData.maakCompleetBetaaldDossier();
 
-        assertThatThrownBy(() -> onlineBetalenService.startBetaling(
+        assertThatThrownBy(() -> testData.startBetaling(
                 dossierId, new BurgerServiceNummer("999990007"), RETOUR_URL))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(betaalprovider.opdrachten()).isEmpty();

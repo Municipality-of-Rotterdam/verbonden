@@ -339,7 +339,7 @@ public class DossierDetailPage extends DossierBeheerBasePage {
 
                     new BookmarkablePageLink<>("betaalmutatieToevoegen", BetaalmutatieCreatePage.class,
                             parametersVoor(dossierId))
-                            .setVisible(dossier.status().isBetaalmutatieMogelijk()),
+                            .setVisible(dossier.betaalmutatieToevoegenMogelijk()),
                     new BetaalmutatiesListView("betaalmutaties", dossier.betaalmutaties()),
                     new Label("geenBetaalmutaties", "Er zijn geen betaalmutaties.")
                             .setVisible(dossier.betaalmutaties().isEmpty())
@@ -991,7 +991,7 @@ public class DossierDetailPage extends DossierBeheerBasePage {
 
     /** Of het paar voor het dossier moet betalen. */
     private boolean kostGeld() {
-        return dossier.totaalPrijs() != null && dossier.totaalPrijs().isPositive();
+        return dossier.totaalMetBetaalmutaties() != null && dossier.totaalMetBetaalmutaties().isPositive();
     }
 
     static String prijs(Bedrag prijs) {

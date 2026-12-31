@@ -1,8 +1,10 @@
 package nl.rotterdam.verbonden.core.features.dossier_administration.application;
 
+import nl.rotterdam.verbonden.core.domain.Bedrag;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateBetaalmutatieDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreatePartnerDto;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.IndienenZonderBetalingNietMogelijkException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.PartnerToevoegenNietMogelijkException;
-import nl.rotterdam.verbonden.core.features.marriage_intake.application.OnlineBetalenService;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierNietWijzigbaarException;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.SaveExtrasDto;
 import nl.rotterdam.verbonden.core.integration_test.TestOnlineBetaalService;
@@ -49,7 +51,6 @@ class DossierWorkflowConcurrentieIntegrationTest {
     @Autowired private DossierWorkflowService workflow;
     @Autowired private MarriageIntakeService intake;
     @Autowired private DossierAdministrationService dossiers;
-    @Autowired private OnlineBetalenService onlineBetalen;
     @Autowired private TestOnlineBetaalService betaalprovider;
     @Autowired private PlatformTransactionManager transactions;
     @Autowired private CompleetDossierTestData testData;
@@ -276,12 +277,28 @@ class DossierWorkflowConcurrentieIntegrationTest {
         intake.slaExtrasOp(id, new SaveExtrasDto(false, false, null, true));
         try (var executor = Executors.newSingleThreadExecutor()) {
             Future<?> betaling = startTijdensTransactie(executor, () -> intake.dienIn(id),
-                    () -> onlineBetalen.startBetaling(id, CompleetDossierTestData.BSN_PARTNER_1,
+                    () -> testData.startBetaling(id, CompleetDossierTestData.BSN_PARTNER_1,
                             "https://verbonden.test/retour"));
             assertThatThrownBy(() -> betaling.get(30, TimeUnit.SECONDS))
                     .hasCauseInstanceOf(DossierNietWijzigbaarException.class);
         }
         assertThat(betaalprovider.opdrachten()).isEmpty();
+    }
+
+    @Test
+    void maatwerkToevoegenTijdensHetIndienen_wordtNietGemist() throws Exception {
+        UUID id = maakCompleetDossier();
+        try (var executor = Executors.newSingleThreadExecutor()) {
+            Future<?> indienen = startTijdensTransactie(executor,
+                    () -> dossiers.createBetaalmutatie(id, new CreateBetaalmutatieDto("Livestream", Bedrag.of("75.00"))),
+                    () -> {
+                        dossiers.dienIn(id);
+                        return null;
+                    });
+            assertThatThrownBy(() -> indienen.get(30, TimeUnit.SECONDS))
+                    .hasCauseInstanceOf(IndienenZonderBetalingNietMogelijkException.class);
+        }
+        assertThat(intake.findStatus(id)).isEqualTo(DossierStatus.CONCEPT);
     }
 
     /** Start {@code andere} terwijl de transactie van {@code eerste} nog openstaat, en controleert dat die daarop wacht. */

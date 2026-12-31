@@ -5,9 +5,11 @@ import nl.rotterdam.verbonden.core.features.betaling_administration.domain.ListB
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.BetaalmutatieNietMogelijkException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.CreateBetaalmutatieDto;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.DossierDetailDto;
+import nl.rotterdam.verbonden.core.features.dossier_administration.domain.IndienenZonderBetalingNietMogelijkException;
 import nl.rotterdam.verbonden.core.features.dossier_administration.domain.ListBetaalmutatieDto;
 import nl.rotterdam.verbonden.core.features.marriage_intake.application.OnlineBetalenService;
 import nl.rotterdam.verbonden.core.features.marriage_intake.domain.BetalingStatus;
+import nl.rotterdam.verbonden.core.features.marriage_intake.domain.DossierStatus;
 import nl.rotterdam.verbonden.core.identity.Roles;
 import nl.rotterdam.verbonden.core.integration_test.CompleetDossierTestData;
 import nl.rotterdam.verbonden.core.integration_test.InstelbareKlok;
@@ -37,6 +39,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class BetaalmutatieBeheerIntegrationTest {
 
     private static final String RETOUR_URL = "https://verbonden.test/retour";
+    private static final CreateBetaalmutatieDto MAATWERK =
+            new CreateBetaalmutatieDto("Livestream van de ceremonie", Bedrag.of("75.00"));
 
     @Autowired
     private DossierAdministrationService dossierAdministrationService;
@@ -167,12 +171,90 @@ class BetaalmutatieBeheerIntegrationTest {
     }
 
     @Test
-    void conceptDossier_kentGeenBetaalmutaties() {
-        UUID dossierId = testData.maakCompleetBetaaldDossier();
+    void incompleetConcept_maatwerkKanErbijEnWeerWeg() {
+        UUID dossierId = testData.maakConceptDossier();
+        assertThat(dossierAdministrationService.findDetail(dossierId).compleet()).isFalse();
 
-        assertThatThrownBy(() -> dossierAdministrationService.createBetaalmutatie(dossierId,
-                new CreateBetaalmutatieDto("Trouwboekje", Bedrag.of("25.00"))))
+        long mutatieId = dossierAdministrationService.createBetaalmutatie(dossierId, MAATWERK);
+
+        assertThat(dossierAdministrationService.findDetail(dossierId).betaalmutaties()).singleElement()
+                .satisfies(mutatie -> {
+                    assertThat(mutatie.teBetalen()).isEqualTo(MAATWERK.bedrag());
+                    assertThat(mutatie.verwijderbaar()).isTrue();
+                });
+        // Het paar betaalt het mee met de aanvraag, niet los
+        assertThat(onlineBetalenService.findTeBetalen(dossierId)).isEmpty();
+
+        dossierAdministrationService.deleteBetaalmutatie(dossierId, mutatieId);
+        assertThat(dossierAdministrationService.findDetail(dossierId).betaalmutaties()).isEmpty();
+    }
+
+    @Test
+    void maatwerkBijConcept_wordtMeebetaaldMetDeAanvraag() {
+        UUID dossierId = testData.maakCompleetBetaaldDossier();
+        Bedrag totaal = dossierAdministrationService.findDetail(dossierId).totaalPrijs().plus(MAATWERK.bedrag());
+        long mutatieId = dossierAdministrationService.createBetaalmutatie(dossierId, MAATWERK);
+
+        betaalAanvraag(dossierId);
+
+        assertThat(betaalprovider.laatsteOpdracht().bedrag()).isEqualTo(totaal);
+        assertThat(onlineBetalenService.findTeBetalen(dossierId)).isEmpty();
+        DossierDetailDto detail = dossierAdministrationService.findDetail(dossierId);
+        assertThat(detail.status()).isEqualTo(DossierStatus.INGEDIEND);
+        assertThat(detail.teVeelBetaald()).isNull();
+        assertThat(detail.betaalmutaties()).singleElement().satisfies(mutatie -> {
+            assertThat(mutatie.betaald()).isTrue();
+            assertThat(mutatie.verrekend()).isEqualTo(Bedrag.ZERO);
+            assertThat(mutatie.verwijderbaar()).isFalse();
+        });
+        assertThatThrownBy(() -> dossierAdministrationService.deleteBetaalmutatie(dossierId, mutatieId))
                 .isInstanceOf(BetaalmutatieNietMogelijkException.class);
+    }
+
+    @Test
+    void maatwerkNaHetIndienen_betaaltHetPaarApartNaastHetBetaaldeMaatwerk() {
+        UUID dossierId = testData.maakCompleetBetaaldDossier();
+        dossierAdministrationService.createBetaalmutatie(dossierId, MAATWERK);
+        betaalAanvraag(dossierId);
+
+        long later = dossierAdministrationService.createBetaalmutatie(dossierId,
+                new CreateBetaalmutatieDto("Extra kopie akte", Bedrag.of("10.00")));
+
+        assertThat(onlineBetalenService.findTeBetalen(dossierId)).singleElement().satisfies(teBetalen -> {
+            assertThat(teBetalen.betaalmutatieId()).isEqualTo(later);
+            assertThat(teBetalen.bedrag()).isEqualTo(Bedrag.of("10.00"));
+        });
+    }
+
+    @Test
+    void gratisDossierMetMaatwerk_moetEerstWordenBetaald() {
+        UUID dossierId = testData.maakCompleetDossier();
+        dossierAdministrationService.createBetaalmutatie(dossierId, MAATWERK);
+
+        assertThatThrownBy(() -> dossierAdministrationService.dienIn(dossierId))
+                .isInstanceOf(IndienenZonderBetalingNietMogelijkException.class);
+        testData.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
+
+        assertThat(betaalprovider.laatsteOpdracht().bedrag()).isEqualTo(MAATWERK.bedrag());
+    }
+
+    @Test
+    void maatwerk_ligtVastZolangDeBetalingVanDeAanvraagLoopt() {
+        UUID dossierId = testData.maakCompleetBetaaldDossier();
+        long mutatieId = dossierAdministrationService.createBetaalmutatie(dossierId, MAATWERK);
+        testData.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
+
+        assertThat(dossierAdministrationService.findDetail(dossierId).betaalmutaties())
+                .noneMatch(ListBetaalmutatieDto::verwijderbaar);
+        assertThatThrownBy(() -> dossierAdministrationService.createBetaalmutatie(dossierId, MAATWERK))
+                .isInstanceOf(BetaalmutatieNietMogelijkException.class);
+        assertThatThrownBy(() -> dossierAdministrationService.deleteBetaalmutatie(dossierId, mutatieId))
+                .isInstanceOf(BetaalmutatieNietMogelijkException.class);
+
+        verwerker.verwerkUitslag(new BetaalUitslagMelding(betaalprovider.laatsteOpdracht().betalingskenmerk(), null,
+                null, BetaalUitslag.MISLUKT));
+        dossierAdministrationService.deleteBetaalmutatie(dossierId, mutatieId);
+        assertThat(dossierAdministrationService.findDetail(dossierId).betaalmutaties()).isEmpty();
     }
 
     @Test
@@ -196,8 +278,13 @@ class BetaalmutatieBeheerIntegrationTest {
 
     private UUID ingediendDossier() {
         UUID dossierId = testData.maakCompleetBetaaldDossier();
-        onlineBetalenService.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
-        verwerker.verwerkUitslag(new BetaalUitslagMelding(betaalprovider.laatsteOpdracht().betalingskenmerk(), null, null, BetaalUitslag.GELUKT));
+        betaalAanvraag(dossierId);
         return dossierId;
+    }
+
+    private void betaalAanvraag(UUID dossierId) {
+        testData.startBetaling(dossierId, BSN_PARTNER_1, RETOUR_URL);
+        verwerker.verwerkUitslag(new BetaalUitslagMelding(betaalprovider.laatsteOpdracht().betalingskenmerk(), null,
+                null, BetaalUitslag.GELUKT));
     }
 }

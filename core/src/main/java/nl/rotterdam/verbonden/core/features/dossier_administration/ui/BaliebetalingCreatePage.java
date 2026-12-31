@@ -36,12 +36,15 @@ public class BaliebetalingCreatePage extends DossierBeheerBasePage {
     /** De betaalmutatie die betaald is, of {@code null} bij de aanvraag. */
     private final ListBetaalmutatieDto betaalmutatie;
 
+    /** Het bedrag dat de medewerker ziet, en dus wat het paar betaalt. */
+    private final Bedrag bedrag;
+
     public BaliebetalingCreatePage(PageParameters params) {
         super(params);
         betaalmutatie = params.get(BETAALMUTATIE).isEmpty() ? null : betaalmutatie(params.get(BETAALMUTATIE).toLong(-1));
         String waarvoor = betaalmutatie == null ? "Aanvraag" : betaalmutatie.omschrijving();
         // Bij een mutatie alleen wat er na verrekening met te veel betaald nog te betalen is
-        Bedrag bedrag = betaalmutatie == null ? dossier.totaalPrijs() : betaalmutatie.teBetalen();
+        bedrag = betaalmutatie == null ? dossier.totaalMetBetaalmutaties() : betaalmutatie.teBetalen();
         pageBody.add(
                 new Label("titel", "Betaling aan de balie vastleggen - dossier " + dossierId),
                 new BookmarkablePageLink<>("terugLink", DossierDetailPage.class, parametersVoor(dossierId, DossierTab.KOSTEN)),
@@ -118,9 +121,9 @@ public class BaliebetalingCreatePage extends DossierBeheerBasePage {
             CreateBaliebetalingDto dto = new CreateBaliebetalingDto(upload.getClientFileName(), upload.getBytes());
             try {
                 if (betaalmutatie == null) {
-                    dossierAdministrationService.createBaliebetaling(dossierId, dto);
+                    dossierAdministrationService.createBaliebetaling(dossierId, bedrag, dto);
                 } else {
-                    dossierAdministrationService.createBaliebetaling(dossierId, betaalmutatie.id(), dto);
+                    dossierAdministrationService.createBaliebetaling(dossierId, betaalmutatie.id(), bedrag, dto);
                 }
                 naarDetailPagina(DossierTab.KOSTEN);
             } catch (BaliebetalingNietMogelijkException | BestandNietToegestaanException e) {

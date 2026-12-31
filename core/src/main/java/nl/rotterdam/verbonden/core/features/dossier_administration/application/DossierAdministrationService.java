@@ -155,7 +155,7 @@ public interface DossierAdministrationService {
 
     /**
      * Dient een (aan de balie aangemaakt) dossier in dat niets kost, zodat het behandeld kan worden. Kost het
-     * dossier geld, dan dient het in via de betaling: online, of met {@link #createBaliebetaling(UUID, CreateBaliebetalingDto)}.
+     * dossier geld, dan dient het in via de betaling: online, of met {@link #createBaliebetaling(UUID, Bedrag, CreateBaliebetalingDto)}.
      *
      * @throws DossierNietWijzigbaarException wanneer het dossier niet de status {@link DossierStatus#CONCEPT} heeft
      * @throws IndienenZonderBetalingNietMogelijkException wanneer het dossier geld kost
@@ -248,16 +248,17 @@ public interface DossierAdministrationService {
     DossierMailVerzendingDto findMailVerzending(UUID dossierId, long mailId);
 
     /**
-     * Voegt een bedrag toe dat het paar nog online moet betalen, na het indienen.
+     * Voegt een bedrag toe dat het paar nog moet betalen. Bij een concept (ook als het niet compleet is) betaalt het
+     * paar het mee met de aanvraag, na het indienen apart.
      *
      * @return het id van de nieuwe betaalmutatie
-     * @throws BetaalmutatieNietMogelijkException wanneer het dossier geen betaalmutaties kent
-     *         (zie {@link DossierStatus#isBetaalmutatieMogelijk()}), of de gegevens niet kloppen
+     * @throws BetaalmutatieNietMogelijkException wanneer er geen betaalmutatie bij kan
+     *         (zie {@link DossierStatus#isBetaalmutatieToevoegenMogelijk}), er een betaling van de aanvraag loopt, of de gegevens niet kloppen
      */
     long createBetaalmutatie(UUID dossierId, CreateBetaalmutatieDto dto);
 
     /**
-     * Verwijdert een betaalmutatie waarvoor de burger nog geen betaling heeft gestart.
+     * Verwijdert een betaalmutatie waarvoor nog geen betaling is gestart, ook niet die van de aanvraag.
      *
      * @throws BetaalmutatieNietMogelijkException wanneer er al een betaling voor is gestart
      */
@@ -269,10 +270,11 @@ public interface DossierAdministrationService {
      *
      * @return het id van de betaling
      * @throws BaliebetalingNietMogelijkException wanneer het dossier geen concept is, niet compleet is, niets kost,
-     *                                            of er nog een online betaling loopt
+     *                                            er nog een online betaling loopt, of het bedrag niet meer
+     *                                            {@code getoondBedrag} is: wat de medewerker zag en het paar betaalde
      * @throws BestandNietToegestaanException     wanneer het betaalbewijs geen pdf of afbeelding is, of te groot is
      */
-    long createBaliebetaling(UUID dossierId, CreateBaliebetalingDto dto);
+    long createBaliebetaling(UUID dossierId, Bedrag getoondBedrag, CreateBaliebetalingDto dto);
 
     /**
      * Legt vast dat het paar een betaalmutatie aan de balie heeft betaald: wat er na verrekening met te veel betaald
@@ -281,9 +283,9 @@ public interface DossierAdministrationService {
      *
      * @return het id van de betaling
      * @throws BaliebetalingNietMogelijkException wanneer het dossier geen betaalmutaties kent, de mutatie al
-     *                                            betaald of helemaal verrekend is, of er nog een online betaling
-     *                                            voor loopt
+     *                                            betaald of helemaal verrekend is, er nog een online betaling
+     *                                            voor loopt, of het bedrag niet meer {@code getoondBedrag} is
      * @throws BestandNietToegestaanException     wanneer het betaalbewijs geen pdf of afbeelding is, of te groot is
      */
-    long createBaliebetaling(UUID dossierId, long betaalmutatieId, CreateBaliebetalingDto dto);
+    long createBaliebetaling(UUID dossierId, long betaalmutatieId, Bedrag getoondBedrag, CreateBaliebetalingDto dto);
 }

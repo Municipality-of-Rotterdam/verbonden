@@ -122,7 +122,7 @@ class VerrekenenIntegrationTest {
         assertThat(detail.teVeelBetaald()).isEqualTo(Bedrag.of("7.80"));
         assertThat(dossierAdministrationService.findTeVeelBetaald(dossierId)).contains(Bedrag.of("7.80"));
 
-        assertThatThrownBy(() -> dossierAdministrationService.createBaliebetaling(dossierId, mutatieId,
+        assertThatThrownBy(() -> testData.createBaliebetaling(dossierId, mutatieId,
                 BETAALBEWIJS)).isInstanceOf(BaliebetalingNietMogelijkException.class);
     }
 
@@ -161,7 +161,7 @@ class VerrekenenIntegrationTest {
         long mutatieId = dossierAdministrationService.createBetaalmutatie(dossierId,
                 new CreateBetaalmutatieDto("Trouwboekje bijbesteld", Bedrag.of("25.60")));
 
-        dossierAdministrationService.createBaliebetaling(dossierId, mutatieId, BETAALBEWIJS);
+        testData.createBaliebetaling(dossierId, mutatieId, BETAALBEWIJS);
 
         DossierDetailDto detail = dossierAdministrationService.findDetail(dossierId);
         assertThat(detail.betalingen()).extracting(ListBetalingDto::bedrag)
@@ -214,7 +214,7 @@ class VerrekenenIntegrationTest {
     /** Een klein huwelijk met een internationale akte, aan de balie betaald, waarna de akte is weggehaald. */
     private UUID akteBetaaldEnWeggehaald() {
         UUID dossierId = testData.maakCompleetBetaaldDossier();
-        dossierAdministrationService.createBaliebetaling(dossierId, BETAALBEWIJS);
+        testData.createBaliebetaling(dossierId, BETAALBEWIJS);
         dossierAdministrationService.updateExtras(dossierId, new ChangeExtrasDto(false, false, null, false));
         assertThat(dossierAdministrationService.findTeVeelBetaald(dossierId)).contains(AKTE_2026);
         return dossierId;
@@ -226,7 +226,7 @@ class VerrekenenIntegrationTest {
      */
     private UUID betaaldDossierMetMiddelgrootTijdslot() {
         UUID dossierId = testData.maakCompleetBetaaldDossier();
-        dossierAdministrationService.createBaliebetaling(dossierId, BETAALBEWIJS);
+        testData.createBaliebetaling(dossierId, BETAALBEWIJS);
         maakBeschikbaarheid(locatieVan(CeremonieSoort.MIDDELGROOT), CeremonieSoort.MIDDELGROOT, LocalTime.of(9, 0),
                 Bedrag.of("216.60"));
         dossierAdministrationService.updateCeremonie(dossierId, new ChangeCeremonieDto(RegistratieType.HUWELIJK,
@@ -235,7 +235,7 @@ class VerrekenenIntegrationTest {
         ListBetaalmutatieDto meerprijs = dossierAdministrationService.findDetail(dossierId).betaalmutaties()
                 .getFirst();
         assertThat(meerprijs.bedrag()).isEqualTo(Bedrag.of("216.60"));
-        dossierAdministrationService.createBaliebetaling(dossierId, meerprijs.id(), BETAALBEWIJS);
+        testData.createBaliebetaling(dossierId, meerprijs.id(), BETAALBEWIJS);
         return dossierId;
     }
 
